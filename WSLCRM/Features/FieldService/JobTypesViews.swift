@@ -52,7 +52,7 @@ struct JobTypesListView: View {
         }
         .navigationDestination(item: $created) { NativeScreenView(route: $0) }
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     private func load() async {
@@ -124,6 +124,7 @@ struct JobTypeDetailView: View {
                 content(type)
             }
         }
+        .wsDetailList()
         .environment(\.editMode, $editMode)
         .navigationTitle(state.value?.name ?? "Job type")
         .navigationBarTitleDisplayMode(.inline)
@@ -135,7 +136,7 @@ struct JobTypeDetailView: View {
             }
         }
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .sheet(isPresented: $editing) {
             if let type = state.value {
                 JobTypeFormSheet(type: type) { _ in done("Job type saved.") }
@@ -194,7 +195,7 @@ struct JobTypeDetailView: View {
             if let description = type.description, !description.isEmpty {
                 Text(description).font(.wsSubheadline).foregroundStyle(.secondaryText)
             }
-            DetailRow(label: "Default hourly rate", value: type.defaultHourlyRate.flatMap { Formatters.money($0, currency: "GBP") }
+            DetailRow(label: "Default hourly rate", value: type.defaultHourlyRate.flatMap { Formatters.money($0, currency: Formatters.defaultCurrency) }
                       ?? "Not set")
             if let jobs = type.jobCount { DetailRow(label: "Jobs of this type", value: jobs.formatted()) }
         }

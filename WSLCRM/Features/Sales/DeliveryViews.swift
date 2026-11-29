@@ -47,7 +47,7 @@ enum DeliveryWords {
     }
 
     static func money(_ record: Record, _ key: String, currency: String?) -> String? {
-        Formatters.money(record.decimal(key), currency: currency ?? "GBP")
+        Formatters.money(record.decimal(key), currency: currency ?? Formatters.defaultCurrency)
     }
 
     /// What the store owner may do with a delivery at each step (the partner marks picked up and delivered).
@@ -260,7 +260,7 @@ struct DeliveryPartnersList: View {
             Button("OK") {}
         } message: { Text(notice ?? "") }
         .task(id: store.id) { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     private func load() async {
@@ -392,6 +392,7 @@ struct DeliveryPartnerDetailView: View {
                 Text("A partner can’t be removed while they still have orders from this store that aren’t delivered.")
             }
         }
+        .wsDetailList()
         .disabled(busy)
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
@@ -620,7 +621,7 @@ struct DeliveryRequestsList: View {
             Button("OK") {}
         } message: { Text(notice ?? "") }
         .task(id: "\(store.id)|\(status)") { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     private func load() async {
@@ -756,6 +757,7 @@ struct DeliveryRequestDetailView: View {
                 DetailRow(label: "Answered", value: Formatters.dateTime(request.date("responded_at")))
             }
         }
+        .wsDetailList()
         .disabled(busy)
         .navigationTitle(request.string("order.order_number") ?? "Delivery request")
         .navigationBarTitleDisplayMode(.inline)
@@ -886,7 +888,7 @@ struct DeliveryAskSheet: View {
     private func orderLabel(_ order: Record) -> String {
         let customer = [order.string("customer_first_name"), order.string("customer_last_name")].compactMap { $0 }.joined(separator: " ")
         return [order.string("order_number") ?? "Order", customer.isEmpty ? nil : customer,
-                Formatters.money(order.decimal("total_amount"), currency: order.string("currency") ?? "GBP")]
+                Formatters.money(order.decimal("total_amount"), currency: order.string("currency") ?? Formatters.defaultCurrency)]
             .compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -961,7 +963,7 @@ struct DeliveryOrderView: View {
         .navigationTitle("Delivery")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .alert(pending?.title ?? "", isPresented: .init(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
             TextField("Note (optional)", text: $notes)
             Button(pending?.title ?? "OK", role: pending?.destructive == true ? .destructive : nil) {
@@ -1155,7 +1157,7 @@ struct DeliveryPricesList: View {
         }
         .listStyle(.insetGrouped)
         .task { if config.value == nil { await load() } }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     private func load() async {

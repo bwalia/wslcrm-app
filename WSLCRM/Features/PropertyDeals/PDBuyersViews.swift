@@ -93,8 +93,9 @@ private struct PDBuyersList: View {
     var body: some View {
         PagedList(model: model, searchPrompt: "Search buyers by name or email", emptyTitle: "No buyers yet",
                   emptySystemImage: "person.2", emptyDescription: "Add a buyer profile to start matching homes.",
-                  emptyActionTitle: "New buyer", emptyAction: canCreate ? { adding = true } : nil) { buyer in
-            NavigationLink(value: NativeScreenRoute("pd.buyer", buyer.id)) { PDBuyerRow(buyer: buyer) }
+                  emptyActionTitle: "New buyer", emptyAction: canCreate ? { adding = true } : nil,
+                  route: { buyer in NativeScreenRoute("pd.buyer", buyer.id) }) { buyer in
+            PDBuyerRow(buyer: buyer)
                 .accessibilityIdentifier("pd.buyers.row.\(buyer.id)")
         }
         .safeAreaInset(edge: .top, spacing: 0) { PDNoticeBar(notice: notice, error: nil) }
@@ -174,12 +175,13 @@ struct PDBuyerDetailView: View {
             if let loadError, buyer == nil { InlineErrorRow(error: loadError) { Task { await load() } } }
             if let buyer { content(buyer) }
         }
+        .wsDetailList()
         .overlay { if buyer == nil, loadError == nil { SkeletonList() } }
         .navigationTitle("Buyer")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top, spacing: 0) { PDNoticeBar(notice: notice, error: actionError) }
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     private var canUpdate: Bool { session.propertyDeals?.can(.update, .buyers) ?? false }
@@ -404,8 +406,8 @@ struct PDNewBuyerSheet: View {
                     Picker("Funding", selection: $funding) {
                         ForEach(PDBuyerWords.funding) { Text($0.label).tag($0.value) }
                     }
-                    TextField("Budget from (£)", text: $priceMin).keyboardType(.decimalPad)
-                    TextField("Budget to (£)", text: $priceMax).keyboardType(.decimalPad)
+                    TextField("Budget from (\(Formatters.currencySymbol))", text: $priceMin).keyboardType(.decimalPad)
+                    TextField("Budget to (\(Formatters.currencySymbol))", text: $priceMax).keyboardType(.decimalPad)
                     TextField("Minimum yield (%)", text: $minYield).keyboardType(.decimalPad)
                     Picker("Refurb appetite", selection: $refurb) {
                         Text("Not said").tag("")

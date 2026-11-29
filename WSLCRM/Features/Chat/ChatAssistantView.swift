@@ -225,8 +225,6 @@ private struct ChatAssistantScreen: View {
     @State private var subscription: UUID?
     @State private var spokenReplies: Int?
     @State private var linkTarget: ChatLinkTarget?
-    @State private var linkMessage: String?
-    @State private var failedAction: ChatAgentAction?
     @State private var showingAreas = false
     @State private var otherArea: ChatAssistantRoute?
     /// The route's queued request has been sent (once per screen).
@@ -287,6 +285,8 @@ private struct ChatAssistantScreen: View {
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
+            // A Mac window: the conversation reads as a column, not lines across the whole display.
+            .wsReadableWidth(920)
             .onChange(of: model.turns.count) { withAnimation(.snappy) { proxy.scrollTo("bottom", anchor: .bottom) } }
             .onChange(of: model.running) { withAnimation(.snappy) { proxy.scrollTo("bottom", anchor: .bottom) } }
             .onChange(of: model.pendingSummary) { withAnimation(.snappy) { proxy.scrollTo("bottom", anchor: .bottom) } }
@@ -334,18 +334,6 @@ private struct ChatAssistantScreen: View {
         .navigationDestination(item: $otherArea) { ChatAssistantView(route: $0) }
         .sheet(isPresented: $showingAreas) {
             ChatAssistantAreasSheet { otherArea = $0 }
-        }
-        .alert("That page isn't in the app yet", isPresented: Binding(get: { linkMessage != nil },
-                                                                     set: { if !$0 { linkMessage = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(linkMessage ?? "")
-        }
-        .alert("This step didn't work", isPresented: Binding(get: { failedAction != nil },
-                                                            set: { if !$0 { failedAction = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("\(failedAction?.displayLabel ?? ""): \(failedAction?.error ?? "")")
         }
         .chatAlerts { target in
             if case .assistant(let path) = target, path != route.path { otherArea = ChatAssistantRoute(path: path) }
@@ -478,16 +466,46 @@ private struct ChatAssistantScreen: View {
                             ForEach(Array(acted.enumerated()), id: \.offset) { _, action in actionChip(action) }
                         }
                     }
+                    let screens = screensTouched(by: turn)
+                    if !screens.isEmpty {
+                        ChatFlowLayout(spacing: 8) {
+                            ForEach(screens, id: \.key) { entry in openChip(entry) }
+                        }
+                    }
                 }
                 Spacer(minLength: 24)
             }
         }
     }
 
+    /// The screens this reply's actions worked in, that the person has: "Open Leads" beside what was done.
+    private func screensTouched(by turn: ChatAgentTurn) -> [AppCatalog.Entry] {
+        guard turn.tasks.isEmpty else { return [] }
+        let catalog = AppCatalog(menu: session.menu)
+        return AgentActionScreens.keys(for: turn.actions).compactMap { catalog.entry(forKey: $0) }
+    }
+
+    private func openChip(_ entry: AppCatalog.Entry) -> some View {
+        Button {
+            if case .menu(let destination) = entry.destination { linkTarget = .menu(destination, title: entry.name) }
+        } label: {
+            Label("Open \(entry.name)", systemImage: entry.systemImage)
+                .font(.wsFootnote.weight(.semibold))
+                .foregroundStyle(Tone.brand.textColor)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Tone.brand.color.opacity(0.12), in: Capsule())
+                .overlay(Capsule().stroke(Tone.brand.color.opacity(0.3)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("assistant.open.\(entry.key)")
+    }
+
     private func actionChip(_ action: ChatAgentAction) -> some View {
         let failed = action.error != nil
         return Button {
-            if failed { failedAction = action }
+            // Said in the notice above the box (the app's own, dismissible), not a system alert.
+            if failed { model?.error = "This step didn't work: \(action.displayLabel). \(action.error ?? "")" }
         } label: {
             Label(action.displayLabel, systemImage: failed ? "exclamationmark.circle" : "checkmark")
                 .font(.wsCaption.weight(.semibold))
@@ -694,6 +712,14 @@ private struct ChatAssistantScreen: View {
     private func send(_ text: String, model: ChatAssistantModel) async {
         guard text.trimmedOrNil != nil else { return }
         focused = false
+        // "Open leads", "show me my tasks": just go there — no need to wait on the model.
+        let catalog = AppCatalog(menu: session.menu)
+        if case .open(let place) = CommandRouter.decide(text, places: catalog.places), place.key != AppMenu.aiChatKey,
+           case .menu(let destination)? = catalog.entry(forKey: place.key)?.destination {
+            model.draft = ""
+            linkTarget = .menu(destination, title: place.name)
+            return
+        }
         onStarted?()
         await model.send(text)
     }
@@ -734,7 +760,7 @@ private struct ChatAssistantScreen: View {
             linkTarget = target
             return .handled
         case .notInApp:
-            linkMessage = "The assistant pointed to a page the app doesn't have a screen for yet. Ask it to do the job here instead."
+            model?.error = "That page isn't in the app yet. Ask the assistant to do the job here instead."
             return .handled
         case .external:
             return .systemAction
@@ -776,11 +802,12 @@ struct ChatAssistantAreasSheet: View {
                                            description: Text("Your workspace's menu hasn't loaded. Pull down on Home to refresh it."))
                 }
             }
-            .searchable(text: $filter, prompt: "Find a page")
+            .wsSheetSearchable(text: $filter, prompt: "Find a page")
             .navigationTitle("Ask AI about…")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
+        .wsMacSheetSize()
     }
 
     private func row(title: String, systemImage: String, detail: String?, route: ChatAssistantRoute) -> some View {

@@ -42,12 +42,13 @@ struct AcademyCourseDetailView: View {
                 lessonsSection
             }
         }
+        .wsDetailList()
         .environment(\.editMode, $editMode)
         .overlay { if course == nil, loadError == nil { SkeletonList() } }
         .navigationTitle("Course")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top, spacing: 0) { EngageNoticeBar(notice: notice) }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .task { await load() }
         .task { academySlug = (try? await services.academy.instructorStatus())?.namespace?.slug ?? session.workspace?.slug }
         .onAppear {

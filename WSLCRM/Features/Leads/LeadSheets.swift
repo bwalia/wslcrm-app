@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Shared shell for the lead sheets: Cancel / a primary button, an inline error, no dismiss while saving.
-private struct LeadSheet<Content: View>: View {
+/// Shared shell for the lead sheets (and the shop's "Make this a lead"): Cancel / a primary button, an inline
+/// error, no dismiss while saving.
+struct LeadSheet<Content: View>: View {
     let title: String
     let action: String
     var canSave = true
@@ -454,14 +455,14 @@ struct LeadParkSheet: View {
 
 struct ConvertSheet: View {
     let lead: Lead
-    var currency: String = LeadsAPI.defaultCurrency
+    var currency: String = Formatters.defaultCurrency
     let save: (LeadConvertBody) async throws -> Void
     @State private var name = ""
     @State private var value: String
     @State private var hasClose: Bool
     @State private var close: Date
 
-    init(lead: Lead, currency: String = LeadsAPI.defaultCurrency, save: @escaping (LeadConvertBody) async throws -> Void) {
+    init(lead: Lead, currency: String = Formatters.defaultCurrency, save: @escaping (LeadConvertBody) async throws -> Void) {
         self.lead = lead
         self.currency = currency
         self.save = save

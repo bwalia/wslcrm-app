@@ -92,7 +92,8 @@ struct PDTaskDetailView: View {
             notesSection(task)
             attachmentsSection
         }
-        .refreshable { await load() }
+        .wsDetailList()
+        .wsRefreshable { await load() }
     }
 
     private func headerSection(_ task: PDTask) -> some View {

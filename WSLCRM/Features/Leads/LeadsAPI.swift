@@ -6,9 +6,6 @@ import Foundation
 struct LeadsAPI: Sendable {
     let client: APIClient
     static let base = "/api/v2/crm/leads"
-    /// Leads without a currency of their own are in the workspace's, which defaults to pounds.
-    // ponytail: fixed GBP fallback; read `GET /leads/settings` currency if a workspace sells in another one.
-    static let defaultCurrency = "GBP"
 
     enum Owner: String, Sendable, CaseIterable, Identifiable {
         case mine = "me", unassigned, everyone = ""
@@ -150,6 +147,14 @@ struct LeadsAPI: Sendable {
     func analyse(_ uuid: String) async throws -> String? {
         struct Result: Decodable, Sendable { let message: String? }
         let result: Result = try await data(.post("\(Self.base)/\(uuid)/analyse", json: EmptyBody()))
+        return result.message
+    }
+
+    /// Asks the AI for a (new) draft answer to their latest email; answers in words. Nothing is sent.
+    @discardableResult
+    func replyDraft(_ uuid: String) async throws -> String? {
+        struct Result: Decodable, Sendable { let message: String? }
+        let result: Result = try await data(.post("\(Self.base)/\(uuid)/reply-draft", json: EmptyBody()))
         return result.message
     }
 

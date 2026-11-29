@@ -23,18 +23,24 @@ struct CRMActivitiesSection: View {
 
     var body: some View {
         if canRead {
-            Section {
+            DetailSection {
                 if let notice {
                     Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor)
                 }
                 if let error { InlineErrorRow(error: error) { Task { await load() } } }
                 ForEach(rows) { record in
                     NavigationLink(value: ResourceRoute(descriptorID: descriptor.id, recordID: record.id, seed: record)) {
-                        RecordRow(record: record, list: descriptor.list)
+                        RecordRow(record: record, list: descriptor.list).foregroundStyle(Color(.label))
                     }
                     .swipeActions(allowsFullSwipe: false) {
                         if canUpdate, ["pending", "planned"].contains(record.string("status") ?? "") {
                             Button("Done") { Task { await complete(record) } }.tint(.green)
+                        }
+                    }
+                    // A Mac has no swipe: the same as a right-click.
+                    .contextMenu {
+                        if canUpdate, ["pending", "planned"].contains(record.string("status") ?? "") {
+                            Button("Mark done", systemImage: "checkmark.circle") { Task { await complete(record) } }
                         }
                     }
                     .accessibilityIdentifier("crm.activity.\(record.id)")
@@ -60,7 +66,7 @@ struct CRMActivitiesSection: View {
                         }
                 }
             } header: {
-                Text("Activities").task(id: reload) { await load() }
+                DetailSectionTitle("Activities", systemImage: "checklist").task(id: reload) { await load() }
             }
         }
     }
@@ -425,7 +431,7 @@ struct ReferSheet: View {
                         }
                         TextField(kind == "percent" ? "Percent" : "Amount", text: $rate).keyboardType(.decimalPad)
                     } footer: {
-                        Text("Your commission: \(Formatters.money(commission, currency: currency ?? "GBP") ?? "")")
+                        Text("Your commission: \(Formatters.money(commission, currency: currency ?? Formatters.defaultCurrency) ?? "")")
                     }
                     Section("Message to the partner (optional)") {
                         TextField("What they should know", text: $message, axis: .vertical).lineLimit(2...6)
@@ -543,7 +549,7 @@ struct PartnersHubView: View {
                 }
                 .accessibilityIdentifier("partners.directory")
                 LabeledContent("Commission received",
-                               value: Formatters.money(partners.reduce(0) { $0 + $1.commissionPaid }, currency: "GBP") ?? "")
+                               value: Formatters.money(partners.reduce(0) { $0 + $1.commissionPaid }, currency: Formatters.defaultCurrency) ?? "")
                 if let partnersError {
                     InlineErrorRow(error: partnersError) { Task { await load() } }
                 }
@@ -594,7 +600,7 @@ struct PartnersHubView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Partners")
         .task(id: status) { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     private func load() async {

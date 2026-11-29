@@ -119,7 +119,8 @@ struct PhaseDetailView: View {
                 }
             }
         }
-        .refreshable { await model.load() }
+        .wsDetailList()
+        .wsRefreshable { await model.load() }
     }
 
     private func orderedTargets(_ targets: [PhaseStatus]) -> [PhaseStatus] {

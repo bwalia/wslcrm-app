@@ -86,7 +86,7 @@ struct EpicsView: View {
                         }
                     }
                 }
-                .refreshable { await load() }
+                .wsRefreshable { await load() }
             }
         }
         .navigationTitle("Epics")
@@ -243,7 +243,8 @@ struct EpicDetailView: View {
                         }
                     }
                 }
-                .refreshable { await load() }
+                .wsDetailList()
+                .wsRefreshable { await load() }
             }
         }
         .navigationTitle(state.value?.name ?? "Epic")
@@ -337,7 +338,7 @@ struct ProjectTaskPickerSheet: View {
                     .accessibilityAddTraits(isOn ? [.isSelected] : [])
                 }
             }
-            .searchable(text: $search, prompt: "Search cards")
+            .wsSheetSearchable(text: $search, prompt: "Search cards")
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -369,6 +370,7 @@ struct ProjectTaskPickerSheet: View {
                 loaded = true
             }
         }
+        .wsMacSheetSize()
     }
 }
 

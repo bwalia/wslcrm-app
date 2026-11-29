@@ -46,7 +46,7 @@ xcodebuild -project WSLCRM.xcodeproj -scheme WSLCRM-Local \
 
 Or in Xcode pick the scheme and **My Mac (Mac Catalyst)**. `project.yml` sets
 `SUPPORTS_MACCATALYST: YES`, keeps the iOS bundle ID on the Mac (so one App Store record and
-universal purchase), and uses `WSLCRM/Resources/WSLCRM-macOS.entitlements` for Mac builds: the App
+universal purchase), and uses `WSLCRM/Resources/WSLCRM-Mac.entitlements` for Mac builds: the App
 Sandbox (required for the Mac App Store and TestFlight for Mac) with network, camera, microphone,
 location, photos and user-chosen files.
 

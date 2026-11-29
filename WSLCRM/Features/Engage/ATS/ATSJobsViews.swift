@@ -43,8 +43,9 @@ struct ATSJobsView: View {
                   emptyTitle: status.isEmpty ? "No jobs yet" : "No jobs like that", emptySystemImage: "briefcase",
                   emptyDescription: status.isEmpty ? "Create one to start hiring." : "Choose “All statuses” to see every job.",
                   emptyActionTitle: "New job",
-                  emptyAction: status.isEmpty && session.permissions.can(.create, moduleName: ATSModule.jobs) ? { creating = true } : nil) { job in
-            NavigationLink(value: ATSScreen.job(job.uuid)) { ATSJobRow(job: job) }
+                  emptyAction: status.isEmpty && session.permissions.can(.create, moduleName: ATSModule.jobs) ? { creating = true } : nil,
+                  route: { job in ATSScreen.job(job.uuid) }) { job in
+            ATSJobRow(job: job)
                 .accessibilityIdentifier("ats.job.\(job.uuid)")
         }
         .safeAreaInset(edge: .top, spacing: 0) { createdBanner }
@@ -174,6 +175,7 @@ struct ATSJobDetailView: View {
             EngageNoticeBar(notice: notice)
             content
         }
+        .wsDetailList()
         .navigationTitle(job?.title ?? "Job")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
@@ -214,12 +216,12 @@ struct ATSJobDetailView: View {
                                  onInvite: { inviting = $0 },
                                  onAdd: session.permissions.can(.create, moduleName: ATSModule.candidates)
                                      ? { adding = true } : nil)
-                    .refreshable { await load() }
+                    .wsRefreshable { await load() }
             case .details:
                 ATSJobDetailsList(job: job, canEdit: session.permissions.can(.update, moduleName: ATSModule.jobs)) { status in
                     Task { await setStatus(status) }
                 }
-                .refreshable { await load() }
+                .wsRefreshable { await load() }
             }
         } else if let loadError {
             ErrorStateView(error: loadError) { Task { await load() } }

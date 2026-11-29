@@ -4,6 +4,7 @@ import SwiftUI
 /// status, a member's details and their CRM lead, and recording a fee paid by invoice (RBAC `shop`).
 /// Rows are the `shop.members` descriptor's records (GET /membership/members).
 struct ShopMembersView: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.services) private var services
     @Environment(SessionStore.self) private var session
     @State private var state: LoadState<[Record]> = .idle
@@ -21,7 +22,7 @@ struct ShopMembersView: View {
             if let rows = state.value {
                 let stats = ShopMemberStats(rows)
                 Section {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    LazyVGrid(columns: .tiles(sizeClass), spacing: 10) {
                         StatTile(title: "VIP members", value: "\(stats.live) · \(stats.founding) founding", systemImage: "crown")
                         StatTile(title: "New this week", value: "\(stats.newThisWeek)", systemImage: "sparkles")
                         StatTile(title: "Fees a month (ex VAT)", value: ShopMoney.format(stats.monthlyNetMinor) ?? "—",
@@ -83,7 +84,7 @@ struct ShopMembersView: View {
             }
         }
         .task(id: status) { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .sheet(isPresented: $recordingInvoice) {
             if let invoiceAction {
                 NavigationStack {
@@ -220,6 +221,7 @@ struct ShopMemberDetailView: View {
                 }
             }
         }
+        .wsDetailList()
         .listStyle(.insetGrouped)
         .navigationTitle(record.string("name") ?? record.string("email") ?? "Member")
         .navigationBarTitleDisplayMode(.inline)
@@ -233,27 +235,33 @@ struct ShopMemberDetailView: View {
 }
 
 /// The shop home's card: the newest VIP members, anyone who joined in the last two weeks called out.
-/// The home screen loads the rows (members in force) so no `.task` sits on a Section inside its List.
+/// The home screen loads the rows (members in force).
 struct ShopVipMembersSection: View {
     let rows: [Record]
 
+    /// The shop dashboard's panel of VIP members: who joined lately, the latest five, and the way to all of them.
     var body: some View {
         if !rows.isEmpty {
             let fresh = rows.filter { ShopMemberStats.isNew($0) }
-            Section {
+            DashboardPanel(title: "VIP members (\(rows.count))") {
                 if !fresh.isEmpty {
                     Label("\(fresh.count == 1 ? "1 new VIP" : "\(fresh.count) new VIPs") in the last 14 days. Give them a call.",
                           systemImage: "crown.fill")
                         .font(.wsSubheadline.weight(.medium))
                         .foregroundStyle(Tone.warning.textColor)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
                 }
                 ForEach(rows.prefix(5)) { record in
-                    NavigationLink { ShopMemberDetailView(record: record) } label: { ShopMemberRow(record: record, highlightNew: true) }
+                    NavigationLink { ShopMemberDetailView(record: record) } label: {
+                        ShopMemberRow(record: record, highlightNew: true).padding(.horizontal, 10).padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.panelRow)
                 }
-                NavigationLink { ShopMembersView() } label: { Text("All \(rows.count) members") }
+                NavigationLink { ShopMembersView() } label: { PanelRow(title: "All \(rows.count) members", systemImage: "person.2") }
+                    .buttonStyle(.panelRow)
                     .accessibilityIdentifier("shop.home.allMembers")
-            } header: {
-                Text("VIP members (\(rows.count))")
             }
         }
     }

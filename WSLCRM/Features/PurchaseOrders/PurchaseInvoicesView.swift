@@ -32,7 +32,7 @@ struct PurchaseInvoiceTotals: Equatable, Sendable {
 
     /// One amount per currency ("£1,200.00 + €300.00"); "£0.00" when there is nothing.
     func text(_ value: KeyPath<Currency, Decimal>) -> String {
-        guard !currencies.isEmpty else { return Formatters.money(0, currency: "GBP") ?? "0" }
+        guard !currencies.isEmpty else { return Formatters.money(0, currency: Formatters.defaultCurrency) ?? "0" }
         return currencies.map { Formatters.money($0[keyPath: value], currency: $0.code) ?? "" }.joined(separator: " + ")
     }
 
@@ -110,10 +110,9 @@ struct PurchaseInvoicesView: View {
                       emptyDescription: canRecord ? "Bills from your suppliers. Record one that came by email."
                           : "Bills from your suppliers, recorded by your team or sent through the supplier portal.",
                       emptyActionTitle: "Record a supplier invoice",
-                      emptyAction: canRecord && state.isEmpty ? { recording = true } : nil) { record in
-                NavigationLink(value: ResourceRoute(descriptorID: descriptor.id, recordID: record.id, seed: record)) {
-                    RecordRow(record: record, list: descriptor.list)
-                }
+                      emptyAction: canRecord && state.isEmpty ? { recording = true } : nil,
+                      route: { record in ResourceRoute(descriptorID: descriptor.id, recordID: record.id, seed: record) }) { record in
+                RecordRow(record: record, list: descriptor.list)
                 .accessibilityIdentifier("purchaseInvoice.row.\(record.id)")
             }
             .safeAreaInset(edge: .top, spacing: 0) { header }

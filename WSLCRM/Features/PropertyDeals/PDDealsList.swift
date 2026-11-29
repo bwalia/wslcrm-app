@@ -140,10 +140,9 @@ private struct PDDealsListContent: View {
                   emptyTitle: Self.emptyTitle(query.show), emptySystemImage: "house",
                   emptyDescription: Self.emptyDescription(query.show),
                   emptyActionTitle: "New deal",
-                  emptyAction: PDWriteGates.canCreateDeal(session.propertyDeals) ? { creating = true } : nil) { deal in
-            NavigationLink(value: PDDealRoute(uuid: deal.uuid)) {
-                PDDealRow(deal: deal, fallbackCurrency: session.propertyDeals?.me.settings?.currency)
-            }
+                  emptyAction: PDWriteGates.canCreateDeal(session.propertyDeals) ? { creating = true } : nil,
+                  route: { deal in PDDealRoute(uuid: deal.uuid) }) { deal in
+            PDDealRow(deal: deal, fallbackCurrency: session.propertyDeals?.me.settings?.currency)
             .accessibilityIdentifier("pd.deals.row.\(deal.uuid)")
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -298,9 +297,9 @@ struct PDNewDealSheet: View {
                         }
                     }
                     TextField("Deal name (optional)", text: $name)
-                    TextField("Offer (£)", text: $offer).keyboardType(.decimalPad)
+                    TextField("Offer (\(Formatters.currencySymbol))", text: $offer).keyboardType(.decimalPad)
                     PDOptionalDayPicker(label: "Target completion", date: $target)
-                    TextField("Late penalty per day (£)", text: $penalty).keyboardType(.decimalPad)
+                    TextField("Late penalty per day (\(Formatters.currencySymbol))", text: $penalty).keyboardType(.decimalPad)
                     TextField("Penalty cap (days)", text: $cap).keyboardType(.numberPad)
                 }
             }
@@ -458,7 +457,7 @@ struct PDDealsBoardView: View {
         .safeAreaInset(edge: .top, spacing: 0) { PDNoticeBar(notice: notice, error: nil) }
         .task { await loadTemplates() }
         .task(id: template) { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .sheet(item: $moving) { target in
             PDMoveStageSheet(target: target, onMoved: { stageName in
                 notice = "\(target.dealName) moved to \(stageName)."
@@ -562,7 +561,7 @@ private struct PDBoardDealRow: View {
                     Text("\(overdue) overdue").foregroundStyle(Tone.danger.textColor)
                 }
                 if let risk = deal.decimal("money_at_risk"), risk > 0 {
-                    Text("\(Formatters.money(risk, currency: "GBP") ?? "") at risk").foregroundStyle(Tone.danger.textColor)
+                    Text("\(Formatters.money(risk, currency: Formatters.defaultCurrency) ?? "") at risk").foregroundStyle(Tone.danger.textColor)
                 }
                 if let target = PDDates.day(deal.string("target_completion_date")) { Text("Target \(target)") }
             }

@@ -65,8 +65,9 @@ struct ATSInterviewsView: View {
                   emptyTitle: filtered ? "No interviews like that" : "No interviews yet",
                   emptySystemImage: "bubble.left.and.bubble.right",
                   emptyDescription: filtered ? "Change the filters to see more."
-                      : "Invite candidates from a job’s pipeline, or import interview files from Snazzy Pro.") { interview in
-            NavigationLink(value: ATSScreen.interview(interview.uuid)) { ATSInterviewRow(interview: interview) }
+                      : "Invite candidates from a job’s pipeline, or import interview files from Snazzy Pro.",
+                  route: { interview in ATSScreen.interview(interview.uuid) }) { interview in
+            ATSInterviewRow(interview: interview)
                 .accessibilityIdentifier("ats.interview.\(interview.uuid)")
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -284,7 +285,7 @@ struct ATSInterviewReviewView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .task(id: detail?.summary.evaluationStatus) { await pollWhileRunning() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .confirmationDialog("Cancel the interview link?", isPresented: $confirmingRevoke, titleVisibility: .visible) {
             Button("Cancel the link", role: .destructive) { Task { await revoke() } }
         } message: {

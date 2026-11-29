@@ -19,38 +19,20 @@ struct MainTabView: View {
     @State private var homePath = NavigationPath()
     @State private var hubPaths: [NavigationPolicy.Home: NavigationPath] = [:]
     @State private var appPaths: [String: NavigationPath] = [:]
+    @State private var appsPath = NavigationPath()
+    @State private var commandFocus = 0
+    @State private var showingSearch = false
 
     var body: some View {
         let policy = NavigationPolicy(session: session)
         let slots = TabBarLayout.slots(policy: policy, catalog: AppCatalog(menu: session.menu),
                                        pins: HomePreferences.shared.pins)
-        TabView(selection: $selection) {
-            NavigationStack(path: $homePath) {
-                HomeView(hubs: policy.ordered, open: { open($0, slots: slots) })
-                    .withAppDestinations()
-                    .navigationDestination(for: HubScreenRoute.self) { $0.hub.rootView }
-                    .navigationDestination(for: ChatLinkTarget.self) { ChatLinkDestinationView(target: $0) }
-                    .safeAreaInset(edge: .top, spacing: 0) { syncBanner }
+        Group {
+            if MacSupport.isMac {
+                macWindow(policy: policy, slots: slots)
+            } else {
+                tabBar(policy: policy, slots: slots)
             }
-            .tabItem { Label("Home", systemImage: "house") }
-            .tag(AppTab.home)
-            // Only for what needs the person: changes the server refused.
-            .badge(sync.failedCount)
-
-            // Up to three in between: the person's pins, or their busiest work areas.
-            ForEach(slots) { slot in
-                tabContent(slot)
-                    .tabItem { Label(slot.title, systemImage: slot.systemImage) }
-                    .tag(slot.tab)
-            }
-
-            NavigationStack {
-                AppsView()
-                    .withAppDestinations()
-                    .safeAreaInset(edge: .top, spacing: 0) { syncBanner }
-            }
-            .tabItem { Label("Apps", systemImage: "square.grid.2x2") }
-            .tag(AppTab.apps)
         }
         .sheet(isPresented: $showingPendingChanges) {
             NavigationStack { PendingChangesView() }
@@ -63,11 +45,116 @@ struct MainTabView: View {
         }
         .onChange(of: session.workspace?.uuid) { activatePreferences() }
         .onChange(of: router.pending) { openPendingLink() }
+        // ⌘J, from anywhere: Home's command box. ⌘K: search everything.
+        .onReceive(NotificationCenter.default.publisher(for: .wsAskAI)) { _ in focusCommandBox() }
+        .onReceive(NotificationCenter.default.publisher(for: .wsOpenSearch)) { _ in showingSearch.toggle() }
+        .commandPalette(isPresented: $showingSearch) { openFromSearch($0, slots: slots) }
+        .background {
+            #if !targetEnvironment(macCatalyst)
+            // An iPad with a keyboard (the Mac has them in its menu bar: Edit › Search… and Ask AI…).
+            Button("Search") { showingSearch.toggle() }
+                .keyboardShortcut("k", modifiers: .command)
+                .hidden()
+            Button("Ask AI", action: focusCommandBox)
+                .keyboardShortcut("j", modifiers: .command)
+                .hidden()
+            #endif
+        }
         // A shortcut that was unpinned while open: back to Home rather than an empty selection.
         .onChange(of: slots.map(\.tab)) { _, tabs in
+            if MacSupport.isMac { return } // the sidebar lists every area, pinned or not
             if case .home = selection { return }
             if case .apps = selection { return }
             if !tabs.contains(selection) { selection = .home }
+        }
+    }
+
+    /// iPhone and iPad: Home, up to three shortcuts, Apps.
+    private func tabBar(policy: NavigationPolicy, slots: [TabSlot]) -> some View {
+        TabView(selection: $selection) {
+            homeStack(policy: policy, slots: slots)
+                .tabItem { Label("Home", systemImage: "house") }
+                .tag(AppTab.home)
+                // Only for what needs the person: changes the server refused.
+                .badge(sync.failedCount)
+
+            // Up to three in between: the person's pins, or their busiest work areas.
+            ForEach(slots) { slot in
+                tabContent(slot)
+                    .tabItem { Label(slot.title, systemImage: slot.systemImage) }
+                    .tag(slot.tab)
+            }
+
+            appsStack
+                .tabItem { Label("Apps", systemImage: "square.grid.2x2") }
+                .tag(AppTab.apps)
+        }
+    }
+
+    /// The Mac: a sidebar with every work area and app (see `MacSidebar`), the chosen one beside it. Each keeps
+    /// its own navigation, as a tab does.
+    private func macWindow(policy: NavigationPolicy, slots: [TabSlot]) -> some View {
+        let catalog = AppCatalog(menu: session.menu)
+        // What the person pinned, still theirs in this workspace; shown once, at the top.
+        let pinned: [MacSidebar.Pinned] = (HomePreferences.shared.pins ?? []).compactMap { pin in
+            switch pin {
+            case .hub(let hub) where policy.available.contains(hub):
+                return .init(pin: pin, title: hub.title, systemImage: hub.systemImage, color: hub.color)
+            case .app(let key):
+                guard let entry = catalog.entry(forKey: key), NativeModules.destination(forKey: key) != nil else { return nil }
+                return .init(pin: pin, title: entry.name, systemImage: entry.systemImage, color: entry.color)
+            default:
+                return nil
+            }
+        }
+        let pinnedTabs = Set(pinned.map(\.tab))
+        let hubs = policy.ordered.filter { !pinnedTabs.contains(.hub($0)) }
+        let hubKeys = Set(policy.ordered.compactMap(\.menuKey))
+        let groups = catalog.groups.compactMap { group -> AppCatalog.Group? in
+            // A work area already in "Your work", or pinned, isn't listed twice.
+            let entries = group.entries.filter {
+                !hubKeys.contains($0.key) && !pinnedTabs.contains(.app($0.key)) && NativeModules.destination(forKey: $0.key) != nil
+            }
+            return entries.isEmpty ? nil : AppCatalog.Group(key: group.key, title: group.title, entries: entries)
+        }
+        // The Go menu (⌘1–⌘9) walks the sidebar in its order.
+        let tabs: [(String, AppTab)] = [("Home", .home)] + pinned.map { ($0.title, $0.tab) }
+            + hubs.map { ($0.title, .hub($0)) } + groups.flatMap(\.entries).map { ($0.name, .app($0.key)) }
+        let areas = tabs.map { title, tab in MacArea(title: title) { showArea(tab) } }
+        return NavigationSplitView {
+            MacSidebar(selection: Binding(get: { selection }, set: { showArea($0) }),
+                       pinned: pinned, hubs: hubs, groups: groups, failedCount: sync.failedCount)
+        } detail: {
+            Group {
+                switch selection {
+                case .home: homeStack(policy: policy, slots: slots)
+                case .apps: appsStack
+                case .hub(let hub): tabContent(TabSlot(pin: .hub(hub), title: hub.title, systemImage: hub.systemImage))
+                case .app(let key): tabContent(TabSlot(pin: .app(key), title: key, systemImage: "square"))
+                }
+            }
+            .id(selection)
+        }
+        .focusedSceneValue(\.macAreas, areas)
+    }
+
+    private func homeStack(policy: NavigationPolicy, slots: [TabSlot]) -> some View {
+        NavigationStack(path: $homePath) {
+            HomeView(hubs: policy.ordered, open: { open($0, slots: slots) }, path: $homePath,
+                     focusRequest: $commandFocus)
+                .withAppDestinations()
+                .navigationDestination(for: HubScreenRoute.self) { $0.hub.rootView }
+                .navigationDestination(for: ChatLinkTarget.self) { ChatLinkDestinationView(target: $0) }
+                .safeAreaInset(edge: .top, spacing: 0) { syncBanner }
+        }
+    }
+
+    private var appsStack: some View {
+        NavigationStack(path: $appsPath) {
+            AppsView()
+                .askAIButton(path: nil)
+                .withAppDestinations()
+                .safeAreaInset(edge: .top, spacing: 0) { syncBanner }
         }
     }
 
@@ -77,6 +164,7 @@ struct MainTabView: View {
         case .hub(let hub):
             NavigationStack(path: hubPath(hub)) {
                 hub.rootView
+                    .askAIButton(path: Self.assistantPath(forKey: hub.menuKey, menu: session.menu))
                     .withAppDestinations()
                     .safeAreaInset(edge: .top, spacing: 0) { syncBanner }
             }
@@ -85,6 +173,7 @@ struct MainTabView: View {
                 Group {
                     if let destination = NativeModules.destination(forKey: key) { destination.rootView }
                 }
+                .askAIButton(path: Self.assistantPath(forKey: key, menu: session.menu), isShown: key != AppMenu.aiChatKey)
                 .withAppDestinations()
                 .safeAreaInset(edge: .top, spacing: 0) { syncBanner }
             }
@@ -93,11 +182,78 @@ struct MainTabView: View {
 
     /// Opens a work area from Home: its tab when it has one, else on Home's own stack.
     private func open(_ tab: AppTab, slots: [TabSlot]) {
-        if slots.contains(where: { $0.tab == tab }) || tab == .apps || tab == .home {
+        if MacSupport.isMac || slots.contains(where: { $0.tab == tab }) || tab == .apps || tab == .home {
             selection = tab
         } else if case .hub(let hub) = tab {
             homePath.append(HubScreenRoute(hub: hub))
         }
+    }
+
+    /// The Mac sidebar and Go menu: Home is always the Home dashboard, wherever the person went from it, and choosing
+    /// the area already shown goes back to its first screen, as a Mac sidebar does.
+    private func showArea(_ tab: AppTab) {
+        if tab == .home || tab == selection {
+            switch tab {
+            case .home: homePath = NavigationPath()
+            case .apps: appsPath = NavigationPath()
+            case .hub(let hub): hubPaths[hub] = nil
+            case .app(let key): appPaths[key] = nil
+            }
+        }
+        selection = tab
+    }
+
+    /// What was picked in the ⌘K search, opened natively: a record on the stack in front, a page as its own area
+    /// (the Mac sidebar's, or a phone tab when it has one), the assistant on Home.
+    private func openFromSearch(_ action: CommandPaletteItem.Action, slots: [TabSlot]) {
+        switch action {
+        case .recent:
+            return
+        case .ask(let text):
+            selection = .home
+            var path = NavigationPath()
+            path.append(NativeScreenRoute(ChatAssistantRoute.screenID(path: nil, ask: text)))
+            homePath = path
+        case .record(let target):
+            pushInFront(target)
+        case .page(let entry):
+            let hub = NavigationPolicy(session: session).ordered.first { $0.menuKey == entry.key }
+            let tab: AppTab = hub.map { .hub($0) } ?? .app(entry.key)
+            if MacSupport.isMac ? (hub != nil || NativeModules.destination(forKey: entry.key) != nil)
+                : slots.contains(where: { $0.tab == tab }) {
+                showArea(tab)
+            } else if case .menu(let destination) = entry.destination {
+                pushInFront(RecordSearchTarget.page(destination))
+            }
+        }
+    }
+
+    /// Opens a screen on top of the area in front (every area's stack has `withAppDestinations`).
+    private func pushInFront(_ value: RecordSearchTarget) {
+        switch selection {
+        case .home: homePath.append(value)
+        case .apps: appsPath.append(value)
+        case .hub(let hub):
+            var path = hubPaths[hub] ?? NavigationPath()
+            path.append(value)
+            hubPaths[hub] = path
+        case .app(let key):
+            var path = appPaths[key] ?? NavigationPath()
+            path.append(value)
+            appPaths[key] = path
+        }
+    }
+
+    private func focusCommandBox() {
+        selection = .home
+        homePath = NavigationPath()
+        commandFocus += 1
+    }
+
+    /// The page assistant for an area: its dashboard path from the menu, so the agent there knows that page.
+    static func assistantPath(forKey key: String?, menu: AppMenu) -> String? {
+        guard let key else { return nil }
+        return (menu.sections.flatMap(\.items) + menu.secondary).first { $0.key == key }?.path?.trimmedOrNil
     }
 
     private func appPath(_ key: String) -> Binding<NavigationPath> {
@@ -136,12 +292,21 @@ struct MainTabView: View {
                 homePath = path
                 return
             }
+            // A lead, order, quote or invoice: the record itself, on Home, when the person may see it.
+            if RecordLinks.handles(link.target) {
+                var path = NavigationPath()
+                if RecordLinks.append(link.target, to: &path, permissions: session.permissions) {
+                    selection = .home
+                    homePath = path
+                }
+                return
+            }
             let policy = NavigationPolicy(session: session)
             let hub: NavigationPolicy.Home = link.target.isPA ? .propertyPA : .propertyDeals
             guard hub == .propertyPA ? policy.showsPropertyPA : policy.showsPropertyDeals else { return }
             let slots = TabBarLayout.slots(policy: policy, catalog: AppCatalog(menu: session.menu),
                                            pins: HomePreferences.shared.pins)
-            if slots.contains(where: { $0.pin == .hub(hub) }) {
+            if MacSupport.isMac || slots.contains(where: { $0.pin == .hub(hub) }) {
                 selection = .hub(hub)
                 hubPaths[hub] = Self.path(for: link.target, startingAtHub: nil)
             } else {
@@ -189,7 +354,7 @@ struct MainTabView: View {
         case .task(let uuid): path.append(PDTaskRoute(uuid: uuid))
         case .approval(let uuid): path.append(PDApprovalRoute(uuid: uuid))
         case .deal(let uuid): path.append(PDDealRoute(uuid: uuid))
-        case .today, .paCard, .paBrief, .chat: break
+        case .today, .paCard, .paBrief, .chat, .lead, .customer, .order, .quote, .invoice: break
         }
         return path
     }
@@ -205,5 +370,29 @@ struct MainTabView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("sync.banner")
+    }
+}
+
+/// The records a push or an in-app alert opens: a lead, a customer, a shop order, a shop quote, an invoice.
+@MainActor
+enum RecordLinks {
+    static func handles(_ target: AppDeepLink.Target) -> Bool {
+        switch target {
+        case .lead, .customer, .order, .quote, .invoice: true
+        default: false
+        }
+    }
+
+    /// Adds the record's screen to `path`. False when it isn't a record, or the person may not see it.
+    static func append(_ target: AppDeepLink.Target, to path: inout NavigationPath, permissions: PermissionSet) -> Bool {
+        switch target {
+        case .lead(let uuid) where permissions.can(.read, .crmLeads): path.append(LeadRoute(uuid: uuid))
+        case .customer(let uuid) where permissions.can(.read, .customers): path.append(CustomerRoute(uuid: uuid))
+        case .order(let uuid) where permissions.can(.read, .shop): path.append(ShopOrderRoute(uuid: uuid))
+        case .quote(let uuid) where permissions.can(.read, .shop): path.append(ShopQuoteRoute(uuid: uuid))
+        case .invoice(let uuid) where permissions.can(.read, .invoices): path.append(InvoiceRoute(uuid: uuid))
+        default: return false
+        }
+        return true
     }
 }

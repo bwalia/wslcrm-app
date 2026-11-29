@@ -55,7 +55,7 @@ struct LeadShopSections: View {
     }
 
     private func surveySection(_ survey: Record) -> some View {
-        Section("“What do I need?” survey") {
+        DetailSection("“What do I need?” survey", systemImage: "list.clipboard") {
             DetailRow(label: "Build", value: survey.string("ref"))
             DetailRow(label: "Recommended", value: survey.string("product_name"))
             ForEach(Self.questions, id: \.0) { key, label, options in
@@ -94,17 +94,17 @@ struct LeadShopSections: View {
         let requirements = shop.object("requirements")
         let shown = Self.requirements.filter { requirements?.string($0.0) != nil }
         if !quotes.isEmpty || !sessions.isEmpty || !shown.isEmpty {
-            Section("From the shop") {
+            DetailSection("From the shop", systemImage: "bag") {
                 ForEach(quotes) { quote in
                     NavigationLink { ShopQuoteDetailView(uuid: quote.string("uuid") ?? "") } label: {
                         LabeledContent("Quote \(quote.string("number") ?? "")") {
-                            Text(quote.decimal("total_minor").flatMap { Formatters.money($0 / 100, currency: "GBP") } ?? "")
+                            Text(quote.decimal("total_minor").flatMap { Formatters.money($0 / 100, currency: Formatters.defaultCurrency) } ?? "")
                         }
                     }
                 }
-                if !sessions.isEmpty {
-                    NavigationLink { ShopChatsListView() } label: {
-                        Label(sessions.count == 1 ? "They chatted with the shop's AI" : "They chatted with the shop's AI \(sessions.count) times",
+                ForEach(Array(sessions.enumerated()), id: \.element) { index, chat in
+                    NavigationLink { ShopChatDetailView(uuid: chat) } label: {
+                        Label(sessions.count == 1 ? "Open their chat with the shop's AI" : "Chat \(index + 1) with the shop's AI",
                               systemImage: "bubble.left.and.bubble.right")
                     }
                 }
@@ -119,7 +119,7 @@ struct LeadShopSections: View {
     private func consentSection(_ consent: Record) -> some View {
         let ticks = consent.records("documents")
         if !ticks.isEmpty {
-            Section {
+            DetailSection {
                 ForEach(ticks) { tick in
                     VStack(alignment: .leading, spacing: 2) {
                         Text([Self.documents[tick.string("key") ?? ""] ?? tick.string("key"), tick.string("version").map { "version \($0)" }]
@@ -129,7 +129,7 @@ struct LeadShopSections: View {
                     }
                 }
             } header: {
-                Text("Ticked on the form")
+                DetailSectionTitle("Ticked on the form", systemImage: "checkmark.seal")
             } footer: {
                 Text("\(when(consent.string("accepted_at")).map { "\($0). " } ?? "")The email was typed into the form, so this isn’t proof "
                      + "the owner of that address agreed.")
@@ -196,7 +196,7 @@ struct LeadSettingsView: View {
             Text("New leads it matched will go to whoever the other rules or the round robin pick.")
         }
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .toolbar {
             if canEdit {
                 ToolbarItem(placement: .confirmationAction) {
@@ -225,7 +225,7 @@ struct LeadSettingsView: View {
             Section {
                 intField("Call within (minutes)", \.firstResponseMinutes)
                 intField("Tell managers when late by (minutes)", \.escalateAfterMinutes)
-                TextField("Currency", text: binding(\.currency, "GBP")).textInputAutocapitalization(.characters)
+                TextField("Currency", text: binding(\.currency, Formatters.defaultCurrency)).textInputAutocapitalization(.characters)
                 LabeledContent("Opens at") { TextField("09:00", text: binding(\.workingHours.start, "09:00")).multilineTextAlignment(.trailing) }
                 LabeledContent("Closes at") { TextField("17:30", text: binding(\.workingHours.end, "17:30")).multilineTextAlignment(.trailing) }
                 LabeledContent("Time zone") {

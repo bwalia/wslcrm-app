@@ -43,14 +43,13 @@ struct CustomersListView: View {
                       emptySystemImage: "person.crop.rectangle.stack",
                       emptyDescription: "People who buy from you.",
                       emptyActionTitle: "Add a customer",
-                      emptyAction: session.permissions.can(.create, .customers) ? { creating = true } : nil) { customer in
-                NavigationLink {
+                      emptyAction: session.permissions.can(.create, .customers) ? { creating = true } : nil,
+                      destination: { customer in
                     CustomerDetailView(customerUuid: customer.uuid) { updated in
                         if let updated { model.replace(updated) } else { model.remove(id: customer.id) }
                     }
-                } label: {
-                    CustomerRow(customer: customer)
-                }
+                }) { customer in
+                CustomerRow(customer: customer)
                 .accessibilityIdentifier("customers.row.\(customer.displayName)")
             }
             .onChange(of: sort) { _, value in
@@ -76,6 +75,13 @@ struct CustomersListView: View {
                     Label("Sort", systemImage: "arrow.up.arrow.down")
                 }
                 .accessibilityIdentifier("customers.sort")
+            }
+            // To-dos the team gave me on customers and leads.
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: NativeScreenRoute(MyTodosScreen.id)) {
+                    Label("My to-dos", systemImage: "checklist")
+                }
+                .accessibilityIdentifier("customers.myTodos")
             }
             if session.permissions.can(.create, .customers) {
                 ToolbarItem(placement: .primaryAction) {
@@ -112,10 +118,14 @@ private struct CustomerRow: View {
     }
 }
 
+/// Opens a customer by value (a push, an in-app alert, `wslcrm://customer/<uuid>`).
+struct CustomerRoute: Hashable { let uuid: String }
+
 struct CustomerDetailView: View {
     let customerUuid: String
     var onChange: (Customer?) -> Void = { _ in }
     @Environment(\.services) private var services
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(SessionStore.self) private var session
     @State private var state: LoadState<Customer> = .idle
     @State private var editing = false
@@ -127,6 +137,8 @@ struct CustomerDetailView: View {
     @State private var newOrder = false
     @State private var openedInvoice: InvoiceRoute?
     @State private var openedOrder: CreatedStoreOrder?
+    /// The customer's notes and to-dos (shared with the full thread).
+    @State private var notes: RecordNotesModel?
 
     var body: some View {
         Group {
@@ -146,6 +158,7 @@ struct CustomerDetailView: View {
                                                                      entityType: "customer", entityUUID: customerUuid)
             billing = await CustomerBilling.load(services: services, session: session, customerUuid: customerUuid)
         }
+        .task(id: customerUuid) { await loadNotes() }
         .sheet(isPresented: $newInvoice) {
             if let customer = state.value {
                 InvoiceCreateSheet(prefill: PickedCustomer(customer)) { body, key in
@@ -168,7 +181,10 @@ struct CustomerDetailView: View {
                                  opening: "Order \(created.orderNumber ?? "") created.")
         }
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable {
+            await load()
+            await notes?.load()
+        }
         .toolbar {
             if session.permissions.can(.update, .customers), state.value != nil {
                 ToolbarItem(placement: .topBarTrailing) { Button("Edit") { editing = true } }
@@ -187,27 +203,59 @@ struct CustomerDetailView: View {
         }
     }
 
-    private func content(_ customer: Customer) -> some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(customer.displayName).font(.wsTitle2.bold())
-                    HStack {
-                        let state = customer.state ?? "enabled"
-                        StatusBadge(text: Formatters.humanize(state), systemImage: state == "enabled" ? "checkmark.circle" : "pause.circle",
-                                    tone: state == "enabled" ? .success : .neutral)
-                        if customer.taxExempt { StatusBadge(text: "Tax exempt", systemImage: "percent", tone: .info) }
-                    }
+    /// The Mac's "sell to them" in the customer's header: their details are filled in for each.
+    private func macActions(_ customer: Customer) -> some View {
+        RecordActionBar(showsMore: false) {
+            if session.permissions.can(.create, .invoices) {
+                Button { newInvoice = true } label: { Label("New invoice", systemImage: "doc.badge.plus") }
+                    .buttonStyle(.action(prominent: true))
+                    .accessibilityIdentifier("customer.newInvoice")
+            }
+            if session.permissions.can(.create, .orders) {
+                Button { newOrder = true } label: { Label("New order", systemImage: "cart.badge.plus") }
+                    .accessibilityIdentifier("customer.newOrder")
+            }
+            if canQuote {
+                NavigationLink {
+                    ShopQuoteBuilderView(kind: .quote, customer: PickedCustomer(customer).shopDraft)
+                } label: {
+                    Label("New quote", systemImage: "doc.text")
                 }
-                .padding(.vertical, 4)
-                if let phone = customer.phone { PhoneLinkRow(name: customer.displayName, phone: phone) }
-                if !customer.email.isEmpty { EmailLinkRow(email: customer.email) }
+                .accessibilityIdentifier("customer.newQuote")
             }
+        } more: { EmptyView() }
+        .help("Their name, email and address are filled in for you.")
+    }
+
+    private func content(_ customer: Customer) -> some View {
+        let wide = sizeClass != .compact
+        return DetailPage {
+            DetailHeader(customer.displayName, subtitle: subtitle(customer), avatar: .monogram(customer.displayName)) {
+                DetailChips {
+                    let state = customer.state ?? "enabled"
+                    StatusBadge(text: Formatters.humanize(state), systemImage: state == "enabled" ? "checkmark.circle" : "pause.circle",
+                                tone: state == "enabled" ? .success : .neutral)
+                    if customer.taxExempt { StatusBadge(text: "Tax exempt", systemImage: "percent", tone: .info) }
+                }
+            } actions: {
+                if wide, canStartSale { macActions(customer) }
+            }
+            if !wide { contactRows(customer) }
+        } main: {
             if let notice {
-                Section { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor) }
+                DetailSection { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor) }
             }
-            if canStartSale {
-                Section {
+            // The numbers first: on a wide page as tiles of their own (no card around cards).
+            if wide {
+                stats(customer)
+            } else {
+                DetailSection { stats(customer) }
+            }
+            // What the team wrote about them: visible as soon as the customer opens, not under "Details".
+            if let notes { RecordNotesSection(model: notes) }
+            // A wide page has these in the header (macActions).
+            if canStartSale, !wide {
+                DetailSection {
                     if session.permissions.can(.create, .invoices) {
                         Button { newInvoice = true } label: { Label("New invoice", systemImage: "doc.badge.plus") }
                             .frame(minHeight: 44)
@@ -232,30 +280,11 @@ struct CustomerDetailView: View {
                     Text("Their name, email and address are filled in for you.")
                 }
             }
-            Section {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
-                    if canSeeOrders && !customer.email.isEmpty {
-                        NavigationLink {
-                            SalesOrdersView(search: customer.email)
-                        } label: {
-                            StatTile(title: "Orders", value: "\(customer.ordersCount)", systemImage: "bag")
-                                .accessibilityHint("Shows this customer's orders")
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("customer.orders")
-                    } else {
-                        StatTile(title: "Orders", value: "\(customer.ordersCount)", systemImage: "bag")
-                    }
-                    StatTile(title: "Total spent", value: Formatters.money(customer.totalSpent, currency: nil) ?? "0",
-                             systemImage: "sterlingsign.circle")
-                    StatTile(title: "Average order", value: Formatters.money(customer.averageOrderValue ?? 0, currency: nil) ?? "0",
-                             systemImage: "chart.bar")
-                    StatTile(title: "Last order", value: Formatters.day(customer.lastOrderDate) ?? "—", systemImage: "calendar")
-                }
-                .padding(.vertical, 4)
+            if let notes = customer.notes, !notes.isEmpty {
+                DetailSection("About them", systemImage: "text.quote") { ExpandableText(text: notes) }
             }
             if !customer.addresses.isEmpty {
-                Section("Addresses") {
+                DetailSection("Addresses", systemImage: "mappin.and.ellipse") {
                     ForEach(customer.addresses, id: \.self) { address in
                         VStack(alignment: .leading, spacing: 2) {
                             if address.isDefault == true { Text("Primary").font(.wsCaption).foregroundStyle(.secondaryText) }
@@ -264,22 +293,12 @@ struct CustomerDetailView: View {
                     }
                 }
             }
-            Section("Details") {
-                DetailRow(label: "Date of birth", value: customer.dateOfBirth.flatMap { Formatters.day($0.date()) })
-                DetailRow(label: "Tags", value: customer.tags)
-                DetailRow(label: "Marketing", value: customer.acceptsMarketing ? "Opted in" : "Not opted in")
-                DetailRow(label: "Opt-in level", value: customer.marketingOptInLevel.map(Formatters.humanize))
-                DetailRow(label: "Email verified", value: customer.verifiedEmail ? "Yes" : "No")
-                DetailRow(label: "Customer since", value: Formatters.day(customer.createdAt))
-            }
-            if let notes = customer.notes, !notes.isEmpty {
-                Section("Notes") { Text(notes).textSelection(.enabled) }
-            }
             CustomerBillingSection(billing: billing)
             // What this customer told us in the workspace's forms (as on the web's customer page).
             WebFormRecordResponsesSection(items: formResponses)
+            if !wide { details(customer) }
             if session.permissions.can(.delete, .customers) {
-                Section {
+                DetailSection {
                     DeleteButton(title: "Delete customer",
                                  message: "This permanently deletes the customer. Their orders are kept but unlinked.") {
                         do {
@@ -294,8 +313,62 @@ struct CustomerDetailView: View {
                     if let deleteError { InlineErrorRow(error: deleteError) }
                 }
             }
+        } side: {
+            if wide {
+                if customer.phone != nil || !customer.email.isEmpty {
+                    DetailSection("Contact", systemImage: "person.crop.circle") { contactRows(customer) }
+                }
+                details(customer)
+            }
         }
-        .listStyle(.insetGrouped)
+    }
+
+    /// "Customer since 3 Mar 2025 · 12 orders".
+    private func subtitle(_ customer: Customer) -> String {
+        [Formatters.day(customer.createdAt).map { "Customer since \($0)" },
+         customer.ordersCount > 0 ? "\(customer.ordersCount) order\(customer.ordersCount == 1 ? "" : "s")" : nil]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private func contactRows(_ customer: Customer) -> some View {
+        if let phone = customer.phone { PhoneLinkRow(name: customer.displayName, phone: phone) }
+        if !customer.email.isEmpty { EmailLinkRow(email: customer.email) }
+    }
+
+    private func stats(_ customer: Customer) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
+            if canSeeOrders && !customer.email.isEmpty {
+                NavigationLink {
+                    SalesOrdersView(search: customer.email)
+                } label: {
+                    StatTile(title: "Orders", value: "\(customer.ordersCount)", systemImage: "bag")
+                        .accessibilityHint("Shows this customer's orders")
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("customer.orders")
+            } else {
+                StatTile(title: "Orders", value: "\(customer.ordersCount)", systemImage: "bag")
+            }
+            StatTile(title: "Total spent", value: Formatters.money(customer.totalSpent, currency: nil) ?? "0",
+                     systemImage: "sterlingsign.circle")
+            StatTile(title: "Average order", value: Formatters.money(customer.averageOrderValue ?? 0, currency: nil) ?? "0",
+                     systemImage: "chart.bar")
+            StatTile(title: "Last order", value: Formatters.day(customer.lastOrderDate) ?? "—", systemImage: "calendar")
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func details(_ customer: Customer) -> some View {
+        DetailSection("Details", systemImage: "list.bullet.rectangle") {
+            DetailRow(label: "Date of birth", value: customer.dateOfBirth.flatMap { Formatters.day($0.date()) })
+            DetailRow(label: "VAT number", value: customer.vatNumber)
+            DetailRow(label: "Tags", value: customer.tags)
+            DetailRow(label: "Marketing", value: customer.acceptsMarketing ? "Opted in" : "Not opted in")
+            DetailRow(label: "Opt-in level", value: customer.marketingOptInLevel.map(Formatters.humanize))
+            DetailRow(label: "Email verified", value: customer.verifiedEmail ? "Yes" : "No")
+            DetailRow(label: "Customer since", value: Formatters.day(customer.createdAt))
+        }
     }
 
     private var canQuote: Bool {
@@ -309,6 +382,14 @@ struct CustomerDetailView: View {
     /// Sales orders list shop orders with shop.read and store orders with orders.read.
     private var canSeeOrders: Bool {
         session.permissions.shows(.orders) || session.permissions.can(.read, .shop)
+    }
+
+    /// Notes need `customers.read`, as on the server; without it the section isn't shown.
+    private func loadNotes() async {
+        guard session.permissions.can(.read, .customers) else { return }
+        if notes?.subjectUUID != customerUuid { notes = RecordNotesModel(subjectType: .customer, subjectUUID: customerUuid) }
+        notes?.connect(services.recordNotes, me: session.user?.uuid)
+        await notes?.load()
     }
 
     private func load() async {
@@ -344,7 +425,8 @@ struct CustomerForm: View {
             email: customer?.email ?? "", firstName: customer?.firstName, lastName: customer?.lastName, phone: customer?.phone,
             notes: customer?.notes, tags: customer?.tags, acceptsMarketing: customer?.acceptsMarketing ?? false,
             verifiedEmail: customer?.verifiedEmail ?? false, taxExempt: customer?.taxExempt ?? false,
-            marketingOptInLevel: customer?.marketingOptInLevel ?? "single_opt_in", state: customer?.state ?? "enabled"))
+            marketingOptInLevel: customer?.marketingOptInLevel ?? "single_opt_in", state: customer?.state ?? "enabled",
+            vatNumber: customer?.vatNumber))
         _hasBirthday = State(initialValue: customer?.dateOfBirth != nil)
         _birthday = State(initialValue: customer?.dateOfBirth?.date() ?? Calendar.current.date(byAdding: .year, value: -30, to: Date()) ?? Date())
         let primary = customer?.primaryAddress
@@ -392,6 +474,15 @@ struct CustomerForm: View {
                     OptionalTextField("County or state", text: $address.province).textContentType(.addressState)
                     OptionalTextField("Postcode", text: $address.zip).textContentType(.postalCode)
                     OptionalTextField("Country", text: $address.country).textContentType(.countryName)
+                }
+                Section {
+                    OptionalTextField("VAT number, e.g. GB123456789", text: $body_.vatNumber)
+                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        .accessibilityIdentifier("customerForm.vatNumber")
+                } header: {
+                    Text("Business")
+                } footer: {
+                    Text("Printed on their invoices. Leave it blank if they aren’t VAT registered.")
                 }
                 Section("Preferences") {
                     OptionalTextField("Tags, e.g. vip, wholesale", text: $body_.tags)

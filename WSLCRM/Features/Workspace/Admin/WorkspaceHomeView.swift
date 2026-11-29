@@ -62,7 +62,7 @@ struct WorkspaceHomeView: View {
         .overlay { if details == nil, loadError == nil { SkeletonList() } }
         .navigationTitle("My workspace")
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .confirmationDialog("Leave \(workspaceName)?", isPresented: $confirmingLeave, titleVisibility: .visible) {
             Button("Leave", role: .destructive) { Task { await leave() } }
         } message: {
@@ -181,6 +181,10 @@ struct WorkspaceHomeView: View {
                     manageLabel("Getting paid", "Bank details on your invoices", "banknote")
                 }
                 .accessibilityIdentifier("workspace.manage.paymentMethods")
+            }
+            if TemplateAccess.readDesigns(p) && (p.shows(.invoices) || p.shows(.shop)) {
+                manageLink("Invoice and order design", "How your invoices and orders look, and their templates",
+                           "doc.richtext", WorkspaceScreen.documentDesign)
             }
             if WorkspaceManageAccess.namespaceRead(p) {
                 manageLink("AI models", "AI providers this workspace uses", "cpu", WorkspaceAdminCatalog.aiScreen)

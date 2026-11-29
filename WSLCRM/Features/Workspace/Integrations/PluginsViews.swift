@@ -38,7 +38,7 @@ struct PluginsView: View {
         }
         .navigationTitle("Plugins")
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     private var canUpdate: Bool { session.permissions.can(.update, moduleName: "namespace") }
@@ -251,6 +251,7 @@ private struct PluginDetailView: View {
                 }
             }
         }
+        .wsDetailList()
         .navigationTitle(plugin.string("name") ?? "Plugin")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if original.isEmpty { reset(settings) } }

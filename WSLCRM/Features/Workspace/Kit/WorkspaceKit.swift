@@ -36,7 +36,7 @@ struct FeedbackSection: View {
 
     var body: some View {
         if !feedback.isNone {
-            Section { FeedbackRow(feedback: feedback) }
+            DetailSection { FeedbackRow(feedback: feedback) }
         }
     }
 }
@@ -388,19 +388,19 @@ struct MetricTile: View {
                 .foregroundStyle(tone == .neutral ? Color.primary : tone.textColor)
             if let detail { Text(detail).font(.wsFootnote).foregroundStyle(.secondaryText) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+        // The same card as every other number in the app.
+        .numberCard(tone: tone, padding: 12)
         .accessibilityElement(children: .combine)
     }
 }
 
 /// Metric tiles two to a row.
 struct MetricGrid: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let tiles: [MetricTile]
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: .tiles(sizeClass), spacing: 10) {
             ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in tile }
         }
     }

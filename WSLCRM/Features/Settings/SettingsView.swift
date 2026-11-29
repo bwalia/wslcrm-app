@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var biometricEnabled = BiometricGate().isEnabled
     /// Module names as people know them (`crm_accounts` → "CRM Accounts"), from `/api/v2/modules/available`.
     @State private var moduleNames: [String: String] = [:]
+    @AppStorage(Formatters.currencyKey) private var currency = Formatters.standardCurrency
 
     var body: some View {
         Form {
@@ -19,13 +20,23 @@ struct SettingsView: View {
                 NavigationLink {
                     TabBarSettingsView()
                 } label: {
-                    Label("Tab bar", systemImage: "dock.rectangle")
+                    Label(MacSupport.isMac ? "Pinned in the sidebar" : "Tab bar",
+                          systemImage: MacSupport.isMac ? "pin" : "dock.rectangle")
                 }
                 .accessibilityIdentifier("settings.tabBar")
             } header: {
                 Text("Personalise")
             } footer: {
                 Text("Light or dark, your colour, home screen icon and logo; and the shortcuts you use most between Home and Apps.")
+            }
+            Section {
+                Picker("Currency", selection: $currency) {
+                    ForEach(CatalogCurrencies.all, id: \.0) { code, name in Text(name).tag(code) }
+                }
+                .accessibilityIdentifier("settings.currency")
+            } footer: {
+                Text("For new records and totals that have no currency of their own. An invoice or order in another "
+                     + "currency always shows its own.")
             }
             if session.permissions.can(.read, moduleName: "themes") {
                 Section {
@@ -66,9 +77,7 @@ struct SettingsView: View {
                 Text("On after you sign in. \(BrandStore.shared.brand.name) then asks for \(session.biometrics.displayName) when you open it or return after five minutes, instead of the password.")
             }
 
-            if session.propertyDeals != nil {
-                PushSettingsSection()
-            }
+            PushSettingsSection()
 
             Section("About") {
                 LabeledContent("Environment", value: session.environmentName)
@@ -201,11 +210,12 @@ struct PendingChangesView: View {
     }
 }
 
-/// Alerts for Property Deals: overdue and due-soon tasks, escalations, the morning digest,
-/// compliance expiring, approvals needed and "AI couldn't finish" — each can be switched off
-/// (`/notification-preferences`), with optional quiet hours.
+/// Phone alerts: a new lead, a customer's reply, a lead back again, a new shop order, chat messages —
+/// and, with Property Deals, its tasks, escalations, digest, compliance, approvals and "AI couldn't
+/// finish", each of which can be switched off (`/notification-preferences`), with optional quiet hours.
 struct PushSettingsSection: View {
     @Environment(PushCenter.self) private var push
+    @Environment(SessionStore.self) private var session
     @Environment(\.services) private var services
     @Environment(\.openURL) private var openURL
     @State private var preferences: PDNotificationPreferences?
@@ -230,7 +240,7 @@ struct PushSettingsSection: View {
         } header: {
             Text("Notifications")
         } footer: {
-            Text("Tapping an alert opens the task, approval or deal, switching workspace if it's in another one.")
+            Text("Get an alert when a lead comes in or replies, and when a shop order arrives. Tapping it opens the lead or order, switching workspace if it's in another one.")
         }
         .task { await push.refreshAuthorization() }
         .task { await load() }
@@ -267,7 +277,8 @@ struct PushSettingsSection: View {
     }
 
     private func load() async {
-        // An older server has no preferences endpoint: the switches simply don't appear.
+        // Property Deals' own alert switches; an older server has no preferences endpoint: they simply don't appear.
+        guard session.propertyDeals != nil else { return }
         preferences = try? await services.propertyDeals.notificationPreferences()
     }
 

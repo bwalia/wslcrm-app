@@ -10,7 +10,8 @@ Fishers (`bwalia/fishers`, `ios/fastlane`), adapted to this repo.
 | **TestFlight (tag)** | same | Push a `v1.2.3` tag: ships as version 1.2.3 |
 | **TestFlight (manual)** | same, Run workflow → **testflight** | Any time |
 | **Re-invite testers** | same, Run workflow → **invite_testers** | Re-send invites for the latest build, no rebuild |
-| **App Store review** | same, Run workflow → **app_store** | After TestFlight sign-off |
+| **App Store build** | same, Run workflow → **testflight**, build **Prod** | Production build for the App Store (see "App Store") |
+| **App Store review** | same, Run workflow → **app_store**, build **Prod**, apps **both / iphone / mac** | After TestFlight sign-off. Never cancelled by later pushes. |
 
 Testers get **Workstation CRM** (scheme `WSLCRM-Int`): the house brand (`docs/brand/`),
 pointed at the int server. Every configuration shares the bundle id `uk.co.workstation.wslcrm`,
@@ -132,6 +133,51 @@ doesn't mint a new one; Apple caps them per team. When the Fishers keychain
 same team and certificate. Otherwise WSLCRM creates `wslcrm-signing.keychain-db`, with its
 password in `~/.secrets/wslcrm/keychain-password`.
 
+## Mac app
+
+The Mac app (Mac Catalyst) has the same bundle ID, so it is a macOS build on the same App Store
+Connect app, with the same build number as the iPhone build and the same testers. After the
+iPhone upload, the release job runs `fastlane mac prepare_signing`, `mac build_pkg` and
+`mac beta`. It is **off until the repository variable `MAC_TESTFLIGHT` is `true`**. A Mac TestFlight
+failure never fails the iPhone release (it shows as a warning); a failed Mac App Store submission fails the
+run (see "App Store").
+
+Before turning it on, once:
+
+1. **App Store Connect:** open the app and add the **macOS** platform, if it isn't there yet.
+2. **Certificates and profile:** the first run makes a **Mac Installer Distribution** certificate
+   (it signs the installer package) and a **Mac Catalyst App Store** profile for
+   `uk.co.workstation.wslcrm`, and keeps them in the signing keychain for later runs. The app
+   itself is signed with the same Apple Distribution certificate as the iPhone app.
+3. **Turn it on:** Settings → Secrets and variables → Actions → Variables → `MAC_TESTFLIGHT` = `true`.
+
+Testers install it with the TestFlight app for Mac (macOS 14 or later).
+
+## App Store (production)
+
+The App Store gets **WSLCRM-Prod** (`Release-Prod`), which talks to the production server. That
+address is kept out of this public repo, in the repository variable **`WSLCRM_PROD_API_BASE_URL`**
+(e.g. `https://opsapi.example.com`); a Prod build without it stops with a clear error.
+
+1. Actions → iOS Release → Run workflow: **What to do** `testflight`, **Which build** `Prod`.
+   The iPhone build and (with `MAC_TESTFLIGHT`) the Mac build upload to TestFlight with the next
+   build number. Internal testers get them, so they can check production before Apple does.
+2. App Store Connect → the app → iOS App 1.0.0 and macOS App 1.0.0 → **Build** → pick that build.
+3. **Add for Review** → **Submit to App Review**. Release is manual after approval.
+
+Or let the workflow submit: **What to do** `app_store`, **Which build** `Prod` (any other build stops at once),
+**Which apps** `both`, `iphone` or `mac`. The iPhone app is submitted first, then the Mac app. The Mac app needs
+`MAC_TESTFLIGHT` = `true` (a Mac-only run without it stops at once) and its macOS listing filled in by hand
+first (screenshots, description, App Privacy): the lanes skip metadata. If the Mac submission fails, the run fails
+at the end with "The Mac app was NOT submitted", so a green run means everything asked for was submitted. Each
+build is attached to `VERSION_NAME` (created in App Store Connect when it's new). The build number is the next
+after the highest iPhone or Mac TestFlight build, so a Mac-only release never repeats a number. An App Store run
+has its own queue: a merge to `main` during it no longer cancels it.
+
+Apple's reviewers sign in, so App Review Information needs a demo login **on the production
+server**, with some sample data in its workspace. The listing itself (name, description,
+screenshots, App Privacy, age rating) lives in App Store Connect, not in this repo.
+
 ## Local dry run (on the Mac Studio)
 
 ```sh
@@ -146,7 +192,7 @@ VERSION_NAME=1.0.0 bundle exec fastlane ios ci_build_number
 
 | Path | Role |
 |------|------|
-| `fastlane/Fastfile` | Lanes: `test`, `ci_build_number`, `prepare_signing`, `build_ipa`, `beta`, `invite_testers`, `release` |
+| `fastlane/Fastfile` | Lanes: `ios test`, `ci_build_number`, `prepare_signing`, `build_ipa`, `beta`, `invite_testers`, `release`; `mac prepare_signing`, `build_pkg`, `beta`, `release` (Mac App Store) |
 | `fastlane/Appfile` | Bundle id |
 | `Gemfile`, `Gemfile.lock` | fastlane and the gems Ruby 4 no longer ships |
 | `scripts/ci/load-ios-secrets.sh` | GitHub secrets, else Vault, into the job's environment; writes the `.p8` to a temp file |

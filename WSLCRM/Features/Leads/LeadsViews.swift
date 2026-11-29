@@ -72,6 +72,9 @@ struct LeadsHomeView: View {
                             Label("Alerts for new leads", systemImage: "bell.badge")
                         }
                     }
+                    NavigationLink(value: NativeScreenRoute(MyTodosScreen.id)) {
+                        Label("My to-dos on customers and leads", systemImage: "checklist")
+                    }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
                 }
@@ -92,9 +95,7 @@ struct LeadsHomeView: View {
                 return lead
             }
         }
-        .navigationDestination(for: LeadRoute.self) { route in
-            LeadDetailView(leadUuid: route.uuid)
-        }
+        // LeadRoute opens through withAppDestinations (every tab's stack), as a push to a lead does.
     }
 }
 
@@ -107,7 +108,7 @@ private struct LeadStatsStrip: View {
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
             StatTile(title: "Open leads", value: "\(stats.openLeads)", systemImage: "person.crop.circle.badge.plus")
-            StatTile(title: "Pipeline value", value: Formatters.money(stats.openValue, currency: stats.currency ?? LeadsAPI.defaultCurrency) ?? "",
+            StatTile(title: "Pipeline value", value: Formatters.money(stats.openValue, currency: stats.currency ?? Formatters.defaultCurrency) ?? "",
                      systemImage: "sterlingsign.circle")
             StatTile(title: "Late next steps", value: "\(stats.overdueLeads)", systemImage: "exclamationmark.circle")
         }
@@ -143,7 +144,7 @@ private struct LeadsPipelinePane: View {
 
     private static let todayLimit = 5
     static let refreshEvery: Duration = .seconds(30)
-    private var currency: String { board.value?.currency ?? LeadsAPI.defaultCurrency }
+    private var currency: String { board.value?.currency ?? Formatters.defaultCurrency }
     private var isManager: Bool { steps?.isManager ?? session.permissions.can(.manage, .crmLeads) }
     private var canMove: Bool { session.permissions.can(.update, .crmLeads) }
 
@@ -183,7 +184,7 @@ private struct LeadsPipelinePane: View {
                 if search.trimmingCharacters(in: .whitespaces).isEmpty, parking == nil { await load() }
             }
         }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .sheet(item: $parking) { target in
             LeadParkSheet(name: target.card.name, stage: target.stage,
                           lostReasons: bundle?.settings.lostReasons ?? LeadParkSheet.defaultReasons) { body in
@@ -444,8 +445,9 @@ struct LeadsBrowseView: View {
         }) { model in
             PagedList(model: model, searchPrompt: "Name, email, company or phone", emptyTitle: "No leads match",
                       emptySystemImage: "person.crop.circle.badge.questionmark",
-                      emptyDescription: "Try another filter, or add a lead with New lead.") { card in
-                NavigationLink(value: LeadRoute(uuid: card.uuid)) { LeadRow(card: card, showsOwner: true) }
+                      emptyDescription: "Try another filter, or add a lead with New lead.",
+                      route: { card in LeadRoute(uuid: card.uuid) }) { card in
+                LeadRow(card: card, showsOwner: true)
             }
             .onChange(of: query) { _, value in
                 box.query = value
@@ -509,7 +511,7 @@ struct LeadListView: View {
         }
         .navigationTitle(title)
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     private func load() async {
@@ -533,7 +535,7 @@ struct LeadListView: View {
 
 struct LeadRow: View {
     let card: LeadCard
-    var currency: String = LeadsAPI.defaultCurrency
+    var currency: String = Formatters.defaultCurrency
     var showsStage = true
     var showsOwner = false
 
@@ -626,12 +628,12 @@ struct LeadInsightsView: View {
         }
         .listStyle(.insetGrouped)
         .task(id: days) { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     @ViewBuilder
     private func content(_ funnel: LeadFunnel) -> some View {
-        let currency = funnel.currency ?? LeadsAPI.defaultCurrency
+        let currency = funnel.currency ?? Formatters.defaultCurrency
         let converted = funnel.steps.first { $0.key == "converted" }?.reached ?? 0
         Section {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {

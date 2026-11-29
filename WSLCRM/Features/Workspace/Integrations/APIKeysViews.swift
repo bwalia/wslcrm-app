@@ -121,6 +121,7 @@ private struct APIKeyDetailView: View {
                 }
             }
         }
+        .wsDetailList()
         .navigationTitle(key.string("name") ?? "API key")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Revoke “\(key.string("name") ?? "this key")”?", isPresented: $confirming,
@@ -219,7 +220,7 @@ struct WorkspaceAPIKeysView: View {
             }
         }
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .sheet(isPresented: $creating) {
             NavigationStack {
                 APIKeyCreateForm(target: target) { created in
@@ -439,7 +440,7 @@ struct PersonalAPIKeysView: View {
         }
         .task { await load() }
         .task { apiURL = await services.client.currentBaseURL.absoluteString }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .sheet(isPresented: $creating) {
             NavigationStack {
                 APIKeyPersonalForm { made in

@@ -209,8 +209,9 @@ struct TaskDetailView: View {
                 Section { InlineErrorRow(error: actionError) { Task { await load() } } }
             }
         }
+        .wsDetailList()
         .disabled(busy)
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     private func header(_ task: KanbanTask) -> some View {

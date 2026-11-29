@@ -569,8 +569,9 @@ struct TaskAIRunDetailView: View {
                 }
             }
         }
+        .wsDetailList()
         .disabled(busy)
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     @ViewBuilder

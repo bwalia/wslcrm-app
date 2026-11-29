@@ -5,10 +5,13 @@ name: iOS Release (TestFlight & App Store)
 #   AUTO (merge to main) : push to main touching the app → fastlane ios beta → TestFlight
 #   MANUAL               : workflow_dispatch — TestFlight by default
 #   TAG                  : push a v*.*.* tag → TestFlight, version taken from the tag
-#   APP STORE            : workflow_dispatch with target = app_store (after QA)
+#   APP STORE            : workflow_dispatch with target = app_store, build = Prod (after QA); apps = both,
+#                          iphone or mac. The iPhone app is submitted first, then the Mac app; a Mac failure
+#                          fails the run at the end ("Mac App Store result"). Never cancelled by later pushes.
 #
-# Pipeline: ci_build_number → prepare_signing → build_ipa → beta
+# Pipeline: ci_build_number → prepare_signing → build_ipa → beta (TestFlight) | release (App Store)
 # Testers get the Workstation CRM build against int (WSLCRM-Int) unless a dispatch picks another.
+# The App Store build is Prod (WSLCRM-Prod); an App Store run with any other build stops at once.
 # Runner: the self-hosted Mac Studio. This repo is public, so nothing here runs for pull
 # requests — only for pushes to main, tags and manual runs, which need write access.
 # Secrets: GitHub Actions or WSLVault kv/wslcrm/ios. See docs/IOS_RELEASE.md.
@@ -47,15 +50,26 @@ on:
         default: Int
         options:
           - Int
+          - Prod
+      apps:
+        description: "App Store only: which apps to submit for review"
+        required: false
+        type: choice
+        default: both
+        options:
+          - both
+          - iphone
+          - mac
       version:
         description: "Marketing version override (blank = project.yml)"
         required: false
         default: ""
 
 concurrency:
-  group: wslcrm-ios-release
-  # Keep only the tip-of-main release when several merges land close together.
-  cancel-in-progress: true
+  # TestFlight runs keep only the tip of main when several merges land close together. An App Store run has its
+  # own group and is never cancelled: a push landing mid-submission used to kill a 45-minute review run.
+  group: wslcrm-ios-release-${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'app_store') && 'app-store' || 'testflight' }}
+  cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && inputs.target == 'app_store') }}
 
 permissions:
   contents: read
@@ -160,6 +174,23 @@ jobs:
         if: env.BUILDS_APP == 'true'
         run: command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
 
+      # Release-Prod reads the production server from the repository variable
+      # WSLCRM_PROD_API_BASE_URL (kept out of this public repo), via the git-ignored
+      # Config/Prod.local.xcconfig. The "Validate API base URL" build phase still checks it.
+      - name: Point a Prod build at the production server
+        if: env.BUILDS_APP == 'true' && endsWith(env.RELEASE_CONFIGURATION, '-Prod')
+        env:
+          PROD_URL: ${{ vars.WSLCRM_PROD_API_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PROD_URL:-}" ]; then
+            echo "::error::Set the repository variable WSLCRM_PROD_API_BASE_URL (https://…) to build Prod."
+            exit 1
+          fi
+          # `//` starts a comment in an xcconfig, so https://host is written https:/$()/host.
+          printf 'WSLCRM_PROD_API_BASE_URL = %s\n' "${PROD_URL/:\/\//:/\$()/}" > Config/Prod.local.xcconfig
+          cat Config/Prod.local.xcconfig
+
       - name: Resolve marketing version
         if: env.BUILDS_APP == 'true'
         env:
@@ -177,17 +208,34 @@ jobs:
           echo "Resolved version: $v"
           echo "VERSION_NAME=$v" >> "$GITHUB_ENV"
 
+      # The App Store gets the Prod build only (it talks to the production server).
+      - name: Check an App Store run is the Prod build
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'app_store' && inputs.build != 'Prod'
+        run: |
+          echo "::error::The App Store gets the Prod build. Run again with Which build = Prod."
+          exit 1
+
+      # An App Store run for the Mac only, with the Mac app switched off, used to do nothing and still go green.
+      - name: Check the Mac app is switched on
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.target == 'app_store' && inputs.apps == 'mac'
+          && vars.MAC_TESTFLIGHT != 'true'
+        run: |
+          echo "::error::Submitting only the Mac app needs the repo variable MAC_TESTFLIGHT set to true (docs/IOS_RELEASE.md, Mac app)."
+          exit 1
+
       - name: Compute next build number
         if: env.BUILDS_APP == 'true'
         id: build
         run: bundle exec fastlane ios ci_build_number
 
+      # A Mac-only App Store run builds no iPhone app (it would be built and never uploaded).
       - name: Prepare code signing
-        if: env.BUILDS_APP == 'true'
+        if: env.BUILDS_APP == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.target == 'app_store' && inputs.apps == 'mac')
         run: bundle exec fastlane ios prepare_signing
 
       - name: Build signed IPA
-        if: env.BUILDS_APP == 'true'
+        if: env.BUILDS_APP == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.target == 'app_store' && inputs.apps == 'mac')
         env:
           BUILD_NUMBER: ${{ steps.build.outputs.build_number }}
         run: bundle exec fastlane ios build_ipa
@@ -196,20 +244,59 @@ jobs:
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'testflight')
         run: bundle exec fastlane ios beta
 
+      # The Mac app (Mac Catalyst): the same code and build number, uploaded as a macOS build to the
+      # same App Store Connect app. Off until the repo variable MAC_TESTFLIGHT is "true" (see
+      # docs/IOS_RELEASE.md, "Mac app"). A Mac failure never fails the iPhone release.
+      - name: Mac app — sign, build and upload to TestFlight
+        id: mac_beta
+        if: >-
+          vars.MAC_TESTFLIGHT == 'true' && env.BUILDS_APP == 'true'
+          && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'testflight'))
+        continue-on-error: true
+        env:
+          BUILD_NUMBER: ${{ steps.build.outputs.build_number }}
+          EXPORT_OPTIONS_PLIST: ${{ runner.temp }}/ExportOptions-Mac.plist
+        run: |
+          set -euo pipefail
+          bundle exec fastlane mac prepare_signing
+          bundle exec fastlane mac build_pkg
+          bundle exec fastlane mac beta
+
+      # The iPhone app goes first: the Mac step takes ~20 minutes and must not use up the job's time before it.
+      - name: Submit for App Store review
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'app_store' && inputs.apps != 'mac'
+        run: bundle exec fastlane ios release
+
+      # Mac App Store: the same Prod build, submitted for review alongside the iPhone app. It carries on after a
+      # failure so the steps after it still run; "Mac App Store result" then fails the run, so a Mac app
+      # that wasn't submitted never looks like a success.
+      - name: Mac app — sign, build and submit for App Store review
+        id: mac_store
+        if: >-
+          vars.MAC_TESTFLIGHT == 'true' && env.BUILDS_APP == 'true'
+          && github.event_name == 'workflow_dispatch' && inputs.target == 'app_store' && inputs.apps != 'iphone'
+        continue-on-error: true
+        env:
+          BUILD_NUMBER: ${{ steps.build.outputs.build_number }}
+          EXPORT_OPTIONS_PLIST: ${{ runner.temp }}/ExportOptions-Mac.plist
+        run: |
+          set -euo pipefail
+          bundle exec fastlane mac prepare_signing
+          bundle exec fastlane mac build_pkg
+          bundle exec fastlane mac release
+
       - name: Re-invite testers to the latest build
         if: github.event_name == 'workflow_dispatch' && inputs.target == 'invite_testers'
         run: bundle exec fastlane ios invite_testers
-
-      - name: Submit for App Store review
-        if: github.event_name == 'workflow_dispatch' && inputs.target == 'app_store'
-        run: bundle exec fastlane ios release
 
       - name: Archive IPA artifact
         if: always() && env.BUILDS_APP == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: wslcrm-ios-ipa
-          path: build/release/WSLCRM.ipa
+          path: |
+            build/release/WSLCRM.ipa
+            build/release/WSLCRM.pkg
           if-no-files-found: warn
           retention-days: 14
 
@@ -220,7 +307,19 @@ jobs:
             echo "### WSLCRM iOS"
             echo "- build: \`$RELEASE_SCHEME\` ($RELEASE_CONFIGURATION)"
             echo "- version: \`${VERSION_NAME:-n/a}\` (build \`${{ steps.build.outputs.build_number || 'n/a' }}\`)"
+            echo "- apps: \`${{ inputs.apps || 'n/a' }}\`"
+            echo "- Mac TestFlight: ${{ steps.mac_beta.outcome || 'not run' }}"
+            echo "- Mac App Store: ${{ steps.mac_store.outcome || 'not run' }}"
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.mac_beta.outcome }}" = "failure" ]; then
+            echo "::warning::The Mac app didn't reach TestFlight (the iPhone release is unaffected). See the Mac step's log."
+          fi
+
+      - name: Mac App Store result
+        if: always() && steps.mac_store.outcome == 'failure'
+        run: |
+          echo "::error::The Mac app was NOT submitted for App Store review. See the 'Mac app — sign, build and submit' step's log."
+          exit 1
 
       - name: Clean up signing material
         if: always()
@@ -228,6 +327,7 @@ jobs:
           # The keychain is persistent on purpose (see Configure build keychain): lock it,
           # don't delete it, so the certificate survives.
           security lock-keychain "$BUILD_KEYCHAIN_PATH" 2>/dev/null || true
-          rm -f "$EXPORT_OPTIONS_PLIST" "${ASC_KEY_FILEPATH:-}" "${DIST_CERT_KEY_FILEPATH:-}" "${INSTALLED_PROFILE_PATH:-}" 2>/dev/null || true
+          rm -f "$EXPORT_OPTIONS_PLIST" "$RUNNER_TEMP/ExportOptions-Mac.plist" "${ASC_KEY_FILEPATH:-}" "${DIST_CERT_KEY_FILEPATH:-}" \
+            "${INSTALLED_PROFILE_PATH:-}" "${INSTALLED_MAC_PROFILE_PATH:-}" 2>/dev/null || true
           rm -f "$RUNNER_TEMP"/*.cer "$RUNNER_TEMP"/*.p12 2>/dev/null || true
           rm -rf "$RUNNER_TEMP/.ios-secrets" 2>/dev/null || true

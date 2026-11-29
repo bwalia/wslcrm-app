@@ -91,7 +91,7 @@ struct ThemesView: View {
         }
         .navigationTitle("Themes")
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .toolbar {
             if rights.can("create") {
                 ToolbarItem(placement: .primaryAction) {
@@ -353,6 +353,7 @@ private struct ThemeDetailView: View {
                 }
             }
         }
+        .wsDetailList()
         .navigationTitle(theme.name)
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }

@@ -1,5 +1,7 @@
 import SwiftUI
+#if !targetEnvironment(macCatalyst)
 import VisionKit
+#endif
 
 /// The camera as a barcode scanner (VisionKit). Each new code is handed over once; the sheet stays open
 /// so several items can be scanned in a row.
@@ -9,8 +11,7 @@ struct POSScannerView: View {
     @State private var lastMessage: String?
 
     /// Whether this device can scan (a camera with Live Text support, and camera access not refused).
-    /// Never on a Mac: VisionKit's live scanner is iPhone and iPad only, so the Scan button is hidden
-    /// there and a code is typed (or read by a USB scanner, which types it) into the search field.
+    /// Never on a Mac: VisionKit's scanner is iPhone/iPad only. A USB scanner types into the search field there.
     @MainActor static var isAvailable: Bool {
         #if targetEnvironment(macCatalyst)
         false
@@ -22,11 +23,7 @@ struct POSScannerView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
-                #if targetEnvironment(macCatalyst)
-                ContentUnavailableView("Scanning needs an iPhone or iPad",
-                                       systemImage: "barcode.viewfinder",
-                                       description: Text("Type the code into search, or use a USB barcode scanner."))
-                #else
+                #if !targetEnvironment(macCatalyst)
                 POSDataScanner { code in
                     lastMessage = onCode(code)
                 }

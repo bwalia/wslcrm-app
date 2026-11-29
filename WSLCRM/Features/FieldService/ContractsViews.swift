@@ -24,10 +24,9 @@ struct ContractsListView: View {
                             ? "Maintenance contracts set the service levels the desk works to."
                             : "No contracts match these filters.",
                           emptyActionTitle: "New contract",
-                          emptyAction: canCreate && filters.isEmpty ? { creating = true } : nil) { record in
-                    NavigationLink(value: ResourceRoute(descriptorID: descriptor.id, recordID: record.id, seed: record)) {
-                        ContractRow(contract: record)
-                    }
+                          emptyAction: canCreate && filters.isEmpty ? { creating = true } : nil,
+                          route: { record in ResourceRoute(descriptorID: descriptor.id, recordID: record.id, seed: record) }) { record in
+                    ContractRow(contract: record)
                     .accessibilityIdentifier("contracts.row.\(record.id)")
                 }
             } else {
@@ -162,7 +161,7 @@ struct ContractsSummary: Sendable, Equatable {
     }
 
     var sentence: String {
-        let value = Formatters.money(activeAnnualValue, currency: "GBP") ?? "£0"
+        let value = Formatters.money(activeAnnualValue, currency: nil) ?? ""
         return "\(count) contract\(count == 1 ? "" : "s") · \(value) a year under active contract · "
             + "\(renewingSoon) up for renewal within 90 days"
     }
@@ -198,7 +197,7 @@ struct ContractRow: View {
                 }
                 Spacer(minLength: 8)
                 if let value = contract.decimal("annual_value"),
-                   let text = Formatters.money(value, currency: contract.string("currency") ?? "GBP") {
+                   let text = Formatters.money(value, currency: contract.string("currency") ?? Formatters.defaultCurrency) {
                     Text("\(text) a year").font(.wsSubheadline.monospacedDigit().weight(.semibold))
                         .multilineTextAlignment(.trailing)
                 }

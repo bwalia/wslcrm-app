@@ -51,7 +51,7 @@ struct TaxFilingRequestsView: View {
         }
         .navigationTitle("Filing requests")
         .task(id: tab) { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .sheet(item: $opened) { row in
             NavigationStack { FilingRequestDetailView(uuid: row.id) { Task { await load() } } }
         }
@@ -130,11 +130,12 @@ struct FilingRequestDetailView: View {
             default: Section { HStack { ProgressView(); Text("Loading…") } }
             }
         }
+        .wsDetailList()
         .navigationTitle(detail.value.map { "\($0.string("customer.name") ?? $0.string("customer.email") ?? "Request") — \($0.string("tax_year") ?? "")" } ?? "Request")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .sheet(item: Binding(get: { action.map { IdentifiedString(value: $0) } }, set: { action = $0?.value })) { item in
             NavigationStack { actionForm(item.value) }
         }

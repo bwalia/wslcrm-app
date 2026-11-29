@@ -102,10 +102,9 @@ private struct MyTimesheetsList: View {
                           emptyDescription: statusFilter.map { "None of your timesheets are “\($0.label)”. Pick “All” to see every one." }
                             ?? "Log the hours you have worked and submit them for approval.",
                           emptyActionTitle: "Log time",
-                          emptyAction: statusFilter == nil ? onLogTime : nil) { sheet in
-                    NavigationLink(value: TimesheetRoute(uuid: sheet.uuid)) {
-                        TimesheetRow(timesheet: sheet, showsActor: false)
-                    }
+                          emptyAction: statusFilter == nil ? onLogTime : nil,
+                          route: { sheet in TimesheetRoute(uuid: sheet.uuid) }) { sheet in
+                    TimesheetRow(timesheet: sheet, showsActor: false)
                     .accessibilityIdentifier("timesheet.row.\(sheet.uuid)")
                 }
             }
@@ -286,9 +285,9 @@ struct TimesheetRow: View {
                     Label("Billable", systemImage: "sterlingsign.circle").font(.wsSubheadline)
                 }
                 if let amount = timesheet.amount, amount > 0 {
-                    Text(Formatters.money(Decimal(amount), currency: "GBP") ?? "")
+                    Text(Formatters.money(Decimal(amount), currency: Formatters.defaultCurrency) ?? "")
                         .font(.wsSubheadline.weight(.semibold))
-                        .accessibilityLabel("Comes to \(Formatters.money(Decimal(amount), currency: "GBP") ?? "")")
+                        .accessibilityLabel("Comes to \(Formatters.money(Decimal(amount), currency: Formatters.defaultCurrency) ?? "")")
                 }
                 if showsActor || timesheet.isMachineTime {
                     ActorChip(actor: timesheet.actor)
@@ -395,10 +394,10 @@ struct TimesheetDetailView: View {
                 DetailRow(label: "Project", value: sheet.projectName)
                 DetailRow(label: "Billable", value: sheet.isBillable ? "Yes" : "No")
                 if let rate = sheet.hourlyRate {
-                    DetailRow(label: "Hourly rate", value: Formatters.money(Decimal(rate), currency: "GBP"))
+                    DetailRow(label: "Hourly rate", value: Formatters.money(Decimal(rate), currency: Formatters.defaultCurrency))
                 }
                 if let amount = sheet.amount {
-                    DetailRow(label: "Amount", value: Formatters.money(Decimal(amount), currency: "GBP") ?? "—")
+                    DetailRow(label: "Amount", value: Formatters.money(Decimal(amount), currency: Formatters.defaultCurrency) ?? "—")
                 }
                 LabeledContent("Logged by") { ActorChip(actor: sheet.actor) }
                 DetailRow(label: "Submitted", value: Formatters.dateTime(sheet.submittedAt))
@@ -488,8 +487,9 @@ struct TimesheetDetailView: View {
 
             Section { actions(sheet, isMine: isMine, canChange: canChange) }
         }
+        .wsDetailList()
         .disabled(busy)
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
     }
 
     static func totals(_ entries: [TimesheetEntry], by key: KeyPath<TimesheetEntry, String?>, empty: String) -> [(String, Double)] {
@@ -816,7 +816,7 @@ struct LogTimeSheet: View {
                         .keyboardType(.decimalPad)
                         .accessibilityIdentifier("timesheet.rate")
                     if let amount {
-                        LabeledContent("Comes to about", value: Formatters.money(Decimal(amount), currency: "GBP") ?? "")
+                        LabeledContent("Comes to about", value: Formatters.money(Decimal(amount), currency: Formatters.defaultCurrency) ?? "")
                     }
                 } header: {
                     Text("Charging")
@@ -920,7 +920,7 @@ struct TimesheetTaskPickerSheet: View {
                 }
                 if !loading, results.isEmpty { Text("No tasks found.").foregroundStyle(.secondaryText) }
             }
-            .searchable(text: $search, prompt: "Search tasks")
+            .wsSheetSearchable(text: $search, prompt: "Search tasks")
             .navigationTitle("Task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
@@ -932,6 +932,7 @@ struct TimesheetTaskPickerSheet: View {
                 loading = false
             }
         }
+        .wsMacSheetSize()
     }
 }
 

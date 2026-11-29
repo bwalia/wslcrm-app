@@ -56,8 +56,9 @@ private struct PDSuppliersList: View {
         PagedList(model: model, searchPrompt: "Search by name or town", emptyTitle: "No suppliers yet",
                   emptySystemImage: "wrench.and.screwdriver",
                   emptyDescription: "EPC assessors, surveyors, solicitors and more, with how fast they really are.",
-                  emptyActionTitle: "Add supplier", emptyAction: canCreate ? { adding = true } : nil) { supplier in
-            NavigationLink(value: NativeScreenRoute("pd.supplier", supplier.id)) { PDSupplierRow(supplier: supplier) }
+                  emptyActionTitle: "Add supplier", emptyAction: canCreate ? { adding = true } : nil,
+                  route: { supplier in NativeScreenRoute("pd.supplier", supplier.id) }) { supplier in
+            PDSupplierRow(supplier: supplier)
                 .accessibilityIdentifier("pd.suppliers.row.\(supplier.id)")
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -216,6 +217,7 @@ struct PDSupplierDetailView: View {
                 }
             }
         }
+        .wsDetailList()
         .overlay { if supplier == nil, loadError == nil { SkeletonList() } }
         .navigationTitle("Supplier")
         .navigationBarTitleDisplayMode(.inline)
@@ -229,7 +231,7 @@ struct PDSupplierDetailView: View {
             }
         }
         .task { await load() }
-        .refreshable { await load() }
+        .wsRefreshable { await load() }
         .sheet(isPresented: $editing) {
             if let supplier {
                 PDSupplierFormSheet(supplier: supplier) { _ in notice = "Supplier saved."; Task { await load() } }

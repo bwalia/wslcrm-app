@@ -87,7 +87,7 @@ struct ShopDealsListView: View {
         .navigationTitle("Deals")
         .navigationDestination(item: $openCode) { ShopDealDetailView(code: $0) }
         .task { await loadRecent() }
-        .refreshable { await loadRecent() }
+        .wsRefreshable { await loadRecent() }
     }
 
     private func loadRecent() async {
@@ -356,7 +356,8 @@ struct ShopDealDetailView: View {
                 }
             }
         }
-        .refreshable { await load() }
+        .wsDetailList()
+        .wsRefreshable { await load() }
     }
 
     private func load() async {
@@ -397,7 +398,7 @@ struct ShopDealDetailView: View {
 
 struct ShopSupplierRequestRow: View {
     let request: ShopSupplierRequest
-    var currency = "GBP"
+    var currency = Formatters.defaultCurrency
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {

@@ -72,12 +72,13 @@ private struct MktCampDetailContent: View {
                 }
             }
         }
+        .wsDetailList()
         .overlay { if model.campaign == nil, model.loadError == nil { SkeletonList() } }
         .navigationTitle(model.campaign?.name ?? "Campaign")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top, spacing: 0) { EngageNoticeBar(notice: model.notice) }
         .toolbar { toolbar }
-        .refreshable {
+        .wsRefreshable {
             await model.load()
             if model.status.isLive { await model.loadAnalytics() }
         }
