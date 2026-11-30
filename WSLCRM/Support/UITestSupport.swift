@@ -552,13 +552,46 @@ final class UITestStubServer: @unchecked Sendable {
             return (200, ["success": true, "data": ["total_outstanding": 261.6, "total_paid": 0, "draft_count": 1,
                                                     "overdue_count": 0]])
 
-        case ("POST", "/api/v2/invoices/\(Self.invoiceUuid)/email"):
+        // Emailing the invoice (opsapi routes/invoice-emails.lua): the draft, preview, check, send and log.
+        case ("GET", "/api/v2/invoices/\(Self.invoiceUuid)/email/draft"):
+            let sending: [String: Any] = ["via": "account", "from_name": "DBS Limited", "from_email": "accounts@dbs-limited.example",
+                                          "server": "smtp.dbs-limited.example", "reads_bounces": false,
+                                          "summary": "Sends from DBS Limited <accounts@dbs-limited.example> using your email account (smtp.dbs-limited.example)"]
+            return (200, ["success": true, "data": [
+                "invoice": ["uuid": Self.invoiceUuid, "number": Self.invoiceNumber, "status": invoiceStatus,
+                            "customer_name": Self.customerName, "customer_email": Self.customerEmail],
+                "to": Self.customerEmail, "cc": "", "bcc": "",
+                "subject": "Invoice \(Self.invoiceNumber) from DBS Limited",
+                "message": "Dear FreshWay,\n\nPlease find attached invoice \(Self.invoiceNumber) for £261.60.\n\nKind regards,",
+                "template": ["name": "Invoice (built-in)", "builtin": true],
+                "templates": [["name": "Invoice (built-in)", "builtin": true, "is_default": true]],
+                "placeholders": [["name": "invoice.number", "label": "The invoice number the customer sees", "value": Self.invoiceNumber]],
+                "signature": ["body": "Tom Fletcher", "source": "user"],
+                "sender": ["name": "Tom Fletcher", "email": "tom.fletcher@dbs-limited.example"],
+                "attachment": ["filename": "Invoice-\(Self.invoiceNumber).pdf", "server_pdf": false, "max_bytes": 7_340_032],
+                "can_send": true, "platform_mail": false, "platform_max_to": 2, "sending": sending,
+                "warnings": [String: Any](), "sent_count": 0, "can_email": true, "can_edit_workspace_signature": false]])
+        case ("POST", "/api/v2/invoices/\(Self.invoiceUuid)/email/preview"):
+            return (200, ["success": true, "data": [
+                "subject": json["subject"] ?? "", "to": [json["to"] ?? Self.customerEmail], "cc": [String: Any](), "bcc": [String: Any](),
+                "html": "<p>\(json["message"] ?? "")</p>", "signature": "Tom Fletcher", "issues": [String: Any]()]])
+        case ("POST", "/api/v2/invoices/\(Self.invoiceUuid)/email/check"):
+            return (200, ["success": true, "data": ["issues": [String: Any](), "pdf_checked": true,
+                                                    "ai": ["status": "unavailable", "error": "No AI model is set up for this workspace."],
+                                                    "facts": ["number": Self.invoiceNumber, "total": "£261.60"]]])
+        case ("POST", "/api/v2/invoices/\(Self.invoiceUuid)/email/send"):
             guard let pdf = json["pdf_base64"] as? String, !pdf.isEmpty else {
-                return (400, ["success": false, "error": "pdf_base64 is required"])
+                return (422, ["success": false, "code": "PDF_REQUIRED", "error": "Attach the invoice PDF"])
             }
-            invoiceStatus = "sent"
-            let to = (json["to"] as? String) ?? Self.customerEmail
-            return (200, ["success": true, "data": ["message": "Invoice emailed to \(to)", "to": to, "status": "sent"]])
+            let test = json["test"] as? Bool == true
+            let to = test ? "tom.fletcher@dbs-limited.example" : ((json["to"] as? String) ?? Self.customerEmail)
+            if !test { invoiceStatus = "sent" }
+            return (201, ["success": true, "data": ["to": [to], "cc": [String: Any](), "bcc": [String: Any](), "status": invoiceStatus,
+                                                    "test": test, "email": ["uuid": "em-1"],
+                                                    "delivery": ["via": "account", "server": "smtp.dbs-limited.example",
+                                                                 "from_email": "accounts@dbs-limited.example", "from_name": "DBS Limited"]]])
+        case ("GET", "/api/v2/invoices/\(Self.invoiceUuid)/emails"):
+            return (200, ["success": true, "data": [String: Any]()])
 
         case ("GET", "/api/v2/field-service/fault-categories"):
             return (200, ["success": true, "data": ["High temperature alarm", "No cooling", "Tripping / electrical",
