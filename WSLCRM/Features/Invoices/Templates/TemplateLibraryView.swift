@@ -18,6 +18,9 @@ struct DocumentTemplatesLibrary: View {
     @State private var using: (DocTemplate, TemplateKind)?
     @State private var versionsOf: DocTemplate?
     @State private var opened: DocTemplate?
+    /// "Update available": designer templates saved by an older designer, by `outdatedKey` (the list has no page or
+    /// HTML, so each invoice or order card opens its template once per version, as the web's list does).
+    @State private var outdated: [String: Bool] = [:]
     private var thumbnails = TemplateThumbnails.shared
 
     private var api: DocTemplatesAPI { DocTemplatesAPI(services) }
@@ -198,6 +201,12 @@ struct DocumentTemplatesLibrary: View {
                     if !template.isActive {
                         Label("Switched off", systemImage: "pause.circle").font(.wsCaption).foregroundStyle(.secondaryText)
                     }
+                    if outdated[Self.outdatedKey(template)] == true {
+                        Label("Update available", systemImage: "sparkles")
+                            .font(.wsCaption.weight(.semibold)).foregroundStyle(Color.accentColor)
+                            .help("Made with an older version of the designer. Open it to update it.")
+                            .accessibilityIdentifier("templates.updateAvailable.\(template.id)")
+                    }
                 }
                 Spacer(minLength: 0)
                 Menu { actions(template) } label: {
@@ -214,6 +223,7 @@ struct DocumentTemplatesLibrary: View {
         .contextMenu { actions(template) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("templates.card.\(template.id)")
+        .task(id: Self.outdatedKey(template)) { await checkOutdated(template) }
     }
 
     @ViewBuilder
@@ -247,6 +257,16 @@ struct DocumentTemplatesLibrary: View {
     static func deleteMessage(_ template: DocTemplate, inUse: [TemplateKind]) -> String {
         guard let kind = inUse.first else { return "It will be gone for good. Documents already sent keep their look." }
         return "Your \(kind.plural) use this template. Delete it and they go back to the quick layout."
+    }
+
+    static func outdatedKey(_ template: DocTemplate) -> String { "\(template.id)-v\(template.version)" }
+
+    /// One template's "Update available"; one that can't be opened is skipped.
+    /// ponytail: one request per invoice/order card on screen; add the flag to the list API if that grows.
+    private func checkOutdated(_ template: DocTemplate) async {
+        let key = Self.outdatedKey(template)
+        guard template.builderKind != nil, outdated[key] == nil, let full = try? await api.template(template.id) else { return }
+        outdated[key] = full.isOutdated
     }
 
     private func thumbnailKey(_ template: DocTemplate) -> String {

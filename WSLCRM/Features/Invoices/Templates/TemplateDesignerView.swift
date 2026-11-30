@@ -26,6 +26,8 @@ struct TemplateDesignerView: View {
     @State private var confirmCode = false
     @State private var codeMode = false
     @State private var accent = Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255)
+    /// The saved template was made with an older designer (worked out on load and after each save).
+    @State private var outdated = false
 
     enum Pane: String, CaseIterable, Identifiable {
         case layout = "Page", pieces = "Pieces", preview = "PDF"
@@ -70,7 +72,19 @@ struct TemplateDesignerView: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if !feedback.isNone { FeedbackBar(feedback: feedback) }
+            VStack(spacing: 0) {
+                // Hidden while there are unsaved changes: saving them writes the page with today's designer anyway.
+                if outdated && !dirty {
+                    TemplateUpdateBanner(canUpdate: TemplateAccess.update(session.permissions), updating: saving) {
+                        Task { await save(update: true) }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+                    .background(.bar)
+                }
+                if !feedback.isNone { FeedbackBar(feedback: feedback) }
+            }
         }
         .onChange(of: doc) { _, _ in if showPDF || pane == .preview { Task { await refreshPDF() } } }
         .onChange(of: showPDF) { _, on in if on { Task { await refreshPDF(now: true) } } }
@@ -230,6 +244,7 @@ struct TemplateDesignerView: View {
                 return
             }
             template = t
+            outdated = t.isOutdated
             doc = builder
             saved = builder
             name = t.name
@@ -245,17 +260,20 @@ struct TemplateDesignerView: View {
         }
     }
 
-    private func save() async {
+    /// `update`: Update template, the saved page written again by today's designer (the same save, its own message).
+    private func save(update: Bool = false) async {
         guard let doc, let template, let name = name.trimmedOrNil else { return }
         saving = true
         defer { saving = false }
         var fields = TemplateCompiler.templateFields(doc, config: template.record.objectMap("config"))
         fields["name"] = .string(name)
         var updated: DocTemplate?
-        if await perform($feedback, done: "Saved. Each save keeps the previous version, so you can go back to it.", {
+        let done = update ? TemplateUpdateBanner.done : "Saved. Each save keeps the previous version, so you can go back to it."
+        if await perform($feedback, done: done, {
             updated = try await api.update(uuid, fields)
         }) {
             self.template = updated ?? template
+            outdated = (updated ?? template).isOutdated
             saved = doc
             savedName = name
             onChange()
