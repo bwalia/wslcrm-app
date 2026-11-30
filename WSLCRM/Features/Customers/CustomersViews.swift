@@ -153,6 +153,7 @@ struct CustomerDetailView: View {
         }
         .navigationTitle("Customer")
         .navigationBarTitleDisplayMode(.inline)
+        .shortLinkAction("/dashboard/customers/\(customerUuid)", title: "Customer")
         .task(id: customerUuid) {
             formResponses = await WebFormRecordResponsesSection.load(services: services, session: session,
                                                                      entityType: "customer", entityUUID: customerUuid)

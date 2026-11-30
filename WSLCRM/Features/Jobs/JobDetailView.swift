@@ -16,6 +16,7 @@ struct JobDetailView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .shortLinkAction("/dashboard/field-service/jobs/\(jobUuid)", title: "Job")
         .onAppear {
             if model == nil {
                 model = JobDetailViewModel(jobUuid: jobUuid, api: services.fieldService, sync: sync, session: session)

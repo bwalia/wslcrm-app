@@ -50,6 +50,12 @@ struct DocTemplate: Identifiable, Hashable, Sendable {
     var isDesigned: Bool { builder != nil }
     var builder: BuilderDoc? { BuilderDoc.read(record.objectMap("config")) }
     var builderKind: BuilderKind? { kind?.builderKind }
+    /// Saved by an older designer (`TemplateCompiler.isOutdated`): Update template writes it again from its page. Only the
+    /// full template (`GET /api/v2/templates/:uuid`) has its page and HTML; a list row is never outdated.
+    var isOutdated: Bool {
+        TemplateCompiler.isOutdated(type: typeName, config: record.objectMap("config"), html: record["template_html"]?.stringValue,
+                                    css: record["template_css"]?.stringValue, footer: record["footer_html"]?.stringValue)
+    }
 
     init(_ record: Record) { self.record = record }
 
@@ -217,6 +223,13 @@ struct DocTemplatesAPI: Sendable {
 
     func update(_ uuid: String, _ body: [String: JSONValue]) async throws -> DocTemplate {
         try made(try await api.send(.put, "/api/v2/templates/\(uuid)", body: .object(body)))
+    }
+
+    /// Update template: the saved page written again by today's designer and saved like any change, so the version
+    /// before stays in Earlier versions (web: the editor's "Update template", a normal PUT).
+    func rewrite(_ t: DocTemplate) async throws -> DocTemplate {
+        guard let page = t.builder else { throw ResourceService.problem(422, "This template isn’t a drag-and-drop design.") }
+        return try await update(t.id, TemplateCompiler.templateFields(page, config: t.record.objectMap("config")))
     }
 
     /// A copy under a new name, made here from the template's parts.

@@ -330,6 +330,7 @@ struct InvoiceDetailView: View {
         }
         .navigationTitle(state.value?.displayNumber ?? "Invoice")
         .navigationBarTitleDisplayMode(.inline)
+        .shortLinkAction("/dashboard/invoices/\(invoiceUuid)", title: state.value.map { "Invoice \($0.displayNumber)" })
         .task {
             if !shownOpening { notice = opening; shownOpening = true }
             await load()

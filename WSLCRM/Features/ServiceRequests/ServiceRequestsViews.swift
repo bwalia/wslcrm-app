@@ -342,6 +342,7 @@ struct ServiceRequestDetailView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .shortLinkAction("/dashboard/field-service/requests/\(requestUuid)", title: "Service request")
         .onAppear {
             if model == nil { model = ServiceRequestDetailViewModel(uuid: requestUuid, api: services.fieldService) }
         }

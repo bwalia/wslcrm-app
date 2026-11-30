@@ -100,6 +100,8 @@ enum NativeModules {
         "tax_statements", "tax_transactions", "tax_vat", "tax_vat_clients", "document_templates", "timesheets", "users",
         // Added on the server on 2026-11-21.
         "corporation_tax", "tax_agent_modes",
+        // Added on the server 2026-11-26 to 11-30: Dev Pods (#1064, #1066) and short links (#1068).
+        "devpods", "devpods_sessions", "devpods_time", "short_links",
     ]
 }
 

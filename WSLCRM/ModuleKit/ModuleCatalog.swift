@@ -27,7 +27,7 @@ struct NativeScreenRoute: Hashable, Sendable {
 enum ModuleCatalog {
     /// Add a new area here (one line), and its file under `Catalog/`.
     static let groups: [ModuleGroup] = [.shop, .chat, .tax, .work, .crm, .engage, .workspace, .sales, .industry,
-                                         .payroll]
+                                         .payroll, .shortLinks, .devPods]
 
     static let all: [ResourceDescriptor] = groups.flatMap(\.descriptors)
 
