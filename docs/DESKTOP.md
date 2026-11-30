@@ -29,7 +29,7 @@ dashboard in a window, no Electron. Each desktop app is built from code we alrea
 | Document scanning (bank statements, portal documents) | `VNDocumentCameraViewController` | Compiles; `isSupported` is false on the Mac, so the existing fallback (choose a file or photo) is shown. |
 | Face ID | LocalAuthentication | Touch ID on Macs that have it (`BiometricGate` already handles `.touchID`); otherwise the password. |
 | Location (site check-in) | CoreLocation | Works with Wi-Fi location; asks for permission as on iOS. |
-| Push | APNs | Works once the App ID has Push for Mac Catalyst (same `aps-environment`). |
+| Push | APNs | Works: `WSLCRM-Mac.entitlements` has `com.apple.developer.aps-environment`, and `fastlane mac prepare_signing` turns Push on for the App ID and remakes a Mac Catalyst profile without it. Settings › Notifications asks for permission, or opens System Settings when it's off. |
 | Alternate app icons | `setAlternateIconName` | Not supported on the Mac: `supportsAlternateIcons` is false and Appearance says so when one is picked. |
 | Microphone, choosing photos, speech | AVFoundation, PhotosUI, Speech | Work. |
 | Camera | AVFoundation, `UIImagePickerController` | `WSLCRM-Mac.entitlements` has no camera key (`com.apple.security.device.camera`), so the sandboxed app can't use it; choosing a photo or file works. Add the key if a Mac screen needs the camera. |

@@ -67,14 +67,35 @@ final class PushCenter {
 
     var isAllowed: Bool { [.authorized, .provisional, .ephemeral].contains(authorization) }
 
+    /// Whether `authorization` has been read from the system yet (it starts as a placeholder).
+    @ObservationIgnored private var hasRead = false
+
+    /// Reads the permission again: on opening Settings, and when the app comes back to the front, since it may have
+    /// been changed in (System) Settings. Turned on there since: asks APNs for the token so the server gets it.
     func refreshAuthorization() async {
+        let wasAllowed = hasRead && isAllowed
         authorization = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        let firstRead = !hasRead
+        hasRead = true
+        if Self.shouldRegister(wasAllowed: wasAllowed, isAllowed: isAllowed, firstRead: firstRead, signedIn: isSignedIn()) {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
     }
 
-    /// Shows the system prompt (once); registers with APNs when allowed.
+    /// After a change to "allowed" while signed in. Not on the first read: sign-in registers then (`registerIfAllowed`).
+    nonisolated static func shouldRegister(wasAllowed: Bool, isAllowed: Bool, firstRead: Bool, signedIn: Bool) -> Bool {
+        isAllowed && !wasAllowed && !firstRead && signedIn
+    }
+
+    /// This app's notification settings: System Settings › Notifications on the Mac, the app's page in Settings on
+    /// iPhone and iPad.
+    static var notificationSettingsURL: URL? { URL(string: UIApplication.openNotificationSettingsURLString) }
+
+    /// Shows the system prompt (once); registers with APNs when allowed, so the server gets this device's token.
     func requestPermission() async {
         let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
-        await refreshAuthorization()
+        authorization = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        hasRead = true
         if granted { UIApplication.shared.registerForRemoteNotifications() }
     }
 
