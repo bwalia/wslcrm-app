@@ -312,6 +312,10 @@ struct InvoiceDetailView: View {
     @State private var vat: VatInvoiceCheck?
     @State private var einvoice: EinvoiceCheck?
     @State private var einvoiceURL: URL?
+    /// The invoice's private link, when its payment method takes cards online (`GET …/online`).
+    @State private var online: InvoiceOnline?
+    @State private var showingQR = false
+    @State private var confirmNewLink = false
 
     var body: some View {
         Group {
@@ -423,6 +427,16 @@ struct InvoiceDetailView: View {
             }
         } message: { _ in
             Text("The invoice will show this amount as owing again.")
+        }
+        .sheet(isPresented: $showingQR) {
+            if let url = online?.online?.url {
+                InvoiceQRSheet(url: url, number: state.value?.displayNumber ?? "")
+            }
+        }
+        .confirmationDialog("Make a new link for this invoice?", isPresented: $confirmNewLink, titleVisibility: .visible) {
+            Button("Make a new link", role: .destructive) { Task { await resetOnlineLink() } }
+        } message: {
+            Text(InvoiceOnline.resetWarning)
         }
         .confirmationDialog("Delete this draft?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete draft", role: .destructive) {
@@ -609,8 +623,14 @@ struct InvoiceDetailView: View {
                 } header: {
                     DetailSectionTitle("How to pay", systemImage: "building.columns")
                 } footer: {
-                    Text("As printed on the invoice. Change it with Edit › How to pay.")
+                    Text("As printed on the invoice. Change it with Edit › How to pay."
+                         + (online?.status == .off ? " " + InvoiceOnline.offNote : ""))
                 }
+            }
+            if let online, online.status != .off {
+                InvoiceOnlineSection(online: online,
+                                     canReset: canUpdate && invoice.status != .void && invoice.status != .cancelled,
+                                     showQR: { showingQR = true }, reset: { confirmNewLink = true })
             }
 
             if let notes = invoice.notes, !notes.isEmpty {
@@ -621,7 +641,8 @@ struct InvoiceDetailView: View {
             if wide {
                 totals(invoice)
                 if invoice.displayNumber != invoice.invoiceNumber || invoice.poNumber != nil || invoice.paymentTermsDays != nil
-                    || invoice.customerAddress != nil || invoice.customerVatNumber != nil {
+                    || invoice.customerAddress != nil || invoice.customerVatNumber != nil || invoice.project != nil
+                    || invoice.orderedBy != nil {
                     DetailSection("Details", systemImage: "list.bullet.rectangle") { references(invoice) }
                 }
             }
@@ -650,6 +671,8 @@ struct InvoiceDetailView: View {
             DetailRow(label: "Internal number", value: invoice.invoiceNumber)
         }
         DetailRow(label: "Customer PO", value: invoice.poNumber)
+        DetailRow(label: "Project", value: invoice.project)
+        DetailRow(label: "Order by", value: invoice.orderedBy)
         DetailRow(label: "Payment terms", value: invoice.paymentTermsDays.map { "\($0) days" })
         if let address = invoice.customerAddress { MapsLinkRow(address: address) }
         DetailRow(label: "Customer VAT number", value: invoice.customerVatNumber)
@@ -769,8 +792,24 @@ struct InvoiceDetailView: View {
             pdfNotice = nil
             einvoiceURL = nil
             vat = try? await services.invoices.vatCheck(invoiceUuid)
+            online = try? await services.invoices.online(invoiceUuid)
         } catch {
             if state.value == nil { state = .failed(error.asAPIError) } else { actionError = error.asAPIError }
+        }
+    }
+
+    /// Reset link: every earlier link and printed QR code stop working.
+    private func resetOnlineLink() async {
+        busy = true
+        defer { busy = false }
+        do {
+            online = try await services.invoices.resetOnlineLink(invoiceUuid)
+            actionError = nil
+            notice = "New link made. Send the customer the invoice again: the old link and QR code no longer work."
+            pdfURL = nil
+        } catch {
+            actionError = error.asAPIError
+            notice = nil
         }
     }
 
@@ -804,6 +843,8 @@ struct InvoiceDetailView: View {
             pdfURL = nil
             pdfNotice = nil
             onChange(updated)
+            // How to pay, a payment or voiding changes whether (and how much) the customer can pay online.
+            online = try? await services.invoices.online(invoiceUuid)
             return true
         } catch {
             actionError = error.asAPIError
@@ -1048,6 +1089,8 @@ struct InvoiceCreateSheet: View {
     @State private var terms = 30
     @State private var currency = Formatters.defaultCurrency
     @State private var poNumber = ""
+    @State private var project = ""
+    @State private var orderedBy = ""
     @State private var methodUuid = ""
     @State private var methods: [PaymentMethodInfo] = []
     @State private var taxRates: [TaxRate] = []
@@ -1083,7 +1126,7 @@ struct InvoiceCreateSheet: View {
     /// The body `POST /api/v2/invoices` reads; blank fields are left out.
     static func body(name: String, email: String, address: String, issued: Date, terms: Int, currency: String,
                      notes: String, poNumber: String, methodUuid: String, items: [LineItemBody], vatNumber: String = "",
-                     customerUuid: String? = nil) -> InvoiceHeaderBody {
+                     customerUuid: String? = nil, project: String = "", orderedBy: String = "") -> InvoiceHeaderBody {
         let lines = items.filter { !$0.description.trimmingCharacters(in: .whitespaces).isEmpty }
         return InvoiceHeaderBody(customerName: name.trimmingCharacters(in: .whitespaces),
                                  customerEmail: email.trimmedOrNil, issueDate: CalendarDay(date: issued),
@@ -1094,7 +1137,7 @@ struct InvoiceCreateSheet: View {
                                  // With a picked customer a blank number is sent as "", so the server doesn't copy
                                  // back one the person removed.
                                  customerVatNumber: vatNumber.trimmedOrNil ?? (customerUuid == nil ? nil : ""),
-                                 customerUuid: customerUuid)
+                                 customerUuid: customerUuid, project: project.trimmedOrNil, orderedBy: orderedBy.trimmedOrNil)
     }
 
     var body: some View {
@@ -1128,16 +1171,18 @@ struct InvoiceCreateSheet: View {
                         ForEach(Formatters.currencyChoices(including: currency), id: \.self) { Text($0).tag($0) }
                     }
                     TextField("Customer's PO number (optional)", text: $poNumber)
+                    InvoiceDocMetaFields(project: $project, orderedBy: $orderedBy, idPrefix: "invoiceCreate")
                     Picker("How to pay", selection: $methodUuid) {
                         Text("Default bank account").tag("")
                         ForEach(methods) { method in
-                            Text(method.label + (method.isDefault ? " (default)" : "")).tag(method.uuid ?? "")
+                            Text(method.pickerLabel).tag(method.uuid ?? "")
                         }
                     }
                 } header: {
                     Text("Dates and terms")
                 } footer: {
-                    Text("The due date follows the payment terms. \"How to pay\" is printed on the invoice.")
+                    Text("The due date follows the payment terms. Project, Order by and \"How to pay\" are printed on the "
+                         + "invoice. " + (methods.first { $0.uuid == methodUuid }?.onlineNote ?? ""))
                 }
                 // Rows are bound by a stable id: removing a line while another is being typed in can't point at
                 // a row that has gone.
@@ -1187,7 +1232,9 @@ struct InvoiceCreateSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create") { submit() }
-                        .disabled(customerName.trimmingCharacters(in: .whitespaces).isEmpty || saving)
+                        .disabled(customerName.trimmingCharacters(in: .whitespaces).isEmpty || saving
+                                  || InvoiceDocMeta.problem("Project", project) != nil
+                                  || InvoiceDocMeta.problem("Order by", orderedBy) != nil)
                         .accessibilityIdentifier("invoiceCreate.save")
                 }
             }
@@ -1200,7 +1247,8 @@ struct InvoiceCreateSheet: View {
         error = nil
         let body = Self.body(name: customerName, email: customerEmail, address: customerAddress, issued: issueDate,
                              terms: terms, currency: currency, notes: notes, poNumber: poNumber, methodUuid: methodUuid,
-                             items: items.map(\.body), vatNumber: customerVatNumber, customerUuid: customerUuid)
+                             items: items.map(\.body), vatNumber: customerVatNumber, customerUuid: customerUuid,
+                             project: project, orderedBy: orderedBy)
         Task {
             defer { saving = false }
             do {
@@ -1267,6 +1315,8 @@ enum InvoicePDFRenderer {
             var meta = [("Issue date", invoice.issueDate.flatMap { Formatters.day($0.date()) } ?? "—"),
                         ("Due date", invoice.dueDate.flatMap { Formatters.day($0.date()) } ?? "—")]
             if let po = invoice.poNumber?.trimmedOrNil { meta.append(("Your PO number", po)) }
+            if let project = invoice.project { meta.append(("Project", project)) }
+            if let orderedBy = invoice.orderedBy { meta.append(("Order by", orderedBy)) }
             page.parties(label: d.billToLabel, name: invoice.customerName?.trimmedOrNil ?? "Customer",
                          lines: [invoice.customerEmail, invoice.customerAddress,
                                  invoice.customerVatNumber?.trimmedOrNil.map { "VAT number: \($0)" }].compactMap { $0?.trimmedOrNil },

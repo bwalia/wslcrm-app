@@ -43,6 +43,11 @@ enum WorkspaceAdminCatalog {
     static let defaultStyle = StatusStyle(tones: ["true": .brand, "false": .neutral],
                                           labels: ["true": "Default", "false": ""])
 
+    /// A card method can take payments online through the workspace's own Stripe account (`processor`).
+    static let processors = [Choice("stripe", "With Stripe")]
+
+    static let stripeModes = [Choice("live", "Live: real payments"), Choice("test", "Test: no real money moves")]
+
     static let paymentMethods = ResourceDescriptor(
         id: "workspace.payment_methods", title: "Getting paid", noun: "payment method", systemImage: "banknote",
         api: ResourceAPISpec(list: paymentBase, create: paymentBase, update: "\(paymentBase)/{uuid}",
@@ -51,6 +56,7 @@ enum WorkspaceAdminCatalog {
         permissions: .updateGuarded("namespace"),
         list: ListSpec(title: ["label", "bank_name", "kind"],
                        subtitle: [FieldSpec("kind", "Kind", .choice(paymentKinds)),
+                                  FieldSpec("processor", "Online", .choice([Choice("stripe", "Card online with Stripe")])),
                                   FieldSpec("account_name", "Account name"), FieldSpec("currency", "Currency")],
                        badge: FieldSpec("is_active", "In use", .status(activeStyle)),
                        trailing: FieldSpec("is_default", "Default", .status(defaultStyle)),
@@ -69,6 +75,14 @@ enum WorkspaceAdminCatalog {
                 FieldSpec("sort_code", "Sort code"), FieldSpec("account_number", "Account number"),
                 FieldSpec("iban", "IBAN"), FieldSpec("swift_bic", "SWIFT / BIC"),
             ]),
+            // The keys are never returned: only whether they're saved and the secret key's last characters.
+            SectionSpec("Card payments online", [
+                FieldSpec("processor", "Takes card payments online", .choice(processors)),
+                FieldSpec("secret_mode", "Stripe mode", .choice(stripeModes)),
+                FieldSpec("secret_hint", "Secret key saved, ends"),
+                FieldSpec("has_webhook_secret", "Webhook signing secret saved", .bool),
+                FieldSpec("max_amount", "Card payments up to", .money(currencyKey: "currency", minorUnits: false)),
+            ], visibleWhen: .field("processor", in: ["stripe"])),
             SectionSpec("Instructions", [FieldSpec("instructions", "Instructions for the customer", .multiline)]),
             SectionSpec(nil, [FieldSpec("created_at", "Added", .dateTime), FieldSpec("updated_at", "Changed", .dateTime)]),
         ],
@@ -89,6 +103,25 @@ enum WorkspaceAdminCatalog {
                 FieldSpec("swift_bic", "SWIFT / BIC", help: "8 or 11 characters."),
             ], footer: "Only for a bank transfer. A bank transfer needs the account name and either a sort code "
                 + "with an account number, or an IBAN."),
+            // `PaymentMethodQueries.keys_from`: the keys are sealed on the server and never shown again; blank keeps them.
+            SectionSpec("Card payments online", [
+                FieldSpec("processor", "Take card payments online", .choice(processors),
+                          help: "Bank transfer stays the default. An invoice gets its online link, QR code and Pay by "
+                              + "card only when you choose this method on that invoice. Payments go to your own Stripe "
+                              + "account."),
+                FieldSpec("stripe_secret_key", "Stripe secret key", .secret,
+                          placeholder: "sk_live_… (blank keeps a saved key)",
+                          help: "Stripe › Developers › API keys: the secret key, not the publishable one (pk_…). A "
+                              + "restricted key that can write Checkout Sessions is enough."),
+                FieldSpec("max_amount", "Card payments up to", .money(currencyKey: "currency", minorUnits: false),
+                          placeholder: "No limit",
+                          help: "Larger invoices ask for a bank transfer, as card fees are a percentage. Starts at "
+                              + "1,000 when you switch Stripe on; clear it afterwards for no limit."),
+                FieldSpec("stripe_webhook_secret", "Webhook signing secret (optional)", .secret,
+                          placeholder: "whsec_… (blank keeps a saved one)",
+                          help: "Records a card payment even if the customer closes the page straight after paying."),
+            ], footer: "Only for a card method. Keys are saved encrypted and never shown again.",
+               visibleWhen: .field("kind", notIn: ["bank_transfer", "cheque", "other"])),
             SectionSpec("Instructions", [
                 FieldSpec("instructions", "Instructions for the customer", .multiline,
                           placeholder: "e.g. Use your invoice number as the reference"),
