@@ -124,7 +124,7 @@ enum MenuIcon {
         "Hammer": "hammer", "Handshake": "person.2", "HardDrive": "internaldrive", "Heart": "heart",
         "Home": "house", "Inbox": "tray", "Kanban": "rectangle.split.3x1", "Key": "key",
         "KeyRound": "key", "Landmark": "building.columns", "LayoutDashboard": "square.grid.2x2",
-        "LayoutGrid": "square.grid.3x3", "LayoutTemplate": "rectangle.3.group",
+        "LayoutGrid": "square.grid.3x3", "LayoutTemplate": "rectangle.3.group", "Link": "link", "Link2": "link",
         "LifeBuoy": "lifepreserver", "ListTodo": "checklist", "Lock": "lock", "Mail": "envelope",
         "Map": "map", "MapPin": "mappin", "Megaphone": "megaphone", "MessageCircle": "message",
         "MessageSquare": "message", "Monitor": "desktopcomputer", "NotebookPen": "square.and.pencil",

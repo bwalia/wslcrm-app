@@ -312,6 +312,10 @@ struct InvoiceDetailView: View {
     @State private var vat: VatInvoiceCheck?
     @State private var einvoice: EinvoiceCheck?
     @State private var einvoiceURL: URL?
+    /// The invoice's private link, when its payment method takes cards online (`GET …/online`).
+    @State private var online: InvoiceOnline?
+    @State private var showingQR = false
+    @State private var confirmNewLink = false
 
     var body: some View {
         Group {
@@ -326,6 +330,7 @@ struct InvoiceDetailView: View {
         }
         .navigationTitle(state.value?.displayNumber ?? "Invoice")
         .navigationBarTitleDisplayMode(.inline)
+        .shortLinkAction("/dashboard/invoices/\(invoiceUuid)", title: state.value.map { "Invoice \($0.displayNumber)" })
         .task {
             if !shownOpening { notice = opening; shownOpening = true }
             await load()
@@ -375,9 +380,8 @@ struct InvoiceDetailView: View {
         }
         .sheet(isPresented: $emailing) {
             if let invoice = state.value {
-                EmailInvoiceSheet(invoice: invoice, company: session.workspace?.name, made: madePDF) { to in
-                    notice = invoice.displayStatus == .overdue ? "Reminder emailed to \(to)."
-                        : invoice.status == .draft ? "Emailed to \(to) and marked as sent." : "Emailed to \(to) again."
+                InvoiceEmailSheet(invoice: invoice, api: services.invoices, made: madePDF) { sent in
+                    notice = sent
                     actionError = nil
                     Task { await load() }
                 }
@@ -424,6 +428,16 @@ struct InvoiceDetailView: View {
             }
         } message: { _ in
             Text("The invoice will show this amount as owing again.")
+        }
+        .sheet(isPresented: $showingQR) {
+            if let url = online?.online?.url {
+                InvoiceQRSheet(url: url, number: state.value?.displayNumber ?? "")
+            }
+        }
+        .confirmationDialog("Make a new link for this invoice?", isPresented: $confirmNewLink, titleVisibility: .visible) {
+            Button("Make a new link", role: .destructive) { Task { await resetOnlineLink() } }
+        } message: {
+            Text(InvoiceOnline.resetWarning)
         }
         .confirmationDialog("Delete this draft?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete draft", role: .destructive) {
@@ -512,7 +526,7 @@ struct InvoiceDetailView: View {
                 || (permissions.can(.delete, .invoices) && invoice.canDelete) {
                 DetailSection("Actions") {
                     if canUpdate && invoice.canEmail {
-                        // #611: emailing attaches the PDF this app renders and marks a draft sent.
+                        // Opens the email sheet (template, test, check); emailing the customer marks a draft sent.
                         Button { emailing = true } label: {
                             Label(invoice.emailActionTitle,
                                   systemImage: invoice.displayStatus == .overdue ? "bell.badge.fill" : "envelope.fill")
@@ -610,8 +624,14 @@ struct InvoiceDetailView: View {
                 } header: {
                     DetailSectionTitle("How to pay", systemImage: "building.columns")
                 } footer: {
-                    Text("As printed on the invoice. Change it with Edit › How to pay.")
+                    Text("As printed on the invoice. Change it with Edit › How to pay."
+                         + (online?.status == .off ? " " + InvoiceOnline.offNote : ""))
                 }
+            }
+            if let online, online.status != .off {
+                InvoiceOnlineSection(online: online,
+                                     canReset: canUpdate && invoice.status != .void && invoice.status != .cancelled,
+                                     showQR: { showingQR = true }, reset: { confirmNewLink = true })
             }
 
             if let notes = invoice.notes, !notes.isEmpty {
@@ -622,7 +642,8 @@ struct InvoiceDetailView: View {
             if wide {
                 totals(invoice)
                 if invoice.displayNumber != invoice.invoiceNumber || invoice.poNumber != nil || invoice.paymentTermsDays != nil
-                    || invoice.customerAddress != nil || invoice.customerVatNumber != nil {
+                    || invoice.customerAddress != nil || invoice.customerVatNumber != nil || invoice.project != nil
+                    || invoice.orderedBy != nil {
                     DetailSection("Details", systemImage: "list.bullet.rectangle") { references(invoice) }
                 }
             }
@@ -651,6 +672,8 @@ struct InvoiceDetailView: View {
             DetailRow(label: "Internal number", value: invoice.invoiceNumber)
         }
         DetailRow(label: "Customer PO", value: invoice.poNumber)
+        DetailRow(label: "Project", value: invoice.project)
+        DetailRow(label: "Order by", value: invoice.orderedBy)
         DetailRow(label: "Payment terms", value: invoice.paymentTermsDays.map { "\($0) days" })
         if let address = invoice.customerAddress { MapsLinkRow(address: address) }
         DetailRow(label: "Customer VAT number", value: invoice.customerVatNumber)
@@ -770,8 +793,24 @@ struct InvoiceDetailView: View {
             pdfNotice = nil
             einvoiceURL = nil
             vat = try? await services.invoices.vatCheck(invoiceUuid)
+            online = try? await services.invoices.online(invoiceUuid)
         } catch {
             if state.value == nil { state = .failed(error.asAPIError) } else { actionError = error.asAPIError }
+        }
+    }
+
+    /// Reset link: every earlier link and printed QR code stop working.
+    private func resetOnlineLink() async {
+        busy = true
+        defer { busy = false }
+        do {
+            online = try await services.invoices.resetOnlineLink(invoiceUuid)
+            actionError = nil
+            notice = "New link made. Send the customer the invoice again: the old link and QR code no longer work."
+            pdfURL = nil
+        } catch {
+            actionError = error.asAPIError
+            notice = nil
         }
     }
 
@@ -805,6 +844,8 @@ struct InvoiceDetailView: View {
             pdfURL = nil
             pdfNotice = nil
             onChange(updated)
+            // How to pay, a payment or voiding changes whether (and how much) the customer can pay online.
+            online = try? await services.invoices.online(invoiceUuid)
             return true
         } catch {
             actionError = error.asAPIError
@@ -1049,6 +1090,8 @@ struct InvoiceCreateSheet: View {
     @State private var terms = 30
     @State private var currency = Formatters.defaultCurrency
     @State private var poNumber = ""
+    @State private var project = ""
+    @State private var orderedBy = ""
     @State private var methodUuid = ""
     @State private var methods: [PaymentMethodInfo] = []
     @State private var taxRates: [TaxRate] = []
@@ -1084,7 +1127,7 @@ struct InvoiceCreateSheet: View {
     /// The body `POST /api/v2/invoices` reads; blank fields are left out.
     static func body(name: String, email: String, address: String, issued: Date, terms: Int, currency: String,
                      notes: String, poNumber: String, methodUuid: String, items: [LineItemBody], vatNumber: String = "",
-                     customerUuid: String? = nil) -> InvoiceHeaderBody {
+                     customerUuid: String? = nil, project: String = "", orderedBy: String = "") -> InvoiceHeaderBody {
         let lines = items.filter { !$0.description.trimmingCharacters(in: .whitespaces).isEmpty }
         return InvoiceHeaderBody(customerName: name.trimmingCharacters(in: .whitespaces),
                                  customerEmail: email.trimmedOrNil, issueDate: CalendarDay(date: issued),
@@ -1095,7 +1138,7 @@ struct InvoiceCreateSheet: View {
                                  // With a picked customer a blank number is sent as "", so the server doesn't copy
                                  // back one the person removed.
                                  customerVatNumber: vatNumber.trimmedOrNil ?? (customerUuid == nil ? nil : ""),
-                                 customerUuid: customerUuid)
+                                 customerUuid: customerUuid, project: project.trimmedOrNil, orderedBy: orderedBy.trimmedOrNil)
     }
 
     var body: some View {
@@ -1129,16 +1172,18 @@ struct InvoiceCreateSheet: View {
                         ForEach(Formatters.currencyChoices(including: currency), id: \.self) { Text($0).tag($0) }
                     }
                     TextField("Customer's PO number (optional)", text: $poNumber)
+                    InvoiceDocMetaFields(project: $project, orderedBy: $orderedBy, idPrefix: "invoiceCreate")
                     Picker("How to pay", selection: $methodUuid) {
                         Text("Default bank account").tag("")
                         ForEach(methods) { method in
-                            Text(method.label + (method.isDefault ? " (default)" : "")).tag(method.uuid ?? "")
+                            Text(method.pickerLabel).tag(method.uuid ?? "")
                         }
                     }
                 } header: {
                     Text("Dates and terms")
                 } footer: {
-                    Text("The due date follows the payment terms. \"How to pay\" is printed on the invoice.")
+                    Text("The due date follows the payment terms. Project, Order by and \"How to pay\" are printed on the "
+                         + "invoice. " + (methods.first { $0.uuid == methodUuid }?.onlineNote ?? ""))
                 }
                 // Rows are bound by a stable id: removing a line while another is being typed in can't point at
                 // a row that has gone.
@@ -1188,7 +1233,9 @@ struct InvoiceCreateSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create") { submit() }
-                        .disabled(customerName.trimmingCharacters(in: .whitespaces).isEmpty || saving)
+                        .disabled(customerName.trimmingCharacters(in: .whitespaces).isEmpty || saving
+                                  || InvoiceDocMeta.problem("Project", project) != nil
+                                  || InvoiceDocMeta.problem("Order by", orderedBy) != nil)
                         .accessibilityIdentifier("invoiceCreate.save")
                 }
             }
@@ -1201,7 +1248,8 @@ struct InvoiceCreateSheet: View {
         error = nil
         let body = Self.body(name: customerName, email: customerEmail, address: customerAddress, issued: issueDate,
                              terms: terms, currency: currency, notes: notes, poNumber: poNumber, methodUuid: methodUuid,
-                             items: items.map(\.body), vatNumber: customerVatNumber, customerUuid: customerUuid)
+                             items: items.map(\.body), vatNumber: customerVatNumber, customerUuid: customerUuid,
+                             project: project, orderedBy: orderedBy)
         Task {
             defer { saving = false }
             do {
@@ -1268,6 +1316,8 @@ enum InvoicePDFRenderer {
             var meta = [("Issue date", invoice.issueDate.flatMap { Formatters.day($0.date()) } ?? "—"),
                         ("Due date", invoice.dueDate.flatMap { Formatters.day($0.date()) } ?? "—")]
             if let po = invoice.poNumber?.trimmedOrNil { meta.append(("Your PO number", po)) }
+            if let project = invoice.project { meta.append(("Project", project)) }
+            if let orderedBy = invoice.orderedBy { meta.append(("Order by", orderedBy)) }
             page.parties(label: d.billToLabel, name: invoice.customerName?.trimmedOrNil ?? "Customer",
                          lines: [invoice.customerEmail, invoice.customerAddress,
                                  invoice.customerVatNumber?.trimmedOrNil.map { "VAT number: \($0)" }].compactMap { $0?.trimmedOrNil },
@@ -1307,167 +1357,6 @@ enum InvoicePDFRenderer {
             page.footer(fallback: "Thank you for your business.",
                         note: invoice.paymentTermsDays.map { "Payment terms: net \($0) days" },
                         rightLines: [head.name, "Invoice \(number)"].filter { !$0.isEmpty })
-        }
-    }
-}
-
-
-/// Emails the invoice PDF to the customer (opsapi #611). The PDF is made when the sheet opens and shown before
-/// anything is sent (a beginner sees what goes out); Send attaches exactly those bytes.
-struct EmailInvoiceSheet: View {
-    let invoice: Invoice
-    var company: String?
-    /// Called with the address it went to.
-    var onSent: (String) -> Void = { _ in }
-
-    @Environment(\.services) private var services
-    @Environment(SessionStore.self) private var session
-    @Environment(\.dismiss) private var dismiss
-    @State private var recipient: String
-    @State private var message = ""
-    @State private var sending = false
-    @State private var sentTo: String?
-    @State private var error: APIError?
-    @State private var made: WorkspacePDF.Result?
-    @State private var pdf: Data?
-    @State private var page: UIImage?
-
-    init(invoice: Invoice, company: String? = nil, made: WorkspacePDF.Result? = nil, onSent: @escaping (String) -> Void = { _ in }) {
-        self.invoice = invoice
-        self.company = company
-        self.onSent = onSent
-        _recipient = State(initialValue: invoice.customerEmail ?? "")
-        _message = State(initialValue: Self.reminderNote(invoice) ?? "")
-        _made = State(initialValue: made)
-    }
-
-    /// An overdue invoice's email starts as a polite reminder.
-    static func reminderNote(_ invoice: Invoice) -> String? {
-        guard invoice.displayStatus == .overdue else { return nil }
-        let due = invoice.dueDate.flatMap { Formatters.day($0.date()) }.map { " on \($0)" } ?? ""
-        let amount = Formatters.money(invoice.balanceDue, currency: invoice.currency) ?? ""
-        return "A friendly reminder that this invoice was due\(due). \(amount) is still to pay. "
-            + "If you have already paid, thank you, and please ignore this email."
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    LabeledContent("Invoice", value: invoice.displayNumber)
-                    LabeledContent("Customer", value: invoice.customerName ?? "—")
-                    LabeledContent("Total", value: Formatters.money(invoice.totalAmount, currency: invoice.currency) ?? "")
-                }
-                attachment
-                Section {
-                    TextField("Customer email", text: $recipient)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("invoiceEmail.recipient")
-                    TextField("Add a note (optional)", text: $message, axis: .vertical)
-                        .lineLimit(2...5)
-                } footer: {
-                    Text(invoice.status == .draft
-                         ? "Attaches the invoice PDF above and marks this invoice as sent."
-                         : "Attaches the invoice PDF above and emails it again. Its status doesn't change.")
-                }
-                if let sentTo {
-                    Section {
-                        Label("Emailed to \(sentTo)", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(Tone.success.textColor)
-                    }
-                }
-                if let error { Section { InlineErrorRow(error: error) } }
-            }
-            .navigationTitle(invoice.displayStatus == .overdue ? "Send a reminder" : "Email invoice")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(sentTo == nil ? "Cancel" : "Done") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Send") { send() }
-                        .disabled(sending || pdf == nil || recipient.trimmedOrNil == nil)
-                        .accessibilityIdentifier("invoiceEmail.send")
-                }
-            }
-            .interactiveDismissDisabled(sending)
-            .task { await makePDF() }
-        }
-    }
-
-    /// What the customer gets: the first page, and the whole PDF one tap away.
-    @ViewBuilder
-    private var attachment: some View {
-        Section {
-            if let pdf, let url = made?.url {
-                NavigationLink {
-                    PDFKitView(data: pdf, accessibilityID: "invoiceEmail.pdf")
-                        .navigationTitle(url.lastPathComponent)
-                        .navigationBarTitleDisplayMode(.inline)
-                } label: {
-                    HStack(spacing: 12) {
-                        Group {
-                            if let page { Image(uiImage: page).resizable().scaledToFit() } else { TemplatePageSketch() }
-                        }
-                        .frame(width: 64, height: 90)
-                        .background(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 3))
-                        .overlay(RoundedRectangle(cornerRadius: 3).stroke(Palette.hairline))
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(url.lastPathComponent).font(.wsHeadline)
-                            if let madeWith = made?.madeWith {
-                                Text(madeWith).font(.wsCaption).foregroundStyle(.secondaryText)
-                            }
-                            Text("Look at the whole PDF").font(.wsSubheadline).foregroundStyle(Color.accentColor)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                .accessibilityIdentifier("invoiceEmail.preview")
-            } else if made != nil {
-                Label("The invoice PDF couldn't be made.", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Tone.danger.textColor)
-                Button("Try again", systemImage: "arrow.clockwise") {
-                    made = nil
-                    Task { await makePDF() }
-                }
-            } else {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text("Making the PDF…").foregroundStyle(.secondaryText)
-                }
-            }
-        } header: {
-            Text("What \(invoice.customerName?.trimmedOrNil ?? "the customer") gets")
-        } footer: {
-            if let notice = made?.notice { Text(notice) }
-        }
-    }
-
-    /// The same PDF as Preview: the workspace's template when it chose one.
-    private func makePDF() async {
-        if made == nil {
-            made = await InvoicePDFRenderer.make(invoice, company: company, services: services, workspace: session.workspace?.uuid)
-        }
-        pdf = made?.url.flatMap { try? Data(contentsOf: $0) }
-        page = pdf.flatMap { PDFThumbnail.image($0, width: 180) }
-    }
-
-    private func send() {
-        guard let pdf, let url = made?.url else { return }
-        sending = true
-        error = nil
-        Task {
-            defer { sending = false }
-            do {
-                let result = try await services.invoices.email(
-                    invoice.id, pdf: pdf, filename: url.lastPathComponent, to: recipient, message: message)
-                sentTo = result.to
-                onSent(result.to)
-            } catch {
-                self.error = error.asAPIError
-            }
         }
     }
 }

@@ -264,6 +264,7 @@ struct PurchaseOrderDetailView: View {
         }
         .navigationTitle(state.value?.poNumber ?? "Purchase order")
         .navigationBarTitleDisplayMode(.inline)
+        .shortLinkAction("/dashboard/purchase-orders/\(uuid)", title: state.value.map { "Purchase order \($0.poNumber)" })
         .task {
             if notice == nil, let opening, state.value == nil { notice = opening }
             await load()

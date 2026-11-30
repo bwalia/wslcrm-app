@@ -1026,3 +1026,30 @@ enum TemplateCompiler {
                 "margin_left": .string(c.marginLR), "margin_right": .string(c.marginLR), "config": .object(config)]
     }
 }
+
+// MARK: - Saved by an older designer
+
+extension TemplateCompiler {
+    /// compile.ts `tidy`: what isn't a change. Line endings, space at the ends, and float noise past 6 decimals (the server
+    /// hands numbers back with 14 significant digits). Applied to both sides, so it can only hide noise, never flag a template.
+    static func tidy(_ s: String?) -> String {
+        let lines = (s ?? "").replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        return lines.replacing((/\d+\.\d{7,}/).asciiOnlyDigits()) { match in
+            js(mathRound((Double(match.output) ?? 0) * 1e6) / 1e6)
+        }
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// compile.ts `isOutdated`: a designer template saved by an older designer. What today's compiler writes from its saved
+    /// page (HTML, CSS, page footer) differs from what was saved, so saving it again from the page brings in the
+    /// improvements (e.g. the customer's VAT number under Bill To). Never outdated: a template with no page (a starter or
+    /// hand-written HTML), a timesheet, a page this app can't read, or one carrying fields this app's designer doesn't know
+    /// (a newer web designer saved it; writing it here would undo what that designer does).
+    /// The app's compiler matches the web's character for character (TemplateBuilderTests), as every save from the app needs.
+    static func isOutdated(type: String, config: [String: JSONValue], html: String?, css: String?, footer: String?) -> Bool {
+        guard type == "invoice" || type == "order", let doc = BuilderDoc.read(config),
+              doc.json(keeping: config["builder"]) == doc.json else { return false }
+        let c = compile(doc)
+        return tidy(c.html) != tidy(html) || tidy(c.css) != tidy(css) || tidy(c.footerHTML) != tidy(footer)
+    }
+}
