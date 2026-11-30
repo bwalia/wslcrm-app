@@ -45,8 +45,7 @@ struct DevPodsView: View {
     }
 
     /// Where a project's editor and terminals open, in plain words (no button: they're web pages).
-    nonisolated static let whereTerminalsOpen = "Editors and terminals open in a web browser on a computer, at the project’s address. "
-        + "Copy the address from the project’s menu."
+    nonisolated static let whereTerminalsOpen = "Editors and terminals open in a web browser on a computer, at the project’s address."
 }
 
 // MARK: - Projects
@@ -63,7 +62,7 @@ private struct DevPodProjectsList: View {
         List {
             Section {
                 Text("A development environment per project, on a volume that’s kept when it stops. "
-                     + DevPodsView.whereTerminalsOpen)
+                     + DevPodsView.whereTerminalsOpen + " Copy it from the project’s menu.")
                     .font(.wsSubheadline).foregroundStyle(.secondaryText)
             }
             FeedbackSection(feedback: feedback)
@@ -193,7 +192,8 @@ private struct DevPodSessionsList: View {
                 Toggle("Show ended sessions", isOn: $showEnded).accessibilityIdentifier("devpods.showEnded")
             } footer: {
                 Text("Your terminal sessions in your dev pods. They keep running when you close the browser; after a pod "
-                     + "restarts they come back with their output. " + DevPodsView.whereTerminalsOpen)
+                     + "restarts they come back with their output. " + DevPodsView.whereTerminalsOpen
+                     + " Copy a session’s address from its menu.")
             }
             FeedbackSection(feedback: feedback)
             switch state {
