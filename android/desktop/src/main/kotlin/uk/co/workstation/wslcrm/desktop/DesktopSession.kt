@@ -18,7 +18,11 @@ import uk.co.workstation.wslcrm.core.networking.asAPIError
  * 2FA code, then the person's workspace), over the shared [AuthAPI] and [APIClient]. The JWT pair
  * lives in the OS credential store ([DesktopTokenStore]); nothing else is persisted.
  */
-class DesktopSession(private val client: APIClient, private val auth: AuthAPI) {
+class DesktopSession(
+    private val client: APIClient,
+    private val auth: AuthAPI,
+    private val saveProblem: () -> String? = { null },
+) {
     sealed interface Phase {
         data object Restoring : Phase
         data object SignedOut : Phase
@@ -39,6 +43,9 @@ class DesktopSession(private val client: APIClient, private val auth: AuthAPI) {
         private set
     var notice by mutableStateOf<String?>(null)
         private set
+
+    /** The credential store couldn't keep (or forget) the sign-in ([DesktopTokenStore.saveProblem]). */
+    val storageProblem: String? get() = saveProblem()
 
     /** A stored session signs straight in; anything else shows the sign-in screen. */
     suspend fun restore() {

@@ -330,6 +330,13 @@ final class PropertyDealsUITests: XCTestCase {
         element("pd.today.section.overdue")
         app.openProfile()
         element("more.settings").tap()
+        // The switches need notifications on: turn them on and allow them, as a person would (once per install).
+        let enable = app.buttons["settings.push.enable"]
+        if enable.waitForExistence(timeout: 5) {
+            enable.tap()
+            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+            if allow.waitForExistence(timeout: 10) { allow.tap() }
+        }
         let overdue = scrollTo("settings.push.overdue")
         XCTAssertEqual(overdue.value as? String, "1")
         screenshot("pd-19-notification-settings")

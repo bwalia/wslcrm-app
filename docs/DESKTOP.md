@@ -5,7 +5,7 @@ dashboard in a window, no Electron. Each desktop app is built from code we alrea
 
 | Platform | How | Code it reuses | State |
 |----------|-----|----------------|-------|
-| macOS | The iOS app, built for **Mac Catalyst** | All of `WSLCRM/` (SwiftUI) | Builds and runs (checked with `WSLCRM-Local`; CI builds `WSLCRM-Int`) |
+| macOS | The iOS app, built for **Mac Catalyst** | All of `WSLCRM/` (SwiftUI) | Builds and runs; CI builds `WSLCRM-Int` (`ios.yml` `mac-build`); TestFlight and App Store lanes exist (see Release) |
 | Windows | **Compose Multiplatform Desktop** (JVM), `android/desktop` | The platform-free Kotlin in `android/app` | Sign-in proof; screens still to build |
 
 ![Mac sign-in](screenshots/desktop/mac-catalyst-sign-in.png)
@@ -17,7 +17,7 @@ dashboard in a window, no Electron. Each desktop app is built from code we alrea
 
 | Option | Verdict |
 |--------|---------|
-| **Mac Catalyst** (chosen) | The whole app (about 490 Swift files) builds for the Mac with **one** `#if` guard. Real Mac app: resizable windows, menu bar, keyboard and pointer, Touch ID, Intel and Apple silicon, Developer ID or Mac App Store. |
+| **Mac Catalyst** (chosen) | The whole app (about 490 Swift files) builds for the Mac with a few `#if targetEnvironment(macCatalyst)` guards (13, in 6 files). Real Mac app: resizable windows, menu bar, keyboard and pointer, Touch ID, Intel and Apple silicon, Developer ID or Mac App Store. |
 | "Designed for iPad" on Apple silicon | No code change, but Apple silicon only, iPad-sized window, no Mac menus, App Store only, no direct download. Fine as a stop-gap, not a product. |
 | Native macOS SwiftUI destination | Every UIKit bridge (photo pickers, document camera, `UIViewControllerRepresentable`s, `UIApplication`, haptics, about 40 files import UIKit) would need an AppKit twin. Months of work for little gain over Catalyst. Revisit only for a Mac-first redesign. |
 
@@ -25,13 +25,14 @@ dashboard in a window, no Electron. Each desktop app is built from code we alrea
 
 | Feature | iOS framework | On the Mac |
 |---------|---------------|------------|
-| Till / product barcode scanning | VisionKit `DataScannerViewController` | Not on the Mac. `POSScannerView.isAvailable` is false, so the Scan button is hidden; type the code into search or use a USB scanner, which types it. The only compile guard in the app (`#if targetEnvironment(macCatalyst)`). |
+| Till / product barcode scanning | VisionKit `DataScannerViewController` | Not on the Mac. `POSScannerView.isAvailable` is false, so the Scan button is hidden; type the code into search or use a USB scanner, which types it. Guarded with `#if targetEnvironment(macCatalyst)`, like the Mac-only chrome: window sizes, menu-bar commands, a Refresh button, more tab-bar pins (`MacSupport.swift`, `MacChrome.swift`, `WSLCRMApp.swift`, `MainTabView.swift`, `TabBarPins.swift`). |
 | Document scanning (bank statements, portal documents) | `VNDocumentCameraViewController` | Compiles; `isSupported` is false on the Mac, so the existing fallback (choose a file or photo) is shown. |
 | Face ID | LocalAuthentication | Touch ID on Macs that have it (`BiometricGate` already handles `.touchID`); otherwise the password. |
 | Location (site check-in) | CoreLocation | Works with Wi-Fi location; asks for permission as on iOS. |
-| Push | APNs | Works once the App ID has Push for Mac Catalyst (same `aps-environment`). |
+| Push | APNs | Works: `WSLCRM-Mac.entitlements` has `com.apple.developer.aps-environment`, and `fastlane mac prepare_signing` turns Push on for the App ID and remakes a Mac Catalyst profile without it. Settings › Notifications asks for permission, or opens System Settings when it's off. |
 | Alternate app icons | `setAlternateIconName` | Not supported on the Mac: `supportsAlternateIcons` is false and Appearance says so when one is picked. |
-| Camera, microphone, photos, speech | AVFoundation, PhotosUI, Speech | Work, with the Mac's camera and microphone. |
+| Microphone, choosing photos, speech | AVFoundation, PhotosUI, Speech | Work. |
+| Camera | AVFoundation, `UIImagePickerController` | `WSLCRM-Mac.entitlements` has no camera key (`com.apple.security.device.camera`), so the sandboxed app can't use it; choosing a photo or file works. Add the key if a Mac screen needs the camera. |
 | Haptics | UIKit feedback generators | Silently do nothing. |
 
 ### Build
@@ -47,8 +48,8 @@ xcodebuild -project WSLCRM.xcodeproj -scheme WSLCRM-Local \
 Or in Xcode pick the scheme and **My Mac (Mac Catalyst)**. `project.yml` sets
 `SUPPORTS_MACCATALYST: YES`, keeps the iOS bundle ID on the Mac (so one App Store record and
 universal purchase), and uses `WSLCRM/Resources/WSLCRM-Mac.entitlements` for Mac builds: the App
-Sandbox (required for the Mac App Store and TestFlight for Mac) with network, camera, microphone,
-location, photos and user-chosen files.
+Sandbox (required for the Mac App Store and TestFlight for Mac) with outgoing network, microphone,
+location, user-chosen files and push. No camera or photo-library keys (the photo picker needs none).
 
 Unsigned builds (`CODE_SIGNING_ALLOWED=NO`) start and show the sign-in screen, but the keychain is
 only reliable in a signed build (the sandbox keychain needs the app's team ID), so sign in with a
@@ -135,21 +136,14 @@ Icons come from the iOS app icon: `android/desktop/icons/make-icons.sh` writes `
 
 ## Release
 
-Nothing here is wired to a release job yet. A merge to `main` still only uploads the iOS app to
-TestFlight.
-
 ### macOS
 
-Recommended: **TestFlight for Mac, then the Mac App Store**, on the same App Store Connect record
-as iOS (the bundle ID is shared, so this is universal purchase). Testers already on TestFlight get
-the Mac build in the TestFlight Mac app, and updates are automatic.
-
-1. In the Apple Developer account, enable **Mac Catalyst** on the `uk.co.workstation.wslcrm` App ID
-   with Push Notifications; regenerate the match/App Store profiles to include the Mac.
-2. Add a `mac` lane to `fastlane/Fastfile`: `build_mac_app(scheme: "WSLCRM-Prod",
-   destination: "platform=macOS,variant=Mac Catalyst", export_method: "app-store")`, then
-   `upload_to_testflight(app_platform: "osx")`.
-3. Add it to `ios_release.yml` once the Mac build has been tried by hand.
+**TestFlight for Mac, then the Mac App Store**, on the same App Store Connect record as iOS (the
+bundle ID is shared, so this is universal purchase). `fastlane/Fastfile` has `platform :mac` with
+`prepare_signing`, `build_pkg`, `beta` (TestFlight) and `release` (App Store review), and
+`ios_release.yml` runs them after the iPhone upload **only while the repository variable
+`MAC_TESTFLIGHT` is `true`**; a Mac TestFlight failure never fails the iPhone release. Set-up and
+the App Store run: docs/IOS_RELEASE.md, "Mac app".
 
 For direct download instead (no store): sign with a **Developer ID Application** certificate,
 notarise with `xcrun notarytool` and staple, ship a `.dmg`, and use **Sparkle** for updates
@@ -157,6 +151,7 @@ notarise with `xcrun notarytool` and staple, ship a `.dmg`, and use **Sparkle** 
 
 ### Windows
 
+Not released yet: `desktop.yml` builds an unsigned `.msi` as a workflow artifact for testers.
 Recommended: **MSIX through the Microsoft Store** (Store-managed updates, and the Store signs the
 package, so no certificate purchase), with **winget** for people who install from the command line.
 For direct download with auto-update, **Conveyor** (Hydraulic) packages Compose Desktop apps as
@@ -172,8 +167,7 @@ Trusted Signing) using `signtool` in the Windows job.
   are listed as "Coming to desktop", never opened as web pages. No offline queue, no Windows Hello
   yet. The user agent still says `WSLCRM-Android`.
 - Windows: the shop screens are not shared yet (see the table above).
-- Mac: no live barcode scanner; no alternate app icons; layouts are the iPad ones (Catalyst
-  "Scaled to match iPad"). Switching to "Optimize for Mac" later gives native-size controls but
-  needs a layout pass.
+- Mac: no live barcode scanner; no camera; no alternate app icons. The app is "Optimize Interface
+  for Mac" (`project.yml`, device family 6): native-size controls, with the iPad layouts.
 - Mac: an unsigned build's keychain is unreliable, so a real sign-in needs a signed build.
-- Neither desktop app is signed or released; certificates and store records are still needed.
+- Windows: the `.msi` is unsigned and not released; a certificate or a Store record is still needed.

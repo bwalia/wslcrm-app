@@ -180,6 +180,7 @@ struct ProfileSheet: View {
                         .accessibilityIdentifier("more.signOut")
                 }
             }
+            .wsSettingsList()
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.inline)
             // The review queue opens tasks, projects and the rest from here.
@@ -199,6 +200,7 @@ struct ProfileSheet: View {
                 }
             }
         }
+        .wsSettingsSheetSize()
     }
 
     private var hasUnsynced: Bool {

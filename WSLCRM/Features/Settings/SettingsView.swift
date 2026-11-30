@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct SettingsView: View {
     @Environment(SessionStore.self) private var session
@@ -111,6 +112,7 @@ struct SettingsView: View {
                 Text("What your role lets you do here. Someone who manages the workspace can change it.")
             }
         }
+        .wsSettingsList()
         .navigationTitle("Settings")
         .task {
             let json = try? await services.workspace().get("/api/v2/modules/available", namespace: false)
@@ -210,9 +212,66 @@ struct PendingChangesView: View {
     }
 }
 
-/// Phone alerts: a new lead, a customer's reply, a lead back again, a new shop order, chat messages —
-/// and, with Property Deals, its tasks, escalations, digest, compliance, approvals and "AI couldn't
-/// finish", each of which can be switched off (`/notification-preferences`), with optional quiet hours.
+/// What Settings says about notifications for each permission (`UNAuthorizationStatus`), in plain words, with the
+/// one thing to do about it.
+struct NotificationPermissionUI: Equatable {
+    enum Action: Equatable {
+        /// Ask for permission (alerts, sounds, badges), then register this device with the server.
+        case turnOn
+        /// This app's notification settings: System Settings on the Mac, Settings on iPhone and iPad.
+        case openSettings
+    }
+
+    var title: String
+    var detail: String
+    var systemImage: String
+    var tone: Tone
+    var action: Action?
+    var actionTitle: String?
+    /// The "Alert me about" switches can be changed (they need notifications on).
+    var choicesEnabled: Bool
+    /// Under those switches while they can't be changed.
+    var choicesNote: String?
+
+    static func make(_ status: UNAuthorizationStatus, isMac: Bool, appName: String) -> NotificationPermissionUI {
+        let settings = isMac ? "System Settings" : "Settings"
+        let path = "\(settings) › Notifications › \(appName)"
+        let open = "Open \(settings)"
+        switch status {
+        case .notDetermined:
+            return .init(title: "Notifications aren't on yet",
+                         detail: "Turn them on to hear about a new lead, a customer's reply or a shop order as it happens.",
+                         systemImage: "bell", tone: .neutral, action: .turnOn, actionTitle: "Turn on notifications",
+                         choicesEnabled: false, choicesNote: "Turn on notifications first, then choose what they're about.")
+        case .authorized:
+            return .init(title: "Notifications are on",
+                         detail: "To change their sound or how they look, use \(path).",
+                         systemImage: "bell.badge", tone: .success, choicesEnabled: true)
+        case .provisional:
+            return .init(title: "Notifications arrive quietly",
+                         detail: "They go to Notification Centre without a sound or banner. For sounds and banners, "
+                             + "turn on Allow notifications in \(path).",
+                         systemImage: "bell.badge", tone: .info, action: .openSettings, actionTitle: open, choicesEnabled: true)
+        case .ephemeral:
+            return .init(title: "Notifications are on for now",
+                         detail: "This device allows them for a limited time.",
+                         systemImage: "bell.badge", tone: .info, choicesEnabled: true)
+        case .denied:
+            fallthrough
+        @unknown default:
+            return .init(title: "Notifications are off",
+                         detail: "They're turned off for \(appName) on this \(isMac ? "Mac" : "device"). To get them, "
+                             + "turn on Allow notifications in \(path).",
+                         systemImage: "bell.slash", tone: .warning, action: .openSettings, actionTitle: open,
+                         choicesEnabled: false,
+                         choicesNote: "These work once notifications are on in \(settings).")
+        }
+    }
+}
+
+/// Notifications: whether this device may show them (and the way to turn them on), then, with Property Deals, what
+/// they're about — a new lead, a customer's reply, a lead back again, a new shop order, chat messages, its tasks,
+/// escalations, digest, compliance, approvals and "AI couldn't finish" (`/notification-preferences`), with quiet hours.
 struct PushSettingsSection: View {
     @Environment(PushCenter.self) private var push
     @Environment(SessionStore.self) private var session
@@ -220,30 +279,44 @@ struct PushSettingsSection: View {
     @Environment(\.openURL) private var openURL
     @State private var preferences: PDNotificationPreferences?
     @State private var error: String?
+    /// Opening (System) Settings didn't work: say where to go instead.
+    @State private var openProblem: String?
 
     var body: some View {
+        let ui = NotificationPermissionUI.make(push.authorization, isMac: MacSupport.isMac, appName: BrandStore.shared.brand.name)
         Section {
-            switch push.authorization {
-            case .notDetermined:
-                Button("Turn on alerts") { Task { await push.requestPermission() } }
-                    .accessibilityIdentifier("settings.push.enable")
-            case .denied:
-                Label("Alerts are off for \(BrandStore.shared.brand.name)", systemImage: "bell.slash")
-                Button("Open iPhone Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            Label {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(ui.title).font(.wsHeadline)
+                    Text(ui.detail).font(.wsSubheadline).foregroundStyle(.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .accessibilityIdentifier("settings.push.openSettings")
-            default:
-                Label("Alerts are on", systemImage: "bell.badge")
-                    .accessibilityIdentifier("settings.push.on")
+            } icon: {
+                Image(systemName: ui.systemImage).foregroundStyle(ui.tone.textColor)
+            }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("settings.push.state")
+            // On this row, not the Section: a Section copies them onto every row (CLAUDE.md).
+            .task { await push.refreshAuthorization() }
+            .task { await load() }
+            // Back from (System) Settings: show what was chosen there.
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                Task { await push.refreshAuthorization() }
+            }
+            if let action = ui.action, let title = ui.actionTitle {
+                Button(title) { run(action) }
+                    .accessibilityIdentifier(action == .turnOn ? "settings.push.enable" : "settings.push.openSettings")
+            }
+            if let openProblem {
+                Label(openProblem, systemImage: "info.circle").font(.wsSubheadline).foregroundStyle(.secondaryText)
             }
         } header: {
             Text("Notifications")
         } footer: {
-            Text("Get an alert when a lead comes in or replies, and when a shop order arrives. Tapping it opens the lead or order, switching workspace if it's in another one.")
+            Text("Get a notification when a lead comes in or replies, and when a shop order arrives. Opening it takes you "
+                 + "to the lead or order, switching workspace if it's in another one.")
         }
-        .task { await push.refreshAuthorization() }
-        .task { await load() }
 
         if let preferences {
             Section {
@@ -271,9 +344,27 @@ struct PushSettingsSection: View {
             } header: {
                 Text("Alert me about")
             } footer: {
-                Text("For this workspace. Quiet hours hold back alerts (workspace time); the digest still arrives. Your workspace may keep escalations on.")
+                Text([ui.choicesNote, "For this workspace. Quiet hours hold back alerts (workspace time); the digest still "
+                      + "arrives. Your workspace may keep escalations on."].compactMap { $0 }.joined(separator: " "))
             }
+            .disabled(!ui.choicesEnabled)
         }
+    }
+
+    private func run(_ action: NotificationPermissionUI.Action) {
+        switch action {
+        case .turnOn:
+            Task { await push.requestPermission() }
+        case .openSettings:
+            openProblem = nil
+            guard let url = PushCenter.notificationSettingsURL else { return openFailed() }
+            openURL(url) { accepted in if !accepted { openFailed() } }
+        }
+    }
+
+    private func openFailed() {
+        openProblem = "\(MacSupport.isMac ? "System Settings" : "Settings") didn't open from here. Open it yourself, choose "
+            + "Notifications, then \(BrandStore.shared.brand.name), and turn on Allow notifications."
     }
 
     private func load() async {

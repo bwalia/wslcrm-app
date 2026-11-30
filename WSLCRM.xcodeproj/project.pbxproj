@@ -25,6 +25,7 @@
 		072C4F4D25EFE5244CA53CBF /* CMSBlockEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12F02F35450794AC7ED6B919 /* CMSBlockEditorView.swift */; };
 		0821D0C7484596DA6BD3F02F /* JobDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 546F85F21575AE4A8E49E474 /* JobDetailView.swift */; };
 		088AB6B8860B566086329024 /* PluginsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D64ABDC1DE56D663135E62E /* PluginsViews.swift */; };
+		08996E6E5D666755F97DEDFF /* NotificationSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5017228B550F7494D362253 /* NotificationSettingsTests.swift */; };
 		08E8F0252FFEE7BBD56599EB /* PayrollHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D2F8A82859836A663E01226 /* PayrollHomeView.swift */; };
 		08E90870A64C3570EE296ED3 /* FieldSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B3C0382D2990D8B9E81FD1 /* FieldSpec.swift */; };
 		09B5C751CFADFC14DF0E286B /* ChatAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696CE4B165F4DAA34E8F6A95 /* ChatAPI.swift */; };
@@ -1226,6 +1227,7 @@
 		C359A8758A05A22794487772 /* PAInsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PAInsightsView.swift; sourceTree = "<group>"; };
 		C463ED637F04E7229189B3CA /* ShopAnalyticsSurvey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopAnalyticsSurvey.swift; sourceTree = "<group>"; };
 		C4D7BF9AA32F0C0014EB0C3B /* EngageCMSTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngageCMSTests.swift; sourceTree = "<group>"; };
+		C5017228B550F7494D362253 /* NotificationSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsTests.swift; sourceTree = "<group>"; };
 		C655AFA4C1BA130E26EDFAB3 /* ResourceDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceDetailView.swift; sourceTree = "<group>"; };
 		C74233BE4FCC3BBFD965D7CE /* BrandFonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandFonts.swift; sourceTree = "<group>"; };
 		C7C37C72963C3278675718CC /* LeadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeadsTests.swift; sourceTree = "<group>"; };
@@ -1727,6 +1729,7 @@
 				0CCBA0E3D77A9449151C6994 /* ModuleKitTests.swift */,
 				A3AFEB7201C4483A198BD949 /* MoneyDeepAuditTests.swift */,
 				1B7DA09DF9C68B8F0FC45EAA /* MutationQueueTests.swift */,
+				C5017228B550F7494D362253 /* NotificationSettingsTests.swift */,
 				89FDF68FB8865A78EB0B9ACA /* PartProposalTests.swift */,
 				4DB7A1B1B323C41B5F812444 /* PayrollModuleTests.swift */,
 				E4DBFE9C7371B1FA02642DD9 /* PluginsModuleTests.swift */,
@@ -3395,6 +3398,7 @@
 				BA2BBBA9FDCCBC1A82AC748A /* ModuleKitTests.swift in Sources */,
 				C511C174F5024849287F79DD /* MoneyDeepAuditTests.swift in Sources */,
 				2CDE200346D2D332D2D4FA59 /* MutationQueueTests.swift in Sources */,
+				08996E6E5D666755F97DEDFF /* NotificationSettingsTests.swift in Sources */,
 				007DB87027EA8EE49DEE1474 /* PartProposalTests.swift in Sources */,
 				F55767E5AC147BD493DB6D7B /* PayrollModuleTests.swift in Sources */,
 				B3AC6D68A15865799E2B0E90 /* PluginsModuleTests.swift in Sources */,

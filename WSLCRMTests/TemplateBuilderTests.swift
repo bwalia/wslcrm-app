@@ -2,11 +2,13 @@ import XCTest
 @testable import WSLCRM
 
 /// The designer's page and compiler (Features/Invoices/Templates/TemplateBuilder.swift) against the web's own.
-/// `Fixtures/template_builder_compile.json` was made by running opsapi-dashboard's builder/model.ts and compile.ts in
-/// node (scratch script: copy model.ts and compile.ts, import with ".ts", build docs with stable piece ids, write
-/// `[{ name, doc, html, css, footer_html, margins, editor_html }]`): each ready-made design for invoices and orders,
-/// two pages that use every other setting, and one of awkward numbers, with what the TypeScript compiled from them. The Swift output must match it character for character, so a template designed in
-/// the app prints and opens in the web's designer exactly as one designed there.
+/// `Fixtures/template_builder_compile.json` is made by `scripts/gen-template-builder-fixtures.mjs`, which runs
+/// opsapi-dashboard's builder/model.ts and compile.ts (opsapi main) in node and writes
+/// `[{ name, doc, html, css, footer_html, margins, editor_html, align }]`: each ready-made design for invoices and orders,
+/// pages that use every other setting, awkward numbers, the customer's VAT number on and off, grids lined up with the
+/// items table, lines with an empty detail, and a page with every field, with what the TypeScript made of them. The
+/// Swift output must match it character for character, so a template designed in the app prints and opens in the web's
+/// designer exactly as one designed there.
 final class TemplateBuilderTests: XCTestCase {
     struct Case: Decodable {
         let name: String
@@ -18,6 +20,14 @@ final class TemplateBuilderTests: XCTestCase {
         let margins: [String: String]
         // swiftlint:disable:next identifier_name
         let editor_html: String
+        /// What model.ts `alignToItems` says for each piece, in order (nil: nothing to line up with).
+        let align: [Aligned?]
+    }
+
+    struct Aligned: Decodable, Equatable {
+        let x: Double
+        let w: Double
+        let valueWidth: Double
     }
 
     private func cases() throws -> [Case] {
@@ -31,7 +41,7 @@ final class TemplateBuilderTests: XCTestCase {
 
     func testTheCompilerMatchesTheWebCharacterForCharacter() throws {
         let all = try cases()
-        XCTAssertEqual(all.count, 11)
+        XCTAssertEqual(all.count, 19)
         for c in all {
             let d = try doc(c.doc)
             let out = TemplateCompiler.compile(d)
@@ -43,6 +53,99 @@ final class TemplateBuilderTests: XCTestCase {
             XCTAssertEqual(TemplateCompiler.compile(d, editor: true).html, c.editor_html, "\(c.name): editor html")
             if out.html != c.html { firstDifference(out.html, c.html, c.name) }
         }
+    }
+
+    func testLiningUpWithTheItemsTableMatchesTheWeb() throws {
+        for c in try cases() {
+            let d = try doc(c.doc)
+            XCTAssertEqual(d.pieces.count, c.align.count, c.name)
+            for (p, web) in zip(d.pieces, c.align) {
+                let mine = d.alignToItems(p).map { Aligned(x: $0.x, w: $0.w, valueWidth: $0.valueWidth) }
+                XCTAssertEqual(mine, web, "\(c.name): \(p.id)")
+            }
+        }
+        // The Boxed design's grids start on a column line: Unit price + Amount for invoices, Qty + Unit price + Amount for orders.
+        let boxed = BuilderPresets.make("boxed", .invoice)
+        let totals = try XCTUnwrap(boxed.pieces.first { $0.type == .totals })
+        XCTAssertEqual([totals.x, totals.w, totals.style.valueWidth], [118.8, 61.2, 27])
+        XCTAssertEqual(BuilderPresets.make("boxed", .order).pieces.first { $0.type == .details }?.x, 109.8)
+    }
+
+    func testTheCustomersVATNumberPrintsUnderBillToUnlessSwitchedOff() throws {
+        let line = "{% if customer.vat_number %}<div>VAT number: {{ customer.vat_number }}</div>{% endif %}"
+        var d = BuilderPresets.make("boxed", .invoice)
+        let i = try XCTUnwrap(d.pieces.firstIndex { $0.type == .customer })
+        XCTAssertEqual(d.pieces[i].show?["vat"], true, "on for a new customer box")
+        XCTAssertTrue(TemplateCompiler.compile(d).html.contains(line))
+        d.pieces[i].show?["vat"] = nil
+        XCTAssertTrue(TemplateCompiler.compile(d).html.contains(line), "a box saved before the line existed prints it, as on the web")
+        d.pieces[i].show?["vat"] = false
+        XCTAssertFalse(TemplateCompiler.compile(d).html.contains("customer.vat_number"))
+        XCTAssertEqual(BuilderCatalog.info(.customer).lines?(.invoice).last?.1, "VAT number", "the designer can switch it off")
+    }
+
+    func testSavingKeepsWhatANewerWebDesignerWroteThatTheAppDoesntKnow() throws {
+        let web = try XCTUnwrap(cases().first { $0.name == "every-field-invoice" }).doc
+        // The web saved fields this app has never heard of, at every level.
+        guard case .object(var page) = web else { return XCTFail("not an object") }
+        func add(_ value: JSONValue, _ key: String, _ extra: JSONValue) -> JSONValue {
+            guard case .object(var o) = value else { return value }
+            o[key] = extra
+            return .object(o)
+        }
+        func edit(_ key: String, _ change: (JSONValue) -> JSONValue) { page[key] = change(page[key] ?? .null) }
+        page["watermark"] = .object(["text": .string("DRAFT")])
+        page["dropped"] = .null
+        edit("page") { add($0, "bleed", .number(3)) }
+        edit("footer") { add($0, "align", .string("right")) }
+        edit("items") { add($0, "totalsRow", .bool(true)) }
+        edit("items") { items in
+            guard case .array(let cols)? = items["columns"] else { return items }
+            return add(items, "columns", .array(cols.map { $0["key"] == .string("unit") ? add($0, "format", .string("0.00")) : $0 }))
+        }
+        edit("pieces") { pieces in
+            guard case .array(let all) = pieces else { return pieces }
+            return .array(all.map { p in
+                guard p["id"] == .string("all") else { return p }
+                return add(add(p, "rotate", .number(90)), "style", add(p["style"] ?? .null, "shadow", .string("soft")))
+            })
+        }
+        let original = JSONValue.object(page)
+        var d = try XCTUnwrap(BuilderDoc.read(["builder": original]), "an unknown field doesn't stop the app reading the page")
+
+        // Edits in the app: move the piece, clear one of its settings, delete another piece, add one, put the last first.
+        let i = try XCTUnwrap(d.pieces.firstIndex { $0.id == "all" })
+        d.pieces[i].x = 9
+        d.pieces[i].style.valueWidth = nil
+        d.pieces.removeAll { $0.type == .logo }
+        d.pieces.append(BuilderCatalog.makePiece(.text, kind: .invoice, band: .after, x: 0, y: 0))
+        let added = d.pieces.removeLast()
+        d.pieces.insert(added, at: 0)
+
+        let fields = TemplateCompiler.templateFields(d, config: ["builder": original, "primary_color": .string("#123456")])
+        let saved = try XCTUnwrap(fields["config"]?["builder"])
+        XCTAssertEqual(fields["config"]?["primary_color"], .string("#123456"))
+        XCTAssertEqual(saved["watermark"], .object(["text": .string("DRAFT")]))
+        XCTAssertNil(saved["dropped"], "a null isn't written back")
+        XCTAssertEqual(saved["page"]?["bleed"], .number(3))
+        XCTAssertEqual(saved["footer"]?["align"], .string("right"))
+        XCTAssertEqual(saved["items"]?["totalsRow"], .bool(true))
+        guard case .array(let cols)? = saved["items"]?["columns"], case .array(let pieces)? = saved["pieces"] else {
+            return XCTFail("no columns or pieces")
+        }
+        XCTAssertEqual(cols.first { $0["key"] == .string("unit") }?["format"], .string("0.00"))
+        let all = try XCTUnwrap(pieces.first { $0["id"] == .string("all") })
+        XCTAssertEqual(all["rotate"], .number(90))
+        XCTAssertEqual(all["style"]?["shadow"], .string("soft"))
+        XCTAssertEqual(all["x"], .number(9), "the app's edit wins")
+        XCTAssertNil(all["style"]?["valueWidth"], "a setting cleared in the app stays cleared")
+        XCTAssertFalse(pieces.contains { $0["type"] == .string("logo") }, "a piece deleted in the app stays deleted")
+        XCTAssertEqual(pieces.count, d.pieces.count)
+        XCTAssertEqual(try doc(saved), d, "the app reads back what it saved")
+
+        // Nothing to keep: as before.
+        XCTAssertEqual(d.json(keeping: nil), d.json)
+        XCTAssertEqual(d.json(keeping: .object(["v": .number(2)])), d.json, "an unreadable page keeps nothing")
     }
 
     func testTheReadyMadeDesignsAreTheWebsOwn() throws {
@@ -90,6 +193,9 @@ final class TemplateBuilderTests: XCTestCase {
         XCTAssertEqual(TemplateCompiler.js(85.0 / 100), "0.85")
         XCTAssertEqual(TemplateCompiler.n(81.333), "81.33")
         XCTAssertEqual(TemplateCompiler.n(0.125), "0.13", "Math.round rounds halves up")
+        XCTAssertEqual(TemplateCompiler.mathRound(2.5), 3)
+        XCTAssertEqual(TemplateCompiler.mathRound(-2.5), -2, "halves go up, not away from zero")
+        XCTAssertEqual(TemplateCompiler.mathRound(0.49999999999999994), 0, "not floor(x + 0.5)")
         XCTAssertEqual(TemplateCompiler.words("a & <b>\n{% x %}"), "a &amp; &lt;b&gt;<br>{ % x %}")
         XCTAssertEqual(TemplateCompiler.whenFilled("VAT {{ company.vat_number }} {{ a.b | upper }} {{ company.vat_number }}", "X"),
                        "{% if company.vat_number %}{% if a.b %}X{% endif %}{% endif %}")

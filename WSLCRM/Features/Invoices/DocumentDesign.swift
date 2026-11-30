@@ -27,6 +27,7 @@ struct DocumentDesign: Sendable, Equatable {
     var usesTemplate = false
     /// That template's name, to say what a PDF was made with.
     var templateName: String?
+    var templateUuid: String?
 
     /// The standard design: what a workspace that never changed it gets.
     static func standard(_ kind: Kind) -> DocumentDesign {
@@ -70,6 +71,19 @@ struct DocumentDesign: Sendable, Equatable {
         logo = Self.logoData(raw.logo)
         usesTemplate = raw.source == "template"
         templateName = usesTemplate ? raw.templateName?.trimmedOrNil : nil
+        templateUuid = raw.templateUuid?.trimmedOrNil
+    }
+
+    /// The design one invoice prints with: its own template when it chose one (`document_template_uuid`, e.g. "Work
+    /// order"), else the workspace's, as the server decides (`DocumentDesignQueries.forInvoice`). If that template has
+    /// since gone, the server uses the workspace's design: a 409 when that's the designer, and it's drawn here.
+    func forInvoice(_ invoice: Invoice) -> DocumentDesign {
+        guard let own = invoice.documentTemplateUuid else { return self }
+        var design = self
+        if own != templateUuid || !usesTemplate { design.templateName = nil }
+        design.usesTemplate = true
+        design.templateUuid = own
+        return design
     }
 
     init(title: String, billToLabel: String) {
@@ -78,13 +92,13 @@ struct DocumentDesign: Sendable, Equatable {
     }
 
     struct Raw: Decodable, Sendable {
-        var style, accent, header, font, title, billToLabel, logoPosition, logoSize, logo, source, templateName: String?
+        var style, accent, header, font, title, billToLabel, logoPosition, logoSize, logo, source, templateName, templateUuid: String?
         var show: [String: Bool]?
         var intro, terms, footer: RichNode?
 
         enum CodingKeys: String, CodingKey {
             case style, accent, header, font, title, billToLabel, logoPosition, logoSize, logo, show, intro, terms, footer, source
-            case templateName
+            case templateName, templateUuid
         }
 
         // Field by field: one bad value doesn't lose the rest of the design.
@@ -95,6 +109,7 @@ struct DocumentDesign: Sendable, Equatable {
             billToLabel = s(.billToLabel); logoPosition = s(.logoPosition); logoSize = s(.logoSize); logo = s(.logo)
             source = s(.source)
             templateName = s(.templateName)
+            templateUuid = s(.templateUuid)
             show = try? c.decodeIfPresent([String: Bool].self, forKey: .show)
             intro = try? c.decodeIfPresent(RichNode.self, forKey: .intro)
             terms = try? c.decodeIfPresent(RichNode.self, forKey: .terms)

@@ -65,6 +65,8 @@ struct RootView: View {
                 if session.phase == .signedIn {
                     sync.replaySoon()
                     session.refreshPermissionsIfStale()
+                    // Notifications may have been turned on or off in (System) Settings meanwhile.
+                    Task { await push.refreshAuthorization() }
                 }
             default:
                 break

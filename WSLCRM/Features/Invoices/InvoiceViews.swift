@@ -897,7 +897,7 @@ struct PaymentSheet: View {
     let invoice: Invoice
     let save: (PaymentBody) async -> Bool
     @Environment(\.dismiss) private var dismiss
-    @State private var amount: Decimal
+    @State private var amountText: String
     @State private var method = "bank_transfer"
     @State private var reference = ""
     @State private var date = Date()
@@ -931,15 +931,70 @@ struct PaymentSheet: View {
     init(invoice: Invoice, save: @escaping (PaymentBody) async -> Bool) {
         self.invoice = invoice
         self.save = save
-        _amount = State(initialValue: invoice.balanceDue)
+        _amountText = State(initialValue: Self.text(Self.limit(invoice)))
+    }
+
+    /// The most that can be recorded: what's still owed, or for a draft what it will owe once issued (its total).
+    static func limit(_ invoice: Invoice) -> Decimal {
+        invoice.status == .draft ? max(0, invoice.totalAmount - invoice.amountPaid) : invoice.balanceDue
+    }
+
+    /// "70.50" (or "70,50" where a comma is the decimal point) → 70.5; nil when it isn't an amount in pounds and pence.
+    static func amount(_ text: String, locale: Locale = .current) -> Decimal? {
+        var t = text.trimmingCharacters(in: .whitespaces)
+        if let point = locale.decimalSeparator, point != "." { t = t.replacingOccurrences(of: point, with: ".") }
+        return SalesMoney.amount(t)
+    }
+
+    /// An amount as the field shows it: "120.00".
+    static func text(_ value: Decimal, locale: Locale = .current) -> String {
+        value.formatted(.number.precision(.fractionLength(2)).grouping(.never).locale(locale))
+    }
+
+    /// What's wrong with the typed amount, in plain words; nil when it can be saved.
+    static func amountProblem(_ text: String, invoice: Invoice, locale: Locale = .current) -> String? {
+        let limit = limit(invoice)
+        guard let value = amount(text, locale: locale) else {
+            return text.trimmingCharacters(in: .whitespaces).hasPrefix("-") ? "The amount must be more than zero."
+                : "Type the amount as a number, like \(Self.text(70.5, locale: locale))."
+        }
+        if value <= 0 { return "The amount must be more than zero." }
+        if value > limit {
+            return "That's more than the \(money(limit, invoice)) \(invoice.status == .draft ? "the invoice is for" : "still owed")."
+        }
+        return nil
+    }
+
+    /// For a draft: what saving does, for the amount typed.
+    static func draftNote(_ text: String, invoice: Invoice, locale: Locale = .current) -> String {
+        let limit = limit(invoice)
+        guard let value = amount(text, locale: locale), value > 0, value <= limit else {
+            return "This issues the invoice and records the payment. Nothing is emailed."
+        }
+        if value == limit { return "This issues the invoice and marks it paid. Nothing is emailed." }
+        return "This issues the invoice and records \(money(value, invoice)). \(money(limit - value, invoice)) will still be owed. "
+            + "Nothing is emailed."
+    }
+
+    private static func money(_ value: Decimal, _ invoice: Invoice) -> String {
+        Formatters.money(value, currency: invoice.currency) ?? value.formatted()
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Amount", value: $amount, format: .number).keyboardType(.decimalPad)
-                        .font(.wsTitle2.monospacedDigit())
+                    VStack(alignment: .leading, spacing: 4) {
+                        TextField("Amount", text: $amountText).keyboardType(.decimalPad)
+                            .font(.wsTitle2.monospacedDigit())
+                            .accessibilityIdentifier("payment.amount")
+                        if let problem = Self.amountProblem(amountText, invoice: invoice) {
+                            Label(problem, systemImage: "exclamationmark.circle")
+                                .font(.wsFootnote)
+                                .foregroundStyle(Tone.danger.textColor)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                     Picker("Method", selection: $method) {
                         ForEach(Self.methods, id: \.self) { Text(Self.methodLabel($0)).tag($0) }
                     }
@@ -949,10 +1004,8 @@ struct PaymentSheet: View {
                     TextField("Notes (optional)", text: $notes, axis: .vertical)
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Balance due: \(Formatters.money(invoice.balanceDue, currency: invoice.currency) ?? "")")
-                        if invoice.status == .draft {
-                            Text("This invoice will be issued and marked paid. Nothing is emailed.")
-                        }
+                        Text("Balance due: \(Self.money(Self.limit(invoice), invoice))")
+                        if invoice.status == .draft { Text(Self.draftNote(amountText, invoice: invoice)) }
                     }
                 }
             }
@@ -962,6 +1015,8 @@ struct PaymentSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        guard let amount = Self.amount(amountText), Self.amountProblem(amountText, invoice: invoice) == nil
+                        else { return }
                         saving = true
                         Task {
                             let ok = await save(Self.body(amount: amount, method: method, date: date, reference: reference,
@@ -970,7 +1025,7 @@ struct PaymentSheet: View {
                             if ok { dismiss() }
                         }
                     }
-                    .disabled(amount <= 0 || amount > invoice.balanceDue || saving)
+                    .disabled(Self.amountProblem(amountText, invoice: invoice) != nil || saving)
                 }
             }
         }
@@ -1185,10 +1240,11 @@ enum InvoicePDFRenderer {
         }
     }
 
-    /// The invoice's PDF as the workspace chose it: its HTML template from the server, or drawn here (`WorkspacePDF`).
+    /// The invoice's PDF as the web makes it: its own template or the workspace's from the server, or drawn here
+    /// to the workspace's design (`WorkspacePDF`).
     @MainActor
     static func make(_ invoice: Invoice, company: String?, services: Services, workspace: String?) async -> WorkspacePDF.Result {
-        let design = await DocumentDesigns.get(.invoice, services: services, workspace: workspace)
+        let design = await DocumentDesigns.get(.invoice, services: services, workspace: workspace).forInvoice(invoice)
         let number = invoice.displayNumber
         return await WorkspacePDF.make(.invoice, uuid: invoice.id, design: design, client: services.client,
                                        filename: "\(number.isEmpty ? "invoice" : number).pdf") {

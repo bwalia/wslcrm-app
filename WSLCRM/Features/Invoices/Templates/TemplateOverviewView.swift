@@ -344,7 +344,10 @@ struct TemplateOverviewView: View {
 
     private func redesign(_ key: String, _ kind: BuilderKind) async {
         guard let t = template.value else { return }
-        let fields = TemplateCompiler.templateFields(BuilderPresets.make(key, kind), config: t.record.objectMap("config"))
+        // A new design: nothing of an earlier one (`config.builder`) is kept.
+        var config = t.record.objectMap("config")
+        config["builder"] = nil
+        let fields = TemplateCompiler.templateFields(BuilderPresets.make(key, kind), config: config)
         if await perform($feedback, done: "Now a drag-and-drop design. Move and restyle anything.", {
             _ = try await api.update(uuid, fields)
         }) {
