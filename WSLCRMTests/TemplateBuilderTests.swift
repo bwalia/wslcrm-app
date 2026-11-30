@@ -84,6 +84,70 @@ final class TemplateBuilderTests: XCTestCase {
         XCTAssertEqual(BuilderCatalog.info(.customer).lines?(.invoice).last?.1, "VAT number", "the designer can switch it off")
     }
 
+    func testSavingKeepsWhatANewerWebDesignerWroteThatTheAppDoesntKnow() throws {
+        let web = try XCTUnwrap(cases().first { $0.name == "every-field-invoice" }).doc
+        // The web saved fields this app has never heard of, at every level.
+        guard case .object(var page) = web else { return XCTFail("not an object") }
+        func add(_ value: JSONValue, _ key: String, _ extra: JSONValue) -> JSONValue {
+            guard case .object(var o) = value else { return value }
+            o[key] = extra
+            return .object(o)
+        }
+        func edit(_ key: String, _ change: (JSONValue) -> JSONValue) { page[key] = change(page[key] ?? .null) }
+        page["watermark"] = .object(["text": .string("DRAFT")])
+        page["dropped"] = .null
+        edit("page") { add($0, "bleed", .number(3)) }
+        edit("footer") { add($0, "align", .string("right")) }
+        edit("items") { add($0, "totalsRow", .bool(true)) }
+        edit("items") { items in
+            guard case .array(let cols)? = items["columns"] else { return items }
+            return add(items, "columns", .array(cols.map { $0["key"] == .string("unit") ? add($0, "format", .string("0.00")) : $0 }))
+        }
+        edit("pieces") { pieces in
+            guard case .array(let all) = pieces else { return pieces }
+            return .array(all.map { p in
+                guard p["id"] == .string("all") else { return p }
+                return add(add(p, "rotate", .number(90)), "style", add(p["style"] ?? .null, "shadow", .string("soft")))
+            })
+        }
+        let original = JSONValue.object(page)
+        var d = try XCTUnwrap(BuilderDoc.read(["builder": original]), "an unknown field doesn't stop the app reading the page")
+
+        // Edits in the app: move the piece, clear one of its settings, delete another piece, add one, put the last first.
+        let i = try XCTUnwrap(d.pieces.firstIndex { $0.id == "all" })
+        d.pieces[i].x = 9
+        d.pieces[i].style.valueWidth = nil
+        d.pieces.removeAll { $0.type == .logo }
+        d.pieces.append(BuilderCatalog.makePiece(.text, kind: .invoice, band: .after, x: 0, y: 0))
+        let added = d.pieces.removeLast()
+        d.pieces.insert(added, at: 0)
+
+        let fields = TemplateCompiler.templateFields(d, config: ["builder": original, "primary_color": .string("#123456")])
+        let saved = try XCTUnwrap(fields["config"]?["builder"])
+        XCTAssertEqual(fields["config"]?["primary_color"], .string("#123456"))
+        XCTAssertEqual(saved["watermark"], .object(["text": .string("DRAFT")]))
+        XCTAssertNil(saved["dropped"], "a null isn't written back")
+        XCTAssertEqual(saved["page"]?["bleed"], .number(3))
+        XCTAssertEqual(saved["footer"]?["align"], .string("right"))
+        XCTAssertEqual(saved["items"]?["totalsRow"], .bool(true))
+        guard case .array(let cols)? = saved["items"]?["columns"], case .array(let pieces)? = saved["pieces"] else {
+            return XCTFail("no columns or pieces")
+        }
+        XCTAssertEqual(cols.first { $0["key"] == .string("unit") }?["format"], .string("0.00"))
+        let all = try XCTUnwrap(pieces.first { $0["id"] == .string("all") })
+        XCTAssertEqual(all["rotate"], .number(90))
+        XCTAssertEqual(all["style"]?["shadow"], .string("soft"))
+        XCTAssertEqual(all["x"], .number(9), "the app's edit wins")
+        XCTAssertNil(all["style"]?["valueWidth"], "a setting cleared in the app stays cleared")
+        XCTAssertFalse(pieces.contains { $0["type"] == .string("logo") }, "a piece deleted in the app stays deleted")
+        XCTAssertEqual(pieces.count, d.pieces.count)
+        XCTAssertEqual(try doc(saved), d, "the app reads back what it saved")
+
+        // Nothing to keep: as before.
+        XCTAssertEqual(d.json(keeping: nil), d.json)
+        XCTAssertEqual(d.json(keeping: .object(["v": .number(2)])), d.json, "an unreadable page keeps nothing")
+    }
+
     func testTheReadyMadeDesignsAreTheWebsOwn() throws {
         let all = try cases()
         for kind in [BuilderKind.invoice, .order] {

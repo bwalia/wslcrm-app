@@ -218,6 +218,41 @@ struct BuilderDoc: Codable, Equatable, Hashable, Sendable {
         }
         return (jsRound((width - w) * 100) / 100, w, valueWidth)
     }
+
+    /// `json`, keeping what a newer web designer wrote that this app doesn't know yet. Every field of `original` (the
+    /// template's saved `config.builder`) that this app's model loses on reading is put back: on the page, and on each
+    /// piece (by id) and column (by key) still there. So saving from the app never drops a field the web wrote.
+    func json(keeping original: JSONValue?) -> JSONValue {
+        guard let original, case .object = original, let data = try? JSONEncoder().encode(original),
+              let read = try? JSONDecoder().decode(BuilderDoc.self, from: data) else { return json }
+        return Self.restore(original, known: read.json, into: json)
+    }
+
+    /// `now` with the fields of `original` that `known` (the original as this app reads and writes it) doesn't have.
+    private static func restore(_ original: JSONValue, known: JSONValue, into now: JSONValue) -> JSONValue {
+        switch (original, known, now) {
+        case let (.object(o), .object(k), .object(n)):
+            var out = n
+            for (key, value) in o {
+                if let kv = k[key] {
+                    // A field this app knows: it may have changed or gone (a person's edit); look inside what's left.
+                    if let nv = n[key] { out[key] = restore(value, known: kv, into: nv) }
+                } else if n[key] == nil, value != .null {
+                    out[key] = value
+                }
+            }
+            return .object(out)
+        case let (.array(o), .array(k), .array(n)) where o.count == k.count:
+            // Pieces by id and columns by key: they can be reordered, added and deleted in the app.
+            func identity(_ v: JSONValue) -> String? { v["id"]?.stringValue ?? v["key"]?.stringValue }
+            return .array(n.map { item in
+                guard let id = identity(item), let i = o.firstIndex(where: { identity($0) == id }) else { return item }
+                return restore(o[i], known: k[i], into: item)
+            })
+        default:
+            return now
+        }
+    }
 }
 
 // MARK: - Catalogue
@@ -979,11 +1014,12 @@ enum TemplateCompiler {
     }
 
     /// What a template made with the designer saves: its compiled parts and page, with the page itself in `config.builder`
-    /// (beside whatever else the config holds).
+    /// (beside whatever else the config holds, and keeping any field of the `config.builder` it replaces that this app
+    /// doesn't know).
     static func templateFields(_ d: BuilderDoc, config: [String: JSONValue] = [:]) -> [String: JSONValue] {
         let c = compile(d)
         var config = config
-        config["builder"] = d.json
+        config["builder"] = d.json(keeping: config["builder"])
         return ["template_html": .string(c.html), "template_css": .string(c.css), "footer_html": .string(c.footerHTML),
                 "page_size": .string(d.page.paper), "page_orientation": .string("portrait"),
                 "margin_top": .string(c.marginTB), "margin_bottom": .string(c.marginTB),
