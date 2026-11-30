@@ -426,7 +426,7 @@ private struct NoticeBar: View {
         .padding(.horizontal)
         .padding(.vertical, 8)
         .background(tone.color.opacity(0.12))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("invoiceEmail.notice")
     }
 }
@@ -669,7 +669,7 @@ private struct InvoiceEmailActionBar: View {
                 }
                 HStack(spacing: 10) {
                     Button { Task { await model.send(test: true) } } label: {
-                        Label(model.activity == .sending(test: true) ? "Sending test…" : "Send test to me", systemImage: "testtube.2")
+                        Text(model.activity == .sending(test: true) ? "Sending test…" : "Send test to me")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.action)
@@ -678,10 +678,10 @@ private struct InvoiceEmailActionBar: View {
                         Group {
                             if model.activity == .checking, let started = model.checkStarted {
                                 TimelineView(.periodic(from: started, by: 1)) { context in
-                                    Label("Checking… \(max(0, Int(context.date.timeIntervalSince(started))))s", systemImage: "sparkles")
+                                    Text("Checking… \(max(0, Int(context.date.timeIntervalSince(started))))s")
                                 }
                             } else {
-                                Label(model.activity == .sending(test: false) ? "Sending…" : "Send to customer", systemImage: "paperplane.fill")
+                                Text(model.activity == .sending(test: false) ? "Sending…" : "Send to customer")
                             }
                         }
                         .frame(maxWidth: .infinity)
@@ -738,6 +738,7 @@ private struct InvoiceEmailActionBar: View {
                 VStack(spacing: 8) { buttons() }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("invoiceEmail.question")
     }
 

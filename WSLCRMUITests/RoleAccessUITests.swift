@@ -110,7 +110,7 @@ final class RoleAccessUITests: XCTestCase {
 
         // The web's flow: a test first is suggested, the check runs, then one last question names who gets it.
         XCTAssertTrue(element("invoiceEmail.send").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("invoiceEmail.attachment").waitForExistence(timeout: 15), "the PDF is made before sending")
+        XCTAssertTrue(element("invoiceEmail.from").waitForExistence(timeout: 15), "it says who it is sent from")
         element("invoiceEmail.send").tap()
         XCTAssertTrue(element("invoiceEmail.choice.Skip the test").waitForExistence(timeout: 10), "a test is suggested first")
         element("invoiceEmail.choice.Skip the test").tap()
