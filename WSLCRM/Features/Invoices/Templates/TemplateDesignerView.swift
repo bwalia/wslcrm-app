@@ -939,6 +939,7 @@ struct BuilderPieceInspector: View {
                 if style.wrappedValue.table == "grid" {
                     ColourRow(label: "Grid lines", value: style.gridColor)
                     ColourRow(label: "Behind the labels", value: style.labelBg)
+                    if type != .payment { lineUp }
                 }
                 if type == .totals && style.wrappedValue.table != "grid" {
                     ColourRow(label: "Last line’s bar", value: style.highlight)
@@ -949,6 +950,24 @@ struct BuilderPieceInspector: View {
                 Text("Rows")
             }
         }
+    }
+
+    /// A grid's value column, and lining its lines up with the items table's.
+    @ViewBuilder
+    private var lineUp: some View {
+        NumberRow(label: "Value column", value: Binding(get: { style.wrappedValue.valueWidth ?? 0 },
+                                                        set: { style.wrappedValue.valueWidth = $0 > 0 ? $0 : nil }),
+                  range: 0...max(0, piece.wrappedValue.w - 10))
+        let aligned = doc.alignToItems(piece.wrappedValue)
+        Button("Line up with the items table", systemImage: "rectangle.split.3x1") {
+            if let aligned { piece.wrappedValue.lineUp(aligned) }
+        }
+        .disabled(aligned == nil)
+        .accessibilityIdentifier("designer.piece.lineUp")
+        Text(aligned == nil
+             ? "Nothing to line up with yet: the items table’s last column stretches to fit. Switch on a column such as Amount in the items table’s settings, then try again."
+             : "Puts the right edge on the items table’s, the values as wide as its last column and the left edge on one of its lines, so the lines run straight down.")
+            .font(.wsCaption).foregroundStyle(.secondaryText)
     }
 
     private func optionalText(_ path: WritableKeyPath<BuilderPiece, String?>) -> Binding<String> {

@@ -2,11 +2,13 @@ import XCTest
 @testable import WSLCRM
 
 /// The designer's page and compiler (Features/Invoices/Templates/TemplateBuilder.swift) against the web's own.
-/// `Fixtures/template_builder_compile.json` was made by running opsapi-dashboard's builder/model.ts and compile.ts in
-/// node (scratch script: copy model.ts and compile.ts, import with ".ts", build docs with stable piece ids, write
-/// `[{ name, doc, html, css, footer_html, margins, editor_html }]`): each ready-made design for invoices and orders,
-/// two pages that use every other setting, and one of awkward numbers, with what the TypeScript compiled from them. The Swift output must match it character for character, so a template designed in
-/// the app prints and opens in the web's designer exactly as one designed there.
+/// `Fixtures/template_builder_compile.json` is made by `scripts/gen-template-builder-fixtures.mjs`, which runs
+/// opsapi-dashboard's builder/model.ts and compile.ts (opsapi main) in node and writes
+/// `[{ name, doc, html, css, footer_html, margins, editor_html, align }]`: each ready-made design for invoices and orders,
+/// pages that use every other setting, awkward numbers, the customer's VAT number on and off, grids lined up with the
+/// items table, lines with an empty detail, and a page with every field, with what the TypeScript made of them. The
+/// Swift output must match it character for character, so a template designed in the app prints and opens in the web's
+/// designer exactly as one designed there.
 final class TemplateBuilderTests: XCTestCase {
     struct Case: Decodable {
         let name: String
@@ -18,6 +20,14 @@ final class TemplateBuilderTests: XCTestCase {
         let margins: [String: String]
         // swiftlint:disable:next identifier_name
         let editor_html: String
+        /// What model.ts `alignToItems` says for each piece, in order (nil: nothing to line up with).
+        let align: [Aligned?]
+    }
+
+    struct Aligned: Decodable, Equatable {
+        let x: Double
+        let w: Double
+        let valueWidth: Double
     }
 
     private func cases() throws -> [Case] {
@@ -31,7 +41,7 @@ final class TemplateBuilderTests: XCTestCase {
 
     func testTheCompilerMatchesTheWebCharacterForCharacter() throws {
         let all = try cases()
-        XCTAssertEqual(all.count, 11)
+        XCTAssertEqual(all.count, 19)
         for c in all {
             let d = try doc(c.doc)
             let out = TemplateCompiler.compile(d)
@@ -43,6 +53,35 @@ final class TemplateBuilderTests: XCTestCase {
             XCTAssertEqual(TemplateCompiler.compile(d, editor: true).html, c.editor_html, "\(c.name): editor html")
             if out.html != c.html { firstDifference(out.html, c.html, c.name) }
         }
+    }
+
+    func testLiningUpWithTheItemsTableMatchesTheWeb() throws {
+        for c in try cases() {
+            let d = try doc(c.doc)
+            XCTAssertEqual(d.pieces.count, c.align.count, c.name)
+            for (p, web) in zip(d.pieces, c.align) {
+                let mine = d.alignToItems(p).map { Aligned(x: $0.x, w: $0.w, valueWidth: $0.valueWidth) }
+                XCTAssertEqual(mine, web, "\(c.name): \(p.id)")
+            }
+        }
+        // The Boxed design's grids start on a column line: Unit price + Amount for invoices, Qty + Unit price + Amount for orders.
+        let boxed = BuilderPresets.make("boxed", .invoice)
+        let totals = try XCTUnwrap(boxed.pieces.first { $0.type == .totals })
+        XCTAssertEqual([totals.x, totals.w, totals.style.valueWidth], [118.8, 61.2, 27])
+        XCTAssertEqual(BuilderPresets.make("boxed", .order).pieces.first { $0.type == .details }?.x, 109.8)
+    }
+
+    func testTheCustomersVATNumberPrintsUnderBillToUnlessSwitchedOff() throws {
+        let line = "{% if customer.vat_number %}<div>VAT number: {{ customer.vat_number }}</div>{% endif %}"
+        var d = BuilderPresets.make("boxed", .invoice)
+        let i = try XCTUnwrap(d.pieces.firstIndex { $0.type == .customer })
+        XCTAssertEqual(d.pieces[i].show?["vat"], true, "on for a new customer box")
+        XCTAssertTrue(TemplateCompiler.compile(d).html.contains(line))
+        d.pieces[i].show?["vat"] = nil
+        XCTAssertTrue(TemplateCompiler.compile(d).html.contains(line), "a box saved before the line existed prints it, as on the web")
+        d.pieces[i].show?["vat"] = false
+        XCTAssertFalse(TemplateCompiler.compile(d).html.contains("customer.vat_number"))
+        XCTAssertEqual(BuilderCatalog.info(.customer).lines?(.invoice).last?.1, "VAT number", "the designer can switch it off")
     }
 
     func testTheReadyMadeDesignsAreTheWebsOwn() throws {
@@ -90,6 +129,9 @@ final class TemplateBuilderTests: XCTestCase {
         XCTAssertEqual(TemplateCompiler.js(85.0 / 100), "0.85")
         XCTAssertEqual(TemplateCompiler.n(81.333), "81.33")
         XCTAssertEqual(TemplateCompiler.n(0.125), "0.13", "Math.round rounds halves up")
+        XCTAssertEqual(TemplateCompiler.mathRound(2.5), 3)
+        XCTAssertEqual(TemplateCompiler.mathRound(-2.5), -2, "halves go up, not away from zero")
+        XCTAssertEqual(TemplateCompiler.mathRound(0.49999999999999994), 0, "not floor(x + 0.5)")
         XCTAssertEqual(TemplateCompiler.words("a & <b>\n{% x %}"), "a &amp; &lt;b&gt;<br>{ % x %}")
         XCTAssertEqual(TemplateCompiler.whenFilled("VAT {{ company.vat_number }} {{ a.b | upper }} {{ company.vat_number }}", "X"),
                        "{% if company.vat_number %}{% if a.b %}X{% endif %}{% endif %}")

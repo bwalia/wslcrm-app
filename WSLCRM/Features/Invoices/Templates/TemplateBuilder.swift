@@ -82,6 +82,13 @@ struct BuilderPiece: Codable, Equatable, Hashable, Identifiable, Sendable {
     var names: [String: String]?
     var hidden: Bool?
     var locked: Bool?
+
+    /// Moves a gridded piece where `BuilderDoc.alignToItems` says (the web's "Line up with the items table").
+    mutating func lineUp(_ a: (x: Double, w: Double, valueWidth: Double)) {
+        x = a.x
+        w = a.w
+        style.valueWidth = a.valueWidth
+    }
 }
 
 struct BuilderColumn: Codable, Equatable, Hashable, Identifiable, Sendable {
@@ -182,6 +189,35 @@ struct BuilderDoc: Codable, Equatable, Hashable, Sendable {
         }
         return d
     }
+
+    /// Where a gridded piece's lines meet the items table's (model.ts `alignToItems`): its right edge on the table's
+    /// right edge, its value column as wide as the table's last column, and its left edge on one of the table's column
+    /// lines when one leaves room for the labels. Nil when the table's last column has no width to line up with.
+    func alignToItems(_ p: BuilderPiece) -> (x: Double, w: Double, valueWidth: Double)? {
+        let cols = items.columns.filter(\.show)
+        guard let last = cols.last?.width, last != 0 else { return nil }
+        let width = contentWidth
+        let jsRound = TemplateCompiler.mathRound
+        let valueWidth = jsRound(width * last) / 100
+        // The lines of the fixed-width columns counted in from the right edge (a column with no width stretches, so the
+        // lines left of it move). Pick the one nearest where the box is now that still leaves room for the labels.
+        let minLabel = 33.0   // room for "Subtotal (excl. VAT):" on one line at 8.5pt
+        var lines: [Double] = []
+        var cum = 0.0
+        for c in cols.reversed() {
+            guard let cw = c.width, cw != 0 else { break }
+            cum += cw
+            let w = jsRound(width * cum) / 100
+            if w >= valueWidth + minLabel && w <= width { lines.append(w) }
+        }
+        let w: Double
+        if let first = lines.first {
+            w = lines.dropFirst().reduce(first) { a, b in abs(width - b - p.x) < abs(width - a - p.x) ? b : a }
+        } else {
+            w = min(max(p.w, valueWidth + 10), width)
+        }
+        return (jsRound((width - w) * 100) / 100, w, valueWidth)
+    }
 }
 
 // MARK: - Catalogue
@@ -242,11 +278,14 @@ enum BuilderCatalog {
                                            ("vat", "VAT number")] }),
         .image: PieceInfo(name: "Picture", help: "A picture of your own: a stamp, a signature, a badge", group: "Your business",
                           band: .header, w: 40, h: 25),
-        .customer: PieceInfo(name: "Customer", help: "Who it is for: name, email and address", group: "The customer", band: .header,
-                             w: 80, h: 24, style: PieceStyle(size: 9, lineHeight: 1.45, color: "#334155", labelColor: labelColour),
+        .customer: PieceInfo(name: "Customer", help: "Who it is for: name, email, address and VAT number", group: "The customer",
+                             band: .header, w: 80, h: 24,
+                             style: PieceStyle(size: 9, lineHeight: 1.45, color: "#334155", labelColor: labelColour),
                              label: { $0 == .order ? "Customer" : "Billed to" },
-                             show: ["label": true, "name": true, "email": true, "address": true],
-                             lines: { _ in [("label", "Small heading"), ("name", "Name"), ("email", "Email"), ("address", "Address")] }),
+                             // vat: the customer's VAT number, printed only when the invoice has one.
+                             show: ["label": true, "name": true, "email": true, "address": true, "vat": true],
+                             lines: { _ in [("label", "Small heading"), ("name", "Name"), ("email", "Email"), ("address", "Address"),
+                                            ("vat", "VAT number")] }),
         .delivery: PieceInfo(name: "Delivery address", help: "Where the order is going", group: "The customer", kinds: [.order],
                              band: .header, w: 60, h: 24,
                              style: PieceStyle(size: 9, lineHeight: 1.45, color: "#334155", labelColor: labelColour),
@@ -497,7 +536,8 @@ enum BuilderPresets {
     private static func boxed(_ k: BuilderKind) -> BuilderDoc {
         let inv = k == .invoice
         let grid = "#333333", shade = "#eeeeee"
-        // The Amount column (15% of the 180 mm page width): the grids' value columns line up with it.
+        // The Amount column (15% of the 180 mm page width): the details and totals grids use it for their values, so
+        // their dividing lines run straight down the page with the items table's.
         let amountW = 27.0
         func T(_ y: Double, _ h: Double, _ text: String, _ style: PieceStyle = PieceStyle(), _ x: Double = 0,
                _ w: Double = 180) -> BuilderPiece {
@@ -558,7 +598,9 @@ enum BuilderPresets {
                    BuilderColumn(key: "qty", label: "Days/Hrs", show: true, align: "center", width: 13),
                    BuilderColumn(key: "description", label: "Description", show: true, align: "left"),
                    BuilderColumn(key: "vat", label: "VAT", show: false, align: "right", width: 12),
-                   BuilderColumn(key: "unit", label: "Unit price", show: true, align: "right", width: 15),
+                   // 19%: Unit price + Amount is then wide enough for the totals' labels, so the totals box spans
+                   // exactly those two columns and every one of its lines meets one of the table's.
+                   BuilderColumn(key: "unit", label: "Unit price", show: true, align: "right", width: 19),
                    BuilderColumn(key: "net", label: "Amount", show: true, align: "right", width: 15),
                    BuilderColumn(key: "total", label: "With VAT", show: false, align: "right", width: 15)]
                 : [BuilderColumn(key: "n", label: "Item", show: true, align: "center", width: 9),
@@ -572,6 +614,10 @@ enum BuilderPresets {
         })
         d.page.margins = .init(tb: 14, lr: 15)
         d.footer = BuilderFooter(left: "", pageNumbers: true, size: 9, color: "#111111", center: true, line: true)
+        // The details and totals grids start on a column line of the items table.
+        for i in d.pieces.indices where d.pieces[i].type == .details || d.pieces[i].type == .totals {
+            if let a = d.alignToItems(d.pieces[i]) { d.pieces[i].lineUp(a) }
+        }
         return d
     }
 }
@@ -597,8 +643,14 @@ enum TemplateCompiler {
         return "\(v)"
     }
 
+    /// JavaScript's Math.round: to the nearest whole number, halves up (towards +∞).
+    static func mathRound(_ x: Double) -> Double {
+        let up = x.rounded(.up)
+        return up - 0.5 > x ? up - 1 : up
+    }
+
     /// compile.ts `n`: rounded to 0.01 the way Math.round does (halves up).
-    static func n(_ v: Double) -> String { js((v * 100 + 0.5).rounded(.down) / 100) }
+    static func n(_ v: Double) -> String { js(mathRound(v * 100) / 100) }
 
     static func colour(_ c: String?) -> String { c == "accent" ? "var(--accent)" : c ?? "" }
 
@@ -713,6 +765,7 @@ enum TemplateCompiler {
                 on(p, "name") ? "<div class=\"vb-name\">{{ customer.name }}</div>" : "",
                 on(p, "email") ? "{% if customer.email %}<div>{{ customer.email }}</div>{% endif %}" : "",
                 on(p, "address") ? "{% for line in customer.address_lines %}<div>{{ line }}</div>{% endfor %}" : "",
+                on(p, "vat") ? "{% if customer.vat_number %}<div>VAT number: {{ customer.vat_number }}</div>{% endif %}" : "",
             ].joined()
         case .delivery:
             return "{% if has_delivery_address %}\(label(p, "Deliver to")){% for line in delivery_address_lines %}<div>{{ line }}</div>{% endfor %}{% endif %}"
