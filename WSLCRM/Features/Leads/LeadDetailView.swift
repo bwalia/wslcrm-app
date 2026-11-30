@@ -69,6 +69,7 @@ struct LeadDetailView: View {
         }
         .navigationTitle("Lead")
         .navigationBarTitleDisplayMode(.inline)
+        .shortLinkAction("/dashboard/leads/\(leadUuid)", title: "Lead")
         .task { await load() }
         .task { bundle = try? await services.leads.settings() }
         .task(id: showsProperty) { await loadProperty() }
