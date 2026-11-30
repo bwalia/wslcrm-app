@@ -75,6 +75,8 @@ struct InboxNotification: Identifiable, Equatable, Sendable {
             case let t where t.hasPrefix("crm_leads."): return "person.crop.circle.badge.plus"
             case let t where t.hasPrefix("shop_orders."): return "cart"
             case let t where t.hasPrefix("shop_quotes."): return "doc.text"
+            // An invoice email that wasn't sent, or bounced (InvoiceEmailQueries.notify): opens the invoice.
+            case "invoices.email_failed", "invoices.email_bounced": return "envelope.badge"
             case let t where t.hasPrefix("invoices."): return "sterlingsign.circle"
             default: return "bell"
             }

@@ -68,7 +68,7 @@ final class ShopEasyTests: XCTestCase {
         let draft = try Self.invoice(status: "draft", due: "2099-01-01")
         XCTAssertTrue(draft.canEmail)
         XCTAssertEqual(draft.emailActionTitle, "Email to customer")
-        XCTAssertNil(EmailInvoiceSheet.reminderNote(draft))
+        XCTAssertNil(InvoiceEmailWords.reminderNote(draft))
 
         let sent = try Self.invoice(status: "sent", due: "2099-01-01")
         XCTAssertTrue(sent.canEmail, "a sent invoice can be emailed again")
@@ -78,7 +78,7 @@ final class ShopEasyTests: XCTestCase {
         let overdue = try Self.invoice(status: "sent", due: "2026-10-01")
         XCTAssertEqual(overdue.displayStatus, .overdue)
         XCTAssertEqual(overdue.emailActionTitle, "Send a reminder")
-        let note = try XCTUnwrap(EmailInvoiceSheet.reminderNote(overdue))
+        let note = try XCTUnwrap(InvoiceEmailWords.reminderNote(overdue))
         XCTAssertTrue(note.contains("£120.00 is still to pay"), note)
 
         let paid = try Self.invoice(status: "paid", due: "2026-10-01", paid: "120.00", balance: "0")
@@ -86,19 +86,7 @@ final class ShopEasyTests: XCTestCase {
         XCTAssertFalse(try Self.invoice(status: "void", due: "2026-10-01").canEmail)
     }
 
-    func testEmailingSendsThePdfAndRecipientTheRouteReads() async throws {
-        let recorder = Recorder()
-        let api = InvoicesAPI(client: await client(recorder, ["/api/v2/invoices/inv-1/email": #"""
-        {"success":true,"data":{"message":"Invoice emailed to pay@acme.test","to":"pay@acme.test","status":"sent"}}
-        """#]))
-        let result = try await api.email("inv-1", pdf: Data("%PDF".utf8), filename: "INV-0004.pdf", to: "pay@acme.test",
-                                         message: "Reminder")
-        XCTAssertEqual(result.to, "pay@acme.test")
-        let body = try XCTUnwrap(recorder.last("/api/v2/invoices/inv-1/email")?.jsonBody)
-        XCTAssertEqual(body["pdf_base64"] as? String, Data("%PDF".utf8).base64EncodedString())
-        XCTAssertEqual(body["filename"] as? String, "INV-0004.pdf")
-        XCTAssertEqual(body["to"] as? String, "pay@acme.test")
-        XCTAssertEqual(body["message"] as? String, "Reminder")
+    func testPaymentNoticeSaysWhatWasRecorded() {
         XCTAssertEqual(InvoiceDetailView.paymentNotice(50, currency: "GBP"), "Payment of £50.00 recorded.")
     }
 

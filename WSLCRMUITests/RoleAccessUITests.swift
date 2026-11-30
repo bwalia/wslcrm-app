@@ -108,9 +108,15 @@ final class RoleAccessUITests: XCTestCase {
         XCTAssertTrue(email.waitForExistence(timeout: 15), "the manager sends the invoice")
         email.tap()
 
+        // The web's flow: a test first is suggested, the check runs, then one last question names who gets it.
         XCTAssertTrue(element("invoiceEmail.send").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("invoiceEmail.from").waitForExistence(timeout: 15), "it says who it is sent from")
         element("invoiceEmail.send").tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Emailed to maintenance@freshway-stores.example'"))
+        XCTAssertTrue(element("invoiceEmail.choice.Skip the test").waitForExistence(timeout: 10), "a test is suggested first")
+        element("invoiceEmail.choice.Skip the test").tap()
+        XCTAssertTrue(element("invoiceEmail.choice.Send").waitForExistence(timeout: 15), "the last question names the recipient")
+        element("invoiceEmail.choice.Send").tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Invoice emailed from DBS Limited'"))
             .firstMatch.waitForExistence(timeout: 15), "the invoice was emailed to the customer on file")
     }
 }

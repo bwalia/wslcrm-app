@@ -375,9 +375,8 @@ struct InvoiceDetailView: View {
         }
         .sheet(isPresented: $emailing) {
             if let invoice = state.value {
-                EmailInvoiceSheet(invoice: invoice, company: session.workspace?.name, made: madePDF) { to in
-                    notice = invoice.displayStatus == .overdue ? "Reminder emailed to \(to)."
-                        : invoice.status == .draft ? "Emailed to \(to) and marked as sent." : "Emailed to \(to) again."
+                InvoiceEmailSheet(invoice: invoice, api: services.invoices, made: madePDF) { sent in
+                    notice = sent
                     actionError = nil
                     Task { await load() }
                 }
@@ -512,7 +511,7 @@ struct InvoiceDetailView: View {
                 || (permissions.can(.delete, .invoices) && invoice.canDelete) {
                 DetailSection("Actions") {
                     if canUpdate && invoice.canEmail {
-                        // #611: emailing attaches the PDF this app renders and marks a draft sent.
+                        // Opens the email sheet (template, test, check); emailing the customer marks a draft sent.
                         Button { emailing = true } label: {
                             Label(invoice.emailActionTitle,
                                   systemImage: invoice.displayStatus == .overdue ? "bell.badge.fill" : "envelope.fill")
@@ -1307,167 +1306,6 @@ enum InvoicePDFRenderer {
             page.footer(fallback: "Thank you for your business.",
                         note: invoice.paymentTermsDays.map { "Payment terms: net \($0) days" },
                         rightLines: [head.name, "Invoice \(number)"].filter { !$0.isEmpty })
-        }
-    }
-}
-
-
-/// Emails the invoice PDF to the customer (opsapi #611). The PDF is made when the sheet opens and shown before
-/// anything is sent (a beginner sees what goes out); Send attaches exactly those bytes.
-struct EmailInvoiceSheet: View {
-    let invoice: Invoice
-    var company: String?
-    /// Called with the address it went to.
-    var onSent: (String) -> Void = { _ in }
-
-    @Environment(\.services) private var services
-    @Environment(SessionStore.self) private var session
-    @Environment(\.dismiss) private var dismiss
-    @State private var recipient: String
-    @State private var message = ""
-    @State private var sending = false
-    @State private var sentTo: String?
-    @State private var error: APIError?
-    @State private var made: WorkspacePDF.Result?
-    @State private var pdf: Data?
-    @State private var page: UIImage?
-
-    init(invoice: Invoice, company: String? = nil, made: WorkspacePDF.Result? = nil, onSent: @escaping (String) -> Void = { _ in }) {
-        self.invoice = invoice
-        self.company = company
-        self.onSent = onSent
-        _recipient = State(initialValue: invoice.customerEmail ?? "")
-        _message = State(initialValue: Self.reminderNote(invoice) ?? "")
-        _made = State(initialValue: made)
-    }
-
-    /// An overdue invoice's email starts as a polite reminder.
-    static func reminderNote(_ invoice: Invoice) -> String? {
-        guard invoice.displayStatus == .overdue else { return nil }
-        let due = invoice.dueDate.flatMap { Formatters.day($0.date()) }.map { " on \($0)" } ?? ""
-        let amount = Formatters.money(invoice.balanceDue, currency: invoice.currency) ?? ""
-        return "A friendly reminder that this invoice was due\(due). \(amount) is still to pay. "
-            + "If you have already paid, thank you, and please ignore this email."
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    LabeledContent("Invoice", value: invoice.displayNumber)
-                    LabeledContent("Customer", value: invoice.customerName ?? "—")
-                    LabeledContent("Total", value: Formatters.money(invoice.totalAmount, currency: invoice.currency) ?? "")
-                }
-                attachment
-                Section {
-                    TextField("Customer email", text: $recipient)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("invoiceEmail.recipient")
-                    TextField("Add a note (optional)", text: $message, axis: .vertical)
-                        .lineLimit(2...5)
-                } footer: {
-                    Text(invoice.status == .draft
-                         ? "Attaches the invoice PDF above and marks this invoice as sent."
-                         : "Attaches the invoice PDF above and emails it again. Its status doesn't change.")
-                }
-                if let sentTo {
-                    Section {
-                        Label("Emailed to \(sentTo)", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(Tone.success.textColor)
-                    }
-                }
-                if let error { Section { InlineErrorRow(error: error) } }
-            }
-            .navigationTitle(invoice.displayStatus == .overdue ? "Send a reminder" : "Email invoice")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(sentTo == nil ? "Cancel" : "Done") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Send") { send() }
-                        .disabled(sending || pdf == nil || recipient.trimmedOrNil == nil)
-                        .accessibilityIdentifier("invoiceEmail.send")
-                }
-            }
-            .interactiveDismissDisabled(sending)
-            .task { await makePDF() }
-        }
-    }
-
-    /// What the customer gets: the first page, and the whole PDF one tap away.
-    @ViewBuilder
-    private var attachment: some View {
-        Section {
-            if let pdf, let url = made?.url {
-                NavigationLink {
-                    PDFKitView(data: pdf, accessibilityID: "invoiceEmail.pdf")
-                        .navigationTitle(url.lastPathComponent)
-                        .navigationBarTitleDisplayMode(.inline)
-                } label: {
-                    HStack(spacing: 12) {
-                        Group {
-                            if let page { Image(uiImage: page).resizable().scaledToFit() } else { TemplatePageSketch() }
-                        }
-                        .frame(width: 64, height: 90)
-                        .background(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 3))
-                        .overlay(RoundedRectangle(cornerRadius: 3).stroke(Palette.hairline))
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(url.lastPathComponent).font(.wsHeadline)
-                            if let madeWith = made?.madeWith {
-                                Text(madeWith).font(.wsCaption).foregroundStyle(.secondaryText)
-                            }
-                            Text("Look at the whole PDF").font(.wsSubheadline).foregroundStyle(Color.accentColor)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                .accessibilityIdentifier("invoiceEmail.preview")
-            } else if made != nil {
-                Label("The invoice PDF couldn't be made.", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Tone.danger.textColor)
-                Button("Try again", systemImage: "arrow.clockwise") {
-                    made = nil
-                    Task { await makePDF() }
-                }
-            } else {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text("Making the PDF…").foregroundStyle(.secondaryText)
-                }
-            }
-        } header: {
-            Text("What \(invoice.customerName?.trimmedOrNil ?? "the customer") gets")
-        } footer: {
-            if let notice = made?.notice { Text(notice) }
-        }
-    }
-
-    /// The same PDF as Preview: the workspace's template when it chose one.
-    private func makePDF() async {
-        if made == nil {
-            made = await InvoicePDFRenderer.make(invoice, company: company, services: services, workspace: session.workspace?.uuid)
-        }
-        pdf = made?.url.flatMap { try? Data(contentsOf: $0) }
-        page = pdf.flatMap { PDFThumbnail.image($0, width: 180) }
-    }
-
-    private func send() {
-        guard let pdf, let url = made?.url else { return }
-        sending = true
-        error = nil
-        Task {
-            defer { sending = false }
-            do {
-                let result = try await services.invoices.email(
-                    invoice.id, pdf: pdf, filename: url.lastPathComponent, to: recipient, message: message)
-                sentTo = result.to
-                onSent(result.to)
-            } catch {
-                self.error = error.asAPIError
-            }
         }
     }
 }
