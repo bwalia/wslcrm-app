@@ -81,5 +81,59 @@ final class InvoiceMarkPaidTests: XCTestCase {
         let message = "That's more than the 70.00 still to pay"
         let error = ServerError.parse(status: 400, data: Data(#"{"success":false,"error":"\#(message)"}"#.utf8), headers: [:])
         XCTAssertEqual(error.message, message)
+        let shown = APIError.from(status: 400, data: Data(#"{"success":false,"error":"\#(message)"}"#.utf8), headers: [:])
+        XCTAssertEqual(shown.localizedDescription, message, "the sheet's error row shows the server's sentence")
+    }
+
+    // MARK: The amount typed
+
+    private static let uk = Locale(identifier: "en_GB")
+
+    private func problem(_ text: String, _ invoice: Invoice) -> String? {
+        PaymentSheet.amountProblem(text, invoice: invoice, locale: Self.uk)
+    }
+
+    func testTheAmountStartsAtWhatsOwed() throws {
+        XCTAssertEqual(PaymentSheet.text(PaymentSheet.limit(try invoice("sent", balance: "70.00")), locale: Self.uk), "70.00")
+        let draft = try invoice("draft", balance: "0")
+        XCTAssertEqual(PaymentSheet.limit(draft), 120, "a draft can take its whole total, whatever balance it shows")
+        XCTAssertEqual(PaymentSheet.text(1_234.5, locale: Self.uk), "1234.50", "no thousands comma to trip the check")
+    }
+
+    func testTheAmountMustBeANumberAboveZeroAndNotMoreThanOwed() throws {
+        let sent = try invoice("sent", balance: "70.00")
+        for good in ["70", "70.00", " 12.5 ", "0.01"] {
+            XCTAssertNil(problem(good, sent), good)
+        }
+        let notANumber = "Type the amount as a number, like 70.50."
+        for bad in ["", "abc", "12abc", "1,200", "12.345", "£12"] {
+            XCTAssertEqual(problem(bad, sent), notANumber, bad)
+        }
+        XCTAssertEqual(problem("0", sent), "The amount must be more than zero.")
+        XCTAssertEqual(problem("-5", sent), "The amount must be more than zero.")
+        XCTAssertEqual(problem("70.01", sent), "That's more than the £70.00 still owed.")
+
+        let draft = try invoice("draft")
+        XCTAssertNil(problem("120", draft))
+        XCTAssertEqual(problem("120.01", draft), "That's more than the £120.00 the invoice is for.")
+    }
+
+    func testACommaWorksWhereItIsTheDecimalPoint() {
+        let german = Locale(identifier: "de_DE")
+        XCTAssertEqual(PaymentSheet.amount("70,50", locale: german), 70.5)
+        XCTAssertEqual(PaymentSheet.text(70.5, locale: german), "70,50")
+        XCTAssertNil(PaymentSheet.amount("70,50", locale: Self.uk), "in the UK a comma isn't a decimal point")
+    }
+
+    func testTheDraftNoteSaysWhatWillHappen() throws {
+        let draft = try invoice("draft")
+        XCTAssertEqual(PaymentSheet.draftNote("120.00", invoice: draft, locale: Self.uk),
+                       "This issues the invoice and marks it paid. Nothing is emailed.")
+        XCTAssertEqual(PaymentSheet.draftNote("70", invoice: draft, locale: Self.uk),
+                       "This issues the invoice and records £70.00. £50.00 will still be owed. Nothing is emailed.")
+        for unsaveable in ["", "abc", "0", "500"] {
+            XCTAssertEqual(PaymentSheet.draftNote(unsaveable, invoice: draft, locale: Self.uk),
+                           "This issues the invoice and records the payment. Nothing is emailed.", unsaveable)
+        }
     }
 }
