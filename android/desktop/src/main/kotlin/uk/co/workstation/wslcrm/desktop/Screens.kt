@@ -111,6 +111,7 @@ private fun SignInScreen(session: DesktopSession, phase: DesktopSession.Phase, e
                     }
                     session.error?.let { Notice(it, Tone.DANGER) }
                     session.notice?.let { Notice(it, Tone.INFO, icon = Icons.Default.Info) }
+                    session.storageProblem?.let { Notice(it, Tone.WARNING) }
                     Button(
                         onClick = {
                             scope.launch {
@@ -190,6 +191,7 @@ private fun WorkspaceScreen(session: DesktopSession, phase: DesktopSession.Phase
                 }
             }
         }
+        session.storageProblem?.let { problem -> item { Notice(problem, Tone.WARNING, Modifier.padding(bottom = 12.dp)) } }
         groupedSection(title = "Your modules") {
             if (phase.modules.isEmpty()) {
                 GroupedRow(showDivider = false) { SecondaryText("Your workspace hasn't given you any modules yet.") }

@@ -15,13 +15,14 @@ import uk.co.workstation.wslcrm.designsystem.WSLCRMTheme
 
 /** Builds the shared API client for this machine: the OS credential store, the configured API. */
 fun makeSession(apiBaseUrl: String = DesktopConfig.apiBaseUrl): DesktopSession {
+    val tokenStore = DesktopTokenStore(apiBaseUrl)
     val client = APIClient(
         baseUrl = apiBaseUrl,
-        tokenStore = DesktopTokenStore(apiBaseUrl),
+        tokenStore = tokenStore,
         logger = NetworkLogger(isEnabled = System.getProperty("wslcrm.networkLogging") == "true"),
         appVersion = DesktopSession::class.java.`package`?.implementationVersion ?: "desktop",
     )
-    return DesktopSession(client, AuthAPI(client))
+    return DesktopSession(client, AuthAPI(client)) { tokenStore.saveProblem }
 }
 
 fun main() = application {
