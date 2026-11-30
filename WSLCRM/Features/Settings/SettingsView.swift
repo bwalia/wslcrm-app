@@ -111,6 +111,7 @@ struct SettingsView: View {
                 Text("What your role lets you do here. Someone who manages the workspace can change it.")
             }
         }
+        .wsSettingsList()
         .navigationTitle("Settings")
         .task {
             let json = try? await services.workspace().get("/api/v2/modules/available", namespace: false)

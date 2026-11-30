@@ -390,5 +390,6 @@ struct EditHomeSheet: View {
                 shown = Set(current)
             }
         }
+        .wsSettingsSheetSize()
     }
 }

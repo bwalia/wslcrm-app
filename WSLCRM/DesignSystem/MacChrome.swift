@@ -16,6 +16,53 @@ extension View {
 }
 
 extension View {
+    /// A sheet of many sections, like a settings window (the profile and its App settings): on the Mac a settings-window
+    /// size, tall enough for its sections (the small default sheet cut them off with no sign that it scrolls); on iPad
+    /// the large page sheet (iOS 18). iPhone sheets are full height already.
+    func wsSettingsSheetSize() -> some View {
+        modifier(SettingsSheetSize())
+    }
+}
+
+private struct SettingsSheetSize: ViewModifier {
+    #if targetEnvironment(macCatalyst)
+    /// As tall as the window allows, up to 760pt: a Mac sheet takes its minimum size, not its ideal one.
+    @State private var height = Self.fittingHeight()
+
+    @MainActor private static func fittingHeight() -> CGFloat {
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        return min(760, max(480, (window?.bounds.height ?? 768) - 100))
+    }
+    #endif
+
+    func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        // A frame, not `presentationSizing`: on the Mac that re-hosted the sheet without the app's environment
+        // objects and it crashed (SessionStore not found).
+        content.frame(minWidth: 640, idealWidth: 640, minHeight: height, idealHeight: height)
+        #else
+        if #available(iOS 18.0, *) {
+            content.presentationSizing(.page)
+        } else {
+            content
+        }
+        #endif
+    }
+}
+
+extension View {
+    /// A long settings list: its scroll bar flashes when it opens, so it's clear there's more below (the Mac hides scroll
+    /// bars until you scroll); on the Mac, room between sections, as in System Settings.
+    func wsSettingsList() -> some View {
+        #if targetEnvironment(macCatalyst)
+        scrollIndicators(.visible).scrollIndicatorsFlash(onAppear: true).listSectionSpacing(.custom(24))
+        #else
+        scrollIndicators(.visible).scrollIndicatorsFlash(onAppear: true)
+        #endif
+    }
+}
+
+extension View {
     /// Search for a list in a sheet or picker: on the Mac a full-width field under the title (a sheet's `.searchable`
     /// is squeezed into its title bar there, beside the buttons); on iPhone and iPad the system search bar.
     /// `isEnabled: false` leaves search out (a list of one or two).

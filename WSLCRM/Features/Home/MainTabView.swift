@@ -35,7 +35,7 @@ struct MainTabView: View {
             }
         }
         .sheet(isPresented: $showingPendingChanges) {
-            NavigationStack { PendingChangesView() }
+            NavigationStack { PendingChangesView() }.wsSettingsSheetSize()
         }
         .onAppear {
             activatePreferences()
