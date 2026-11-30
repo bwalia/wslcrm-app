@@ -124,6 +124,9 @@ struct Invoice: Identifiable, Hashable, Sendable {
     var customerVatNumber: String?
     /// The template this invoice prints with ("Work order" …); nil = the workspace's design. Detail only.
     var documentTemplateUuid: String?
+    /// "Project" and "Order by", printed on the PDF when filled in (kept in the invoice's `metadata`).
+    var project: String?
+    var orderedBy: String?
 
     /// What the customer sees as the invoice's number.
     var displayNumber: String { customerInvoiceNumber?.trimmedOrNil ?? invoiceNumber }
@@ -170,7 +173,7 @@ extension Invoice: Decodable {
         case id, uuid, invoiceNumber, status, customerName, customerEmail, issueDate, dueDate, currency, subtotal
         case taxAmount, totalAmount, amountPaid, balanceDue, notes, paymentTermsDays, sentAt, paidAt, voidedAt
         case createdAt, lineItems, payments, customerInvoiceNumber, poNumber, paymentMethodUuid, paymentMethod
-        case customerAddress, customerVatNumber, documentTemplateUuid
+        case customerAddress, customerVatNumber, documentTemplateUuid, metadata
     }
 
     init(from decoder: Decoder) throws {
@@ -205,7 +208,43 @@ extension Invoice: Decodable {
         paymentMethod = try? c.decodeIfPresent(PaymentMethodInfo.self, forKey: .paymentMethod)
         customerAddress = (try? c.decodeIfPresent(String.self, forKey: .customerAddress))?.trimmedOrNil
         customerVatNumber = c.decodeFlexibleString(forKey: .customerVatNumber)?.trimmedOrNil
+        let meta = InvoiceDocMeta.read(c)
         documentTemplateUuid = (try? c.decodeIfPresent(String.self, forKey: .documentTemplateUuid))?.trimmedOrNil
+            ?? meta?.documentTemplateUuid
+        project = meta?.project
+        orderedBy = meta?.orderedBy
+    }
+}
+
+/// "Project", "Order by" and the template, as kept in the invoice's `metadata` (`InvoiceQueries.docMeta`): an object,
+/// or JSON text (the web's `invoiceDocMeta` reads both).
+struct InvoiceDocMeta: Decodable, Sendable {
+    var project: String?
+    var orderedBy: String?
+    var documentTemplateUuid: String?
+
+    /// The server's limit for each, after trimming (`#val > 200`: bytes, so an accented letter counts twice).
+    static let limit = 200
+
+    enum CodingKeys: String, CodingKey { case project, orderedBy, documentTemplateUuid }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        project = (try? c.decodeIfPresent(String.self, forKey: .project))?.trimmedOrNil
+        orderedBy = (try? c.decodeIfPresent(String.self, forKey: .orderedBy))?.trimmedOrNil
+        documentTemplateUuid = (try? c.decodeIfPresent(String.self, forKey: .documentTemplateUuid))?.trimmedOrNil
+    }
+
+    static func read(_ c: KeyedDecodingContainer<Invoice.CodingKeys>) -> InvoiceDocMeta? {
+        if let meta = try? c.decodeIfPresent(InvoiceDocMeta.self, forKey: .metadata) { return meta }
+        guard let text = try? c.decodeIfPresent(String.self, forKey: .metadata) else { return nil }
+        return try? JSONDecoder.opsAPI().decode(InvoiceDocMeta.self, from: Data(text.utf8))
+    }
+
+    /// What's wrong with a typed "Project" or "Order by", in plain words; nil when it can be saved.
+    static func problem(_ label: String, _ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.utf8.count > limit ? "\(label) is too long: \(limit) characters at most." : nil
     }
 }
 
@@ -223,9 +262,15 @@ struct PaymentMethodInfo: Decodable, Sendable, Hashable, Identifiable {
     var swiftBic: String?
     var instructions: String?
     var isDefault: Bool
+    /// "stripe" when a card method takes payments online (the workspace list only; never on an invoice's copy).
+    var processor: String?
+    /// The largest invoice it takes by card (nil = no limit).
+    var maxAmount: Decimal?
+    var currency: String?
 
     enum CodingKeys: String, CodingKey {
         case uuid, kind, label, accountName, bankName, sortCode, accountNumber, iban, swiftBic, instructions, isDefault
+        case processor, maxAmount, currency
     }
 
     init(from decoder: Decoder) throws {
@@ -241,6 +286,25 @@ struct PaymentMethodInfo: Decodable, Sendable, Hashable, Identifiable {
         swiftBic = (try? c.decodeIfPresent(String.self, forKey: .swiftBic))?.trimmedOrNil
         instructions = (try? c.decodeIfPresent(String.self, forKey: .instructions))?.trimmedOrNil
         isDefault = c.decodeFlexibleBool(forKey: .isDefault) ?? false
+        processor = (try? c.decodeIfPresent(String.self, forKey: .processor))?.trimmedOrNil
+        maxAmount = c.decodeFlexibleDecimal(forKey: .maxAmount)
+        currency = (try? c.decodeIfPresent(String.self, forKey: .currency))?.trimmedOrNil
+    }
+
+    /// An invoice paid this way gets a private link, a QR code and Pay by card (`lib/invoice-online.lua`).
+    var takesCardsOnline: Bool { kind == "card" && processor == "stripe" }
+
+    /// As the "How to pay" pickers list it.
+    var pickerLabel: String {
+        label + (takesCardsOnline ? " · card online (Stripe)" : "") + (isDefault ? " (default)" : "")
+    }
+
+    /// Said under the picker when an invoice is set to be paid this way.
+    var onlineNote: String? {
+        guard takesCardsOnline else { return nil }
+        let limit = maxAmount.flatMap { Formatters.money($0, currency: currency) }.map { " (up to \($0))" } ?? ""
+        return "The invoice gets a private link and QR code where the customer can view it and pay by card\(limit). "
+            + "Your bank details still print, so they can pay by transfer too."
     }
 
     /// The lines printed under "How to pay".
@@ -447,6 +511,11 @@ struct InvoiceHeaderBody: Encodable, Sendable, Equatable {
     var customerVatNumber: String?
     /// New invoices only: the customer record it's for. Without `customer_vat_number` the server copies theirs.
     var customerUuid: String?
+    /// "Project" and "Order by" on the PDF ("" clears them; 200 characters at most).
+    var project: String?
+    var orderedBy: String?
+    /// The invoice template it prints with ("" = the workspace's default).
+    var documentTemplateUuid: String?
 }
 
 struct LineItemBody: Encodable, Sendable, Equatable, Hashable {

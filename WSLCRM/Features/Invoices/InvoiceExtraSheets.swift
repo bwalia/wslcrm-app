@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - Edit the invoice's header
 
-/// Customer, dates, currency, terms, the customer's own numbers and how to pay. The customer invoice
-/// number can change only while the invoice is a draft (the server refuses it later).
+/// Customer, dates, currency, terms, the customer's own numbers, project and order by, the template it prints with
+/// and how to pay. The customer invoice number can change only while the invoice is a draft (the server refuses it later).
 struct InvoiceEditSheet: View {
     let invoice: Invoice
     let save: (InvoiceHeaderBody) async -> Bool
@@ -21,7 +21,13 @@ struct InvoiceEditSheet: View {
     @State private var poNumber: String
     @State private var methodUuid: String
     @State private var notes: String
+    @State private var project: String
+    @State private var orderedBy: String
+    /// "" = the workspace's default template.
+    @State private var templateUuid: String
     @State private var methods: [PaymentMethodInfo] = []
+    /// The workspace's invoice templates that are switched on ("Work order" …).
+    @State private var templates: [DocTemplate] = []
     @State private var saving = false
 
     init(invoice: Invoice, save: @escaping (InvoiceHeaderBody) async -> Bool) {
@@ -39,11 +45,15 @@ struct InvoiceEditSheet: View {
         _poNumber = State(initialValue: invoice.poNumber ?? "")
         _methodUuid = State(initialValue: invoice.paymentMethodUuid ?? "")
         _notes = State(initialValue: invoice.notes ?? "")
+        _project = State(initialValue: invoice.project ?? "")
+        _orderedBy = State(initialValue: invoice.orderedBy ?? "")
+        _templateUuid = State(initialValue: invoice.documentTemplateUuid ?? "")
     }
 
     static func body(invoice: Invoice, customerName: String, customerEmail: String, customerAddress: String, issueDate: Date,
                      dueDate: Date, currency: String, terms: String, customerNumber: String, poNumber: String,
-                     methodUuid: String, notes: String, customerVatNumber: String = "") -> InvoiceHeaderBody {
+                     methodUuid: String, notes: String, customerVatNumber: String = "", project: String = "",
+                     orderedBy: String = "", templateUuid: String? = nil) -> InvoiceHeaderBody {
         InvoiceHeaderBody(
             customerName: customerName.trimmingCharacters(in: .whitespaces),
             customerEmail: customerEmail.trimmingCharacters(in: .whitespaces),
@@ -53,7 +63,15 @@ struct InvoiceEditSheet: View {
             // Only a draft's number can change; "" puts the internal number back.
             customerInvoiceNumber: invoice.status == .draft ? customerNumber.trimmingCharacters(in: .whitespaces) : nil,
             customerAddress: customerAddress.trimmingCharacters(in: .whitespacesAndNewlines),
-            customerVatNumber: customerVatNumber.trimmingCharacters(in: .whitespaces))
+            customerVatNumber: customerVatNumber.trimmingCharacters(in: .whitespaces),
+            project: project.trimmingCharacters(in: .whitespacesAndNewlines),
+            orderedBy: orderedBy.trimmingCharacters(in: .whitespacesAndNewlines),
+            // Sent only when changed: a template since deleted mustn't stop other edits being saved.
+            documentTemplateUuid: templateUuid.flatMap { $0 == (invoice.documentTemplateUuid ?? "") ? nil : $0 })
+    }
+
+    private var docMetaProblem: String? {
+        InvoiceDocMeta.problem("Project", project) ?? InvoiceDocMeta.problem("Order by", orderedBy)
     }
 
     var body: some View {
@@ -81,26 +99,45 @@ struct InvoiceEditSheet: View {
                         .disabled(invoice.status != .draft)
                     LabeledContent("Internal number", value: invoice.invoiceNumber)
                     TextField("Customer's PO number", text: $poNumber)
+                    InvoiceDocMetaFields(project: $project, orderedBy: $orderedBy, idPrefix: "invoiceEdit")
                 } header: {
-                    Text("Numbers")
+                    Text("Numbers and references")
                 } footer: {
                     Text(invoice.status == .draft
                          ? "The customer sees their invoice number on the PDF and email. Leave it as \(invoice.invoiceNumber) "
                              + "to use the internal one. It must be unique and include a number."
                          : "The customer invoice number is fixed once the invoice has been sent.")
+                        + Text(" Project and Order by print on the PDF when filled in.")
+                }
+                if !templates.isEmpty || !templateUuid.isEmpty {
+                    Section {
+                        Picker("Template", selection: $templateUuid) {
+                            Text("Workspace default").tag("")
+                            ForEach(templates) { Text($0.name).tag($0.id) }
+                            if !templateUuid.isEmpty, !templates.contains(where: { $0.id == templateUuid }) {
+                                Text("Its current template").tag(templateUuid)
+                            }
+                        }
+                        .accessibilityIdentifier("invoiceEdit.template")
+                    } footer: {
+                        Text("How this invoice's PDF looks, for example a Work order with days and hours for labour. "
+                             + "Workspace default uses Invoice and order design.")
+                    }
                 }
                 Section {
                     Picker("How to pay", selection: $methodUuid) {
                         Text("Default bank account").tag("")
                         ForEach(methods) { method in
-                            Text(method.label + (method.isDefault ? " (default)" : "")).tag(method.uuid ?? "")
+                            Text(method.pickerLabel).tag(method.uuid ?? "")
                         }
                         if !methodUuid.isEmpty, !methods.contains(where: { $0.uuid == methodUuid }) {
                             Text(invoice.paymentMethod?.label ?? "Current method").tag(methodUuid)
                         }
                     }
                 } footer: {
-                    Text("Printed on the invoice. Add bank accounts under Workspace › Getting paid.")
+                    Text(methods.first { $0.uuid == methodUuid }?.onlineNote
+                         ?? "Printed on the invoice. Add bank accounts, or a card method that takes payments online "
+                             + "with Stripe, under Workspace › Getting paid.")
                 }
                 Section("Notes") {
                     TextField("Shown on the invoice", text: $notes, axis: .vertical).lineLimit(2...6)
@@ -108,7 +145,10 @@ struct InvoiceEditSheet: View {
             }
             .navigationTitle("Edit invoice")
             .navigationBarTitleDisplayMode(.inline)
-            .task { methods = (try? await services.invoices.paymentMethods()) ?? [] }
+            .task {
+                methods = (try? await services.invoices.paymentMethods()) ?? []
+                templates = ((try? await DocTemplatesAPI(services).list(kind: .invoice)) ?? []).filter(\.isActive)
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -117,18 +157,45 @@ struct InvoiceEditSheet: View {
                         let body = Self.body(invoice: invoice, customerName: customerName, customerEmail: customerEmail,
                                              customerAddress: customerAddress, issueDate: issueDate, dueDate: dueDate,
                                              currency: currency, terms: terms, customerNumber: customerNumber, poNumber: poNumber,
-                                             methodUuid: methodUuid, notes: notes, customerVatNumber: customerVatNumber)
+                                             methodUuid: methodUuid, notes: notes, customerVatNumber: customerVatNumber,
+                                             project: project, orderedBy: orderedBy, templateUuid: templateUuid)
                         Task {
                             let ok = await save(body)
                             saving = false
                             if ok { dismiss() }
                         }
                     }
-                    .disabled(customerName.trimmingCharacters(in: .whitespaces).isEmpty || saving)
+                    .disabled(customerName.trimmingCharacters(in: .whitespaces).isEmpty || docMetaProblem != nil || saving)
                     .accessibilityIdentifier("invoiceEdit.save")
                 }
             }
             .interactiveDismissDisabled(saving)
+        }
+    }
+}
+
+/// "Project" and "Order by" (`InvoiceQueries.docMeta`): printed on the invoice's PDF when filled in. Each says when
+/// it's longer than the server takes.
+struct InvoiceDocMetaFields: View {
+    @Binding var project: String
+    @Binding var orderedBy: String
+    var idPrefix: String
+
+    var body: some View {
+        field("Project", "e.g. Office refit", $project, id: "project")
+        field("Order by", "Who ordered it", $orderedBy, id: "orderedBy")
+    }
+
+    @ViewBuilder
+    private func field(_ label: String, _ prompt: String, _ text: Binding<String>, id: String) -> some View {
+        LabeledContent(label) {
+            TextField(prompt, text: text).multilineTextAlignment(.trailing)
+                .accessibilityIdentifier("\(idPrefix).\(id)")
+        }
+        if let problem = InvoiceDocMeta.problem(label, text.wrappedValue) {
+            Label(problem, systemImage: "exclamationmark.circle")
+                .font(.wsFootnote)
+                .foregroundStyle(Tone.danger.textColor)
         }
     }
 }
