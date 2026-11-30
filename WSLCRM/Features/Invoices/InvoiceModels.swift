@@ -122,6 +122,8 @@ struct Invoice: Identifiable, Hashable, Sendable {
     var customerAddress: String?
     /// The invoice's own copy of the customer's VAT number (editing the customer doesn't change it).
     var customerVatNumber: String?
+    /// The template this invoice prints with ("Work order" …); nil = the workspace's design. Detail only.
+    var documentTemplateUuid: String?
 
     /// What the customer sees as the invoice's number.
     var displayNumber: String { customerInvoiceNumber?.trimmedOrNil ?? invoiceNumber }
@@ -168,7 +170,7 @@ extension Invoice: Decodable {
         case id, uuid, invoiceNumber, status, customerName, customerEmail, issueDate, dueDate, currency, subtotal
         case taxAmount, totalAmount, amountPaid, balanceDue, notes, paymentTermsDays, sentAt, paidAt, voidedAt
         case createdAt, lineItems, payments, customerInvoiceNumber, poNumber, paymentMethodUuid, paymentMethod
-        case customerAddress, customerVatNumber
+        case customerAddress, customerVatNumber, documentTemplateUuid
     }
 
     init(from decoder: Decoder) throws {
@@ -203,6 +205,7 @@ extension Invoice: Decodable {
         paymentMethod = try? c.decodeIfPresent(PaymentMethodInfo.self, forKey: .paymentMethod)
         customerAddress = (try? c.decodeIfPresent(String.self, forKey: .customerAddress))?.trimmedOrNil
         customerVatNumber = c.decodeFlexibleString(forKey: .customerVatNumber)?.trimmedOrNil
+        documentTemplateUuid = (try? c.decodeIfPresent(String.self, forKey: .documentTemplateUuid))?.trimmedOrNil
     }
 }
 

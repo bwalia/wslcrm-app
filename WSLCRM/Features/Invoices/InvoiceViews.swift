@@ -1240,10 +1240,11 @@ enum InvoicePDFRenderer {
         }
     }
 
-    /// The invoice's PDF as the workspace chose it: its HTML template from the server, or drawn here (`WorkspacePDF`).
+    /// The invoice's PDF as the web makes it: its own template or the workspace's from the server, or drawn here
+    /// to the workspace's design (`WorkspacePDF`).
     @MainActor
     static func make(_ invoice: Invoice, company: String?, services: Services, workspace: String?) async -> WorkspacePDF.Result {
-        let design = await DocumentDesigns.get(.invoice, services: services, workspace: workspace)
+        let design = await DocumentDesigns.get(.invoice, services: services, workspace: workspace).forInvoice(invoice)
         let number = invoice.displayNumber
         return await WorkspacePDF.make(.invoice, uuid: invoice.id, design: design, client: services.client,
                                        filename: "\(number.isEmpty ? "invoice" : number).pdf") {

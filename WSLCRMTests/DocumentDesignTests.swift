@@ -271,6 +271,107 @@ final class DocumentDesignTests: XCTestCase {
         TemplateThumbnails.shared.retry()
     }
 
+    // MARK: An invoice's own template (`document_template_uuid`, opsapi #1069)
+
+    /// An invoice whose `document_template_uuid` is `template` as JSON ("" leaves the field out).
+    private static func invoice(template: String) throws -> Invoice {
+        let field = template.isEmpty ? "" : #""document_template_uuid":\#(template),"#
+        return try JSONDecoder.opsAPI().decode(Invoice.self, from: Data("""
+        {"id":"inv-1","invoice_number":"INV-0004","status":"sent",\(field)"total_amount":"120","balance_due":"120",
+         "line_items":[],"payments":[]}
+        """.utf8))
+    }
+
+    func testAnInvoicesOwnTemplateIsRead() throws {
+        XCTAssertEqual(try Self.invoice(template: #""tpl-work""#).documentTemplateUuid, "tpl-work")
+        XCTAssertNil(try Self.invoice(template: "null").documentTemplateUuid, "null: the workspace's design")
+        XCTAssertNil(try Self.invoice(template: #""""#).documentTemplateUuid)
+        XCTAssertNil(try Self.invoice(template: "").documentTemplateUuid, "an older server sends nothing")
+    }
+
+    func testAnInvoicesOwnTemplateWinsOverTheWorkspaceDesign() throws {
+        let own = try Self.invoice(template: #""tpl-work""#)
+        let designer = DocumentDesign.standard(.invoice).forInvoice(own)
+        XCTAssertTrue(designer.usesTemplate, "the server prints it even when the workspace uses the designer")
+        XCTAssertNil(designer.templateName)
+
+        let p = try Self.payload(#"{"data":{"invoice":{"source":"template","template_uuid":"tpl-classic","template_name":"Classic"}}}"#)
+        let workspace = DocumentDesign(kind: .invoice, raw: try XCTUnwrap(p.invoice))
+        XCTAssertNil(workspace.forInvoice(own).templateName, "never named after the workspace's other template")
+        XCTAssertEqual(workspace.forInvoice(try Self.invoice(template: #""tpl-classic""#)).templateName, "Classic")
+        XCTAssertEqual(workspace.forInvoice(try Self.invoice(template: "null")), workspace, "no template of its own: unchanged")
+        XCTAssertEqual(DocumentDesign.standard(.invoice).forInvoice(try Self.invoice(template: "")), .standard(.invoice))
+    }
+
+    /// `InvoicePDFRenderer.make` in a workspace that uses the designer, the server answering the PDF with `status`.
+    private func makeInvoicePDF(_ invoice: Invoice, status: Int, body: Data, calls: Counter = Counter()) async -> WorkspacePDF.Result {
+        TemplateThumbnails.shared.retry() // a 503 in an earlier case stops the app asking for two minutes
+        let client = APIClient(baseURL: URL(string: "https://api.test")!, session: StubURLProtocol.session { request in
+            let path = request.url?.path ?? ""
+            calls.increment(path)
+            if path == "/api/v2/document-designs" {
+                return .json(200, #"{"success":true,"data":{"invoice":{"source":"design"},"order":{"source":"design"}}}"#)
+            }
+            return StubURLProtocol.Response(status: status, body: body,
+                                            headers: ["Content-Type": status == 200 ? "application/pdf" : "application/json"])
+        }, tokenStore: InMemoryTokenStore(AuthTokens(accessToken: "a", refreshToken: "r")), sleep: { _ in })
+        await client.setNamespace("ns")
+        let services = Services(client: client, cache: ResponseCache(directory: FileManager.default.temporaryDirectory
+            .appendingPathComponent("document-design-tests")))
+        return await InvoicePDFRenderer.make(invoice, company: "Northbridge", services: services, workspace: nil)
+    }
+
+    func testAnInvoiceWithItsOwnTemplateGetsTheServersPDF() async throws {
+        let calls = Counter()
+        let result = await makeInvoicePDF(try Self.invoice(template: #""tpl-work""#), status: 200, body: Self.serverPDF,
+                                          calls: calls)
+        XCTAssertEqual(calls.value("/api/v2/invoices/inv-1/pdf"), 1)
+        XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(result.url)), Self.serverPDF, "preview and email match the web")
+        XCTAssertNil(result.notice)
+        XCTAssertEqual(result.madeWith, "Made with your template")
+
+        let plain = Counter()
+        let drawn = await makeInvoicePDF(try Self.invoice(template: "null"), status: 200, body: Self.serverPDF, calls: plain)
+        XCTAssertEqual(plain.value("/api/v2/invoices/inv-1/pdf"), 0, "no template of its own: drawn here as before")
+        XCTAssertNotEqual(try Data(contentsOf: try XCTUnwrap(drawn.url)), Self.serverPDF)
+    }
+
+    func testWhenTheServerCantMakeAnInvoicesOwnTemplateItIsDrawnHere() async throws {
+        let own = try Self.invoice(template: #""tpl-work""#)
+        let cases: [(Int, String, String?)] = [
+            // The template was deleted and the workspace uses the designer: nothing to tell the person.
+            (409, #"{"success":false,"code":"DESIGN_NOT_TEMPLATE","error":"drawn with the designer"}"#, nil),
+            (422, #"{"success":false,"code":"TEMPLATE_ERROR","error":"Line 2: {{ is never closed with }}.","line":2}"#,
+             "Your template has a mistake on line 2: {{ is never closed with }}. Until it's fixed in Templates, this uses your quick layout."),
+            (503, #"{"success":false,"code":"PDF_SERVICE_UNAVAILABLE","error":"PDF service not configured"}"#,
+             "The PDF service isn't set up yet, so this uses your quick layout instead of your template."),
+        ]
+        for (status, body, notice) in cases {
+            let result = await makeInvoicePDF(own, status: status, body: Data(body.utf8))
+            let data = try Data(contentsOf: try XCTUnwrap(result.url, "\(status) still gives a PDF"))
+            XCTAssertTrue(data.starts(with: Data("%PDF".utf8)))
+            XCTAssertNotEqual(data, Self.serverPDF)
+            XCTAssertEqual(result.notice, notice, "\(status)")
+            XCTAssertEqual(result.madeWith, "Made with your quick layout")
+        }
+        TemplateThumbnails.shared.retry()
+    }
+
+    func testOfflineAnInvoicesOwnTemplateIsDrawnHere() async throws {
+        TemplateThumbnails.shared.retry()
+        let client = APIClient(baseURL: URL(string: "https://api.test")!, session: StubURLProtocol.session { _ in
+            throw URLError(.notConnectedToInternet)
+        }, tokenStore: InMemoryTokenStore(AuthTokens(accessToken: "a", refreshToken: "r")), sleep: { _ in })
+        await client.setNamespace("ns")
+        let invoice = try Self.invoice(template: #""tpl-work""#)
+        let design = DocumentDesign.standard(.invoice).forInvoice(invoice)
+        let result = await WorkspacePDF.make(.invoice, uuid: invoice.id, design: design, client: client, filename: "x.pdf") {
+            InvoicePDFRenderer.render(invoice, design: design)
+        }
+        XCTAssertNotNil(result.url, "offline still gives a PDF")
+        XCTAssertEqual(result.notice, "Your template's PDF couldn't be made just now, so this uses your quick layout.")
+    }
+
     // MARK: Currency
 
     func testTheAppCurrencyIsPoundsUnlessChangedAndADocumentKeepsItsOwn() throws {
