@@ -3,26 +3,19 @@ name: Desktop
 # Desktop builds (docs/DESKTOP.md), on GitHub's own runners only (this repo is public):
 #   - Windows: the Compose Multiplatform app in android/desktop, tested and packaged as an
 #     unsigned .msi, uploaded as a workflow artifact for testers. Nothing is published.
-#   - Mac: the iOS app built for Mac Catalyst, unsigned, to catch a Mac-only compile failure
-#     (a framework that isn't on the Mac) before it reaches main.
-# Signing, notarisation and store uploads are not done here; see docs/DESKTOP.md "Release".
+#   - The native-only check, which covers android/desktop as well as the iOS app.
+# The Mac app (Mac Catalyst) is built by ios.yml's mac-build job and released by ios_release.yml.
 
 on:
   push:
     paths:
       - "android/**"
-      - "WSLCRM/**"
-      - "WSLCRM.xcodeproj/**"
-      - "Config/**"
-      - "project.yml"
+      - "scripts/check-native-only.sh"
       - ".github/workflows/desktop.yml"
   pull_request:
     paths:
       - "android/**"
-      - "WSLCRM/**"
-      - "WSLCRM.xcodeproj/**"
-      - "Config/**"
-      - "project.yml"
+      - "scripts/check-native-only.sh"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
 
@@ -66,31 +59,12 @@ jobs:
             build/desktop/desktop-compose-signin.png
           retention-days: 14
 
-  mac-catalyst:
-    runs-on: macos-latest
-    timeout-minutes: 60
+  # A desktop-only change doesn't run ios.yml, so the check runs here too (on Linux: the script is bash).
+  native-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
-
       - name: Native-only check
         run: scripts/check-native-only.sh
-
-      - name: Install XcodeGen
-        run: command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
-
-      - name: Generate the project
-        run: xcodegen generate
-
-      - name: Build for Mac Catalyst (unsigned)
-        run: |
-          set -o pipefail
-          xcodebuild build \
-            -project WSLCRM.xcodeproj \
-            -scheme WSLCRM-Int \
-            -destination 'platform=macOS,variant=Mac Catalyst' \
-            CODE_SIGNING_ALLOWED=NO \
-            -quiet
