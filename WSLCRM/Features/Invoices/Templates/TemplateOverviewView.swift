@@ -408,11 +408,13 @@ private struct FlowBadges: View {
 struct TemplateUpdateBanner: View {
     let canUpdate: Bool
     var updating = false
+    /// Smaller, for the designer's page, where the canvas needs the room.
+    var compact = false
     let update: () -> Void
 
-    static let done = "Template updated. The version before is kept in Earlier versions."
+    nonisolated static let done = "Template updated. The version before is kept in Earlier versions."
 
-    static func message(canUpdate: Bool) -> String {
+    nonisolated static func message(canUpdate: Bool) -> String {
         "This template was made with an older version of the designer. " + (canUpdate
             ? "Update it to get the latest improvements, like showing the customer’s VAT number. The version you have now stays in Earlier versions."
             : "Someone who can change templates can update it to get the latest improvements, like showing the customer’s VAT number.")
@@ -422,19 +424,21 @@ struct TemplateUpdateBanner: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "sparkles").foregroundStyle(Color.accentColor).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 10) {
-                Text(Self.message(canUpdate: canUpdate)).font(.wsSubheadline).fixedSize(horizontal: false, vertical: true)
+                Text(Self.message(canUpdate: canUpdate)).font(compact ? .wsFootnote : .wsSubheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                 if canUpdate {
                     Button(action: update) {
                         if updating { ProgressView() } else { Label("Update template", systemImage: "arrow.triangle.2.circlepath") }
                     }
                     .buttonStyle(.borderedProminent)
+                    .controlSize(compact ? .small : .regular)
                     .disabled(updating)
                     .accessibilityIdentifier("template.update")
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(14)
+        .padding(compact ? 10 : 14)
         .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.accentColor.opacity(0.25)))
         .accessibilityElement(children: .contain)

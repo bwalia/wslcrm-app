@@ -29,6 +29,7 @@ struct DevPodsView: View {
             }
         }
         .navigationTitle("Dev Pods")
+        .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top, spacing: 0) {
             Picker("Show", selection: $tab) {
                 ForEach(DevPodsTab.allCases) { Text($0.label).tag($0) }
@@ -38,13 +39,13 @@ struct DevPodsView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
-            .background(.bar)
+            .background(.bar, ignoresSafeAreaEdges: [])
             .accessibilityIdentifier("devpods.tab")
         }
     }
 
     /// Where a project's editor and terminals open, in plain words (no button: they're web pages).
-    static let whereTerminalsOpen = "Editors and terminals open in a web browser on a computer, at the project’s address. "
+    nonisolated static let whereTerminalsOpen = "Editors and terminals open in a web browser on a computer, at the project’s address. "
         + "Copy the address from the project’s menu."
 }
 
@@ -100,7 +101,6 @@ private struct DevPodProjectsList: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(pod.name).font(.wsHeadline)
                 StatusBadge(text: state.label, systemImage: state.systemImage, tone: state.tone)
-                if let role = pod.myRole { Text("you: \(role)").font(.wsCaption).foregroundStyle(.secondaryText) }
                 Spacer(minLength: 0)
                 if let address = pod.address {
                     Menu {
@@ -124,11 +124,7 @@ private struct DevPodProjectsList: View {
             }
             if !pod.isArchived {
                 Button { Task { await run(pod, start: !pod.isOn) } } label: {
-                    if busy == pod.id {
-                        ProgressView()
-                    } else {
-                        Label(pod.isOn ? "Stop" : "Start", systemImage: pod.isOn ? "stop.fill" : "play.fill")
-                    }
+                    if busy == pod.id { ProgressView() } else { Text(pod.isOn ? "Stop" : "Start").frame(minWidth: 60) }
                 }
                 .buttonStyle(.bordered)
                 .tint(pod.isOn ? .secondary : .accentColor)
@@ -137,6 +133,7 @@ private struct DevPodProjectsList: View {
             }
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("devpods.project.\(pod.slug)")
     }
 
@@ -284,6 +281,7 @@ private struct DevPodSessionsList: View {
         }
         .padding(.vertical, 2)
         .contextMenu { if !session.isEnded { actions(session) } }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("devpods.session.\(session.name)")
     }
 
@@ -623,7 +621,7 @@ private struct DevPodDraftRow: View {
                         guard let n = DevPodTimeDraft.minutes(minutes) else { return }
                         Task { busy = true; await confirm(draft, n, description); busy = false }
                     } label: {
-                        Label("Confirm", systemImage: "checkmark")
+                        Text("Confirm").frame(minWidth: 70)
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(busy || (DevPodTimeDraft.minutes(minutes) ?? 0) == 0)
@@ -631,7 +629,7 @@ private struct DevPodDraftRow: View {
                     Button {
                         Task { busy = true; await dismiss(draft); busy = false }
                     } label: {
-                        Label("Dismiss", systemImage: "xmark")
+                        Text("Dismiss")
                     }
                     .buttonStyle(.bordered)
                     .disabled(busy)
@@ -647,6 +645,7 @@ private struct DevPodDraftRow: View {
             minutes = String(draft.minutes)
             description = draft.description
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("devpods.draft.\(draft.id)")
     }
 }

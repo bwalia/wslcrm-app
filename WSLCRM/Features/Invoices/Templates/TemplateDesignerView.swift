@@ -75,7 +75,7 @@ struct TemplateDesignerView: View {
             VStack(spacing: 0) {
                 // Hidden while there are unsaved changes: saving them writes the page with today's designer anyway.
                 if outdated && !dirty {
-                    TemplateUpdateBanner(canUpdate: TemplateAccess.update(session.permissions), updating: saving) {
+                    TemplateUpdateBanner(canUpdate: TemplateAccess.update(session.permissions), updating: saving, compact: true) {
                         Task { await save(update: true) }
                     }
                     .padding(.horizontal, 12)

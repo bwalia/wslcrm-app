@@ -53,7 +53,7 @@ final class DevPodsTests: XCTestCase {
         XCTAssertTrue(running.isOn)
         XCTAssertEqual(running.address, "https://opsapi.dev.workstation.co.uk")
         XCTAssertEqual(running.myRole, "owner")
-        XCTAssertTrue(running.summary.hasPrefix("Size M · 3 members · stops after 60 min idle · last active "))
+        XCTAssertTrue(running.summary.hasPrefix("You own it · Size M · 3 members · stops after 60 min idle · last active "))
         let idle = pods[1]
         XCTAssertEqual(idle.state.label, "Stopped (idle)")
         XCTAssertFalse(idle.isOn)

@@ -115,6 +115,7 @@ struct ShortLinksView: View {
             .accessibilityIdentifier("shortLinks.more.\(link.code)")
         }
         .padding(.vertical, 2)
+        .accessibilityElement(children: .contain)
         .contextMenu { actions(link, url: url, canDelete: canDelete) }
         .swipeActions(edge: .trailing) {
             if canDelete { Button("Delete", systemImage: "trash", role: .destructive) { deleting = link } }
@@ -133,11 +134,11 @@ struct ShortLinksView: View {
         }
     }
 
-    static func count(_ page: ShortLinksPage) -> String {
+    nonisolated static func count(_ page: ShortLinksPage) -> String {
         "\(page.total) \(page.everyone ? "" : "of your ")link\(page.total == 1 ? "" : "s")"
     }
 
-    static func opened(_ link: ShortLink) -> String {
+    nonisolated static func opened(_ link: ShortLink) -> String {
         let times = link.clicks == 1 ? "Opened once" : "Opened \(link.clicks) times"
         return times + " · last opened " + (Formatters.dateTime(link.lastClickedAt) ?? "never")
     }

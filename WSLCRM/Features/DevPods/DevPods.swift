@@ -39,6 +39,7 @@ struct DevPod: Identifiable, Hashable, Sendable {
     /// "Size M · 3 members · stops after 60 min idle · last active …"
     var summary: String {
         var parts: [String] = []
+        if let myRole { parts.append(myRole == "owner" ? "You own it" : "You’re a \(myRole)") }
         if let size { parts.append("Size \(size)") }
         parts.append("\(memberCount) member\(memberCount == 1 ? "" : "s")")
         parts.append(idleTimeout > 0 ? "stops after \(idleTimeout) min idle" : "never stops when idle")
