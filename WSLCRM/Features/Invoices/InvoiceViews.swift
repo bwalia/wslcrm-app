@@ -385,6 +385,10 @@ struct InvoiceDetailView: View {
                     actionError = nil
                     Task { await load() }
                 }
+                // As the preview sheet above: on the Mac this sheet is hosted without the app's environment, and the
+                // email sheet (and Workspace → Email inside it) reads the session, so opening it crashed the app.
+                .environment(session)
+                .environment(\.services, services)
             }
         }
         .sheet(isPresented: $editingHeader) {
