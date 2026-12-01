@@ -108,7 +108,7 @@ struct JobQuoteSheet: View {
             .navigationTitle("Quotation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(sentTo == nil ? "Cancel" : "Done") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button(sentTo == nil ? "Cancel" : "Done") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Send") { send() }
                         .disabled(sending || items.isEmpty || recipient.trimmedOrNil == nil)

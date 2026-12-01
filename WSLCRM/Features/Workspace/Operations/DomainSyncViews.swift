@@ -332,7 +332,7 @@ private struct DomainRepoFormView: View {
         .navigationTitle(existing == nil ? "Add a repository" : "Change repository")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving || (existing == nil && repoURL.trimmingCharacters(in: .whitespaces).isEmpty))

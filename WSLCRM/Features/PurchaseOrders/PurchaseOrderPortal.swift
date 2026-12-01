@@ -630,7 +630,7 @@ struct PortalFormSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(action) {
                         var found: [String: String] = [:]
@@ -715,7 +715,7 @@ private struct PortalUploadSheet: View {
             .navigationTitle("Add a document")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Upload") { submit() }
                         .disabled(file == nil || saving)

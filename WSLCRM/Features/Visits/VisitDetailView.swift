@@ -959,7 +959,7 @@ struct CheckOutSheet: View {
             .navigationTitle("Finish job")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Cancel") { dismiss() }
                 }
             }
@@ -1118,7 +1118,7 @@ struct NoAccessSheet: View {
             .navigationTitle("No access")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             }
         }
     }

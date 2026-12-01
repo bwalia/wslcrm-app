@@ -591,7 +591,7 @@ struct ATSInviteSheet: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if invitation == nil {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create link") { Task { await invite() } }
                         .disabled(working || kit.isEmpty)
@@ -733,7 +733,7 @@ struct ATSDeclineSheet: View {
         .navigationTitle("Decline \(name)?")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Decline", role: .destructive) {
                     Task {

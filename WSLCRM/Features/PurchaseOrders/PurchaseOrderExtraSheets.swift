@@ -91,7 +91,7 @@ struct PurchaseOrderEditSheet: View {
             .navigationTitle("Edit \(po.poNumber)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         saving = true
@@ -194,7 +194,7 @@ struct PurchaseOrderBillSheet: View {
             .navigationTitle("Bill \(po.poNumber)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create bill") {
                         saving = true

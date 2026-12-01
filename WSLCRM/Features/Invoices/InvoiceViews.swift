@@ -316,6 +316,8 @@ struct InvoiceDetailView: View {
     @State private var online: InvoiceOnline?
     @State private var showingQR = false
     @State private var confirmNewLink = false
+    /// History shows an email that reached the customer: the button says "Email again".
+    @State private var emailedBefore = false
 
     var body: some View {
         Group {
@@ -331,8 +333,11 @@ struct InvoiceDetailView: View {
         .navigationTitle(state.value?.displayNumber ?? "Invoice")
         .navigationBarTitleDisplayMode(.inline)
         .shortLinkAction("/dashboard/invoices/\(invoiceUuid)", title: state.value.map { "Invoice \($0.displayNumber)" })
-        .task {
+        // By the uuid: a link to another invoice (a notification, a wslcrm:// link) can reuse this screen, as on the
+        // Mac, where it kept showing the invoice that was open.
+        .task(id: invoiceUuid) {
             if !shownOpening { notice = opening; shownOpening = true }
+            if let shown = state.value, shown.id != invoiceUuid { forgetShownInvoice() }
             await load()
         }
         .wsRefreshable { await load() }
@@ -354,7 +359,7 @@ struct InvoiceDetailView: View {
         .sheet(item: $previewing) { item in
             let invoice = state.value
             let canEmail = session.permissions.can(.update, .invoices) && invoice?.canEmail == true
-            PDFPreviewSheet(item: item, sendTitle: canEmail ? invoice?.emailActionTitle : nil,
+            PDFPreviewSheet(item: item, sendTitle: canEmail ? invoice?.emailActionTitle(emailedBefore: emailedBefore) : nil,
                             onSend: canEmail ? { emailing = true } : nil, extra: {
                 if TemplateAccess.readDesigns(session.permissions) {
                     NavigationLink("Change how invoices look") { DocumentLookView(initialKind: .invoice) }
@@ -382,9 +387,14 @@ struct InvoiceDetailView: View {
             if let invoice = state.value {
                 InvoiceEmailSheet(invoice: invoice, api: services.invoices, made: madePDF) { sent in
                     notice = sent
+                    emailedBefore = true
                     actionError = nil
                     Task { await load() }
                 }
+                // As the preview sheet above: on the Mac this sheet is hosted without the app's environment, and the
+                // email sheet (and Workspace → Email inside it) reads the session, so opening it crashed the app.
+                .environment(session)
+                .environment(\.services, services)
             }
         }
         .sheet(isPresented: $editingHeader) {
@@ -464,7 +474,7 @@ struct InvoiceDetailView: View {
         return RecordActionBar(showsMore: canVoid || canDelete) {
             if canUpdate && invoice.canEmail {
                 Button { emailing = true } label: {
-                    Label(invoice.emailActionTitle,
+                    Label(invoice.emailActionTitle(emailedBefore: emailedBefore),
                           systemImage: invoice.displayStatus == .overdue ? "bell.badge.fill" : "envelope.fill")
                 }
                 .buttonStyle(.action(prominent: true, tone: invoice.displayStatus == .overdue ? .warning : .brand))
@@ -528,7 +538,7 @@ struct InvoiceDetailView: View {
                     if canUpdate && invoice.canEmail {
                         // Opens the email sheet (template, test, check); emailing the customer marks a draft sent.
                         Button { emailing = true } label: {
-                            Label(invoice.emailActionTitle,
+                            Label(invoice.emailActionTitle(emailedBefore: emailedBefore),
                                   systemImage: invoice.displayStatus == .overdue ? "bell.badge.fill" : "envelope.fill")
                         }
                         .buttonStyle(.large(invoice.displayStatus == .overdue ? .warning : .info))
@@ -784,6 +794,21 @@ struct InvoiceDetailView: View {
                                     notice: pdfNotice)
     }
 
+    /// Another invoice is opening in this screen: nothing of the one before may show or be acted on.
+    private func forgetShownInvoice() {
+        state = .idle
+        notice = nil
+        actionError = nil
+        pdfURL = nil
+        pdfNotice = nil
+        pdfMadeWith = nil
+        vat = nil
+        einvoice = nil
+        einvoiceURL = nil
+        online = nil
+        emailedBefore = false
+    }
+
     private func load() async {
         if state.value == nil { state = .loading }
         do {
@@ -794,6 +819,11 @@ struct InvoiceDetailView: View {
             einvoiceURL = nil
             vat = try? await services.invoices.vatCheck(invoiceUuid)
             online = try? await services.invoices.online(invoiceUuid)
+            // Only for the email button's words, so only when it shows on an issued invoice.
+            if invoice.status != .draft, invoice.canEmail, session.permissions.can(.update, .invoices),
+               let history = try? await services.invoices.emailHistory(invoiceUuid) {
+                emailedBefore = history.contains(where: \.reachedCustomer)
+            }
         } catch {
             if state.value == nil { state = .failed(error.asAPIError) } else { actionError = error.asAPIError }
         }
@@ -913,7 +943,7 @@ struct LineItemSheet: View {
             .navigationTitle(item == nil ? "Add line item" : "Edit line item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         saving = true
@@ -931,6 +961,7 @@ struct LineItemSheet: View {
                 if item == nil, let preferred = taxRates.first(where: \.isDefault) { body_.taxRate = preferred.rate }
             }
         }
+        .wsMacSheetSize(width: 520, height: 520)
     }
 }
 
@@ -1053,7 +1084,7 @@ struct PaymentSheet: View {
             .navigationTitle(invoice.paymentActionTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         guard let amount = Self.amount(amountText), Self.amountProblem(amountText, invoice: invoice) == nil
@@ -1070,6 +1101,7 @@ struct PaymentSheet: View {
                 }
             }
         }
+        .wsMacSheetSize(width: 520, height: 560)
     }
 }
 
@@ -1134,7 +1166,7 @@ struct InvoiceCreateSheet: View {
                                  dueDate: CalendarDay(date: dueDate(issued: issued, terms: terms)), currency: currency,
                                  notes: notes.trimmedOrNil, paymentTermsDays: terms, lineItems: lines.isEmpty ? nil : lines,
                                  poNumber: poNumber.trimmedOrNil, paymentMethodUuid: methodUuid.trimmedOrNil,
-                                 customerAddress: address.trimmingCharacters(in: .whitespacesAndNewlines).trimmedOrNil,
+                                 customerAddress: address.trimmedOrNil.map { InvoiceAddress(text: $0) },
                                  // With a picked customer a blank number is sent as "", so the server doesn't copy
                                  // back one the person removed.
                                  customerVatNumber: vatNumber.trimmedOrNil ?? (customerUuid == nil ? nil : ""),
@@ -1230,7 +1262,7 @@ struct InvoiceCreateSheet: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create") { submit() }
                         .disabled(customerName.trimmingCharacters(in: .whitespaces).isEmpty || saving
@@ -1241,6 +1273,7 @@ struct InvoiceCreateSheet: View {
             }
             .interactiveDismissDisabled(saving)
         }
+        .wsSettingsSheetSize()
     }
 
     private func submit() {

@@ -801,7 +801,7 @@ struct MoveTaskSheet: View {
             .navigationTitle("Move \(task.reference)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             }
         }
     }
@@ -875,7 +875,7 @@ struct ColumnFormSheet: View {
             .navigationTitle(isNew ? "New column" : "Edit column")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -960,7 +960,7 @@ struct BoardFormSheet: View {
             .navigationTitle(board == nil ? "New board" : "Edit board")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(board == nil ? "Create" : "Save") { Task { await save() } }
                         .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)

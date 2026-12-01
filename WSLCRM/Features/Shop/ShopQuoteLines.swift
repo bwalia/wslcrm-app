@@ -77,7 +77,7 @@ struct ShopConfigureOptionsSheet: View {
         .navigationTitle("Options")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done") {
                     if let product = state.value {
@@ -226,7 +226,7 @@ struct ShopProductPickerSheet: View {
         }
         .navigationTitle("Choose a product")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
     }
 }
 
@@ -302,7 +302,7 @@ struct ShopLineDraftEditor: View {
         .navigationTitle(line.custom ? "Custom line" : "Line")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done") {
                     onSave(line)

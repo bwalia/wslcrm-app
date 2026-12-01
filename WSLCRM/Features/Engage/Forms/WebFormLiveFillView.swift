@@ -54,7 +54,7 @@ struct WebFormLiveFillView: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } } }
         .task { await load() }
         .interactiveDismissDisabled(submitting || !answers.isEmpty && thanks == nil)
     }

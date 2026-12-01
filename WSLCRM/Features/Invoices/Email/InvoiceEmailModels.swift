@@ -260,6 +260,8 @@ struct InvoiceEmailHistoryItem: Decodable, Sendable, Hashable, Identifiable {
 
     var id: String { uuid }
     var isTest: Bool { test == true }
+    /// Went to the customer (not a test, not one that failed).
+    var reachedCustomer: Bool { !isTest && state == .sent }
     /// Older rows have no status: they were sent.
     var state: Status { status.flatMap(Status.init(rawValue:)) ?? .sent }
 
@@ -329,6 +331,27 @@ enum InvoiceEmailWords {
     static func size(_ bytes: Int) -> String {
         bytes < 1024 * 1024 ? "\(max(1, Int((Double(bytes) / 1024).rounded()))) KB"
             : String(format: "%.1f MB", Double(bytes) / 1024 / 1024)
+    }
+
+    /// What's wrong with the recipients, checked as the server checks them (`invoice-email.lua`: `addresses`,
+    /// `platform_limits`), so a mistake is said before "send yourself a test first?" is asked. nil when they're fine.
+    /// `sharedServer`: the workspace has no email account of its own, so To takes `maxTo` addresses at most.
+    static func recipientProblem(to: String, cc: String, bcc: String, sharedServer: Bool, maxTo: Int) -> String? {
+        for (field, value) in [("To", to), ("Cc", cc), ("Bcc", bcc)] {
+            var seen = Set<String>()
+            for part in value.split(whereSeparator: { $0 == "," || $0 == ";" }) {
+                guard let address = String(part).trimmedOrNil else { continue }
+                if address.count > 254 || address.wholeMatch(of: /[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+/) == nil {
+                    return "“\(address.prefix(60))” isn’t an email address. Check it in \(field), then send again."
+                }
+                seen.insert(address.lowercased())
+            }
+            if seen.count > 10 { return "\(field) takes ten addresses at most." }
+            if field == "To" && sharedServer && seen.count > maxTo {
+                return "Without your own email account, an invoice can go to \(maxTo) addresses at most. Remove one from To."
+            }
+        }
+        return nil
     }
 
     static func tooBig(size bytes: Int?, max: Int) -> String {

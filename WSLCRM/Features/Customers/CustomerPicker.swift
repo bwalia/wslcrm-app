@@ -134,7 +134,7 @@ struct ShopCustomerPickerSheet: View {
             }
             .navigationTitle("Choose a customer")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
         }
     }
 }

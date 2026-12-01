@@ -593,7 +593,7 @@ struct PALaterSheet: View {
             }
             .navigationTitle("Later: \(card.person?.name ?? card.action)")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
         }
         .presentationDetents([.medium])
     }

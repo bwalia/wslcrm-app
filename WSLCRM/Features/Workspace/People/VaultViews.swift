@@ -504,7 +504,7 @@ private struct VaultUnlockForm: View {
                     .onSubmit { Task { await unlock() } }
                     .accessibilityIdentifier("vault.unlock.key")
             } footer: {
-                Text("Your key stays on this phone only while the vault is open. After 5 wrong tries the vault locks for 30 minutes.")
+                Text("Your key stays on \(MacSupport.thisDevice) only while the vault is open. After 5 wrong tries the vault locks for 30 minutes.")
             }
             FeedbackSection(feedback: feedback)
             Section {
@@ -1005,7 +1005,7 @@ private struct VaultSecretForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(working)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(working)
@@ -1066,7 +1066,7 @@ private struct VaultFolderForm: View {
         .navigationTitle(folder == nil ? "New folder" : "Edit folder")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(folder == nil ? "Add" : "Save") {
                     Task {
@@ -1124,7 +1124,7 @@ private struct VaultChangeKeyForm: View {
         .navigationTitle("Change vault key")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Change") { Task { await change() } }
                     .disabled(working)
@@ -1237,7 +1237,7 @@ private struct VaultShareForm: View {
             people = (try? await store.people(matching: query)) ?? []
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Share") { Task { await share() } }
                     .disabled(working || person == nil || theirKey.isEmpty)

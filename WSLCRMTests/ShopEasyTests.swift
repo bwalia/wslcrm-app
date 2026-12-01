@@ -67,17 +67,18 @@ final class ShopEasyTests: XCTestCase {
     func testEveryInvoiceButAVoidOneCanBeEmailedAndAnOverdueOneIsAReminder() throws {
         let draft = try Self.invoice(status: "draft", due: "2099-01-01")
         XCTAssertTrue(draft.canEmail)
-        XCTAssertEqual(draft.emailActionTitle, "Email to customer")
+        XCTAssertEqual(draft.emailActionTitle(), "Send", "as the web")
         XCTAssertNil(InvoiceEmailWords.reminderNote(draft))
 
         let sent = try Self.invoice(status: "sent", due: "2099-01-01")
         XCTAssertTrue(sent.canEmail, "a sent invoice can be emailed again")
         XCTAssertFalse(sent.canSend)
-        XCTAssertEqual(sent.emailActionTitle, "Email again")
+        XCTAssertEqual(sent.emailActionTitle(), "Email invoice", "issued but never emailed (live test 1 Dec 2026)")
+        XCTAssertEqual(sent.emailActionTitle(emailedBefore: true), "Email again", "History shows one reached the customer")
 
         let overdue = try Self.invoice(status: "sent", due: "2026-10-01")
         XCTAssertEqual(overdue.displayStatus, .overdue)
-        XCTAssertEqual(overdue.emailActionTitle, "Send a reminder")
+        XCTAssertEqual(overdue.emailActionTitle(), "Send a reminder")
         let note = try XCTUnwrap(InvoiceEmailWords.reminderNote(overdue))
         XCTAssertTrue(note.contains("£120.00 is still to pay"), note)
 
@@ -268,7 +269,8 @@ final class ShopEasyTests: XCTestCase {
         XCTAssertEqual(json["due_date"] as? String, "2026-11-17", "the due date follows the terms")
         XCTAssertEqual(json["payment_terms_days"] as? Int, 14)
         XCTAssertEqual(json["po_number"] as? String, "PO-9")
-        XCTAssertEqual(json["customer_address"] as? String, "1 High St\nLeeds")
+        XCTAssertEqual(json["customer_address"] as? [String: String], ["line1": "1 High St", "city": "Leeds"],
+                       "an object: the server's column is JSON and refuses text")
         XCTAssertNil(json["payment_method_uuid"], "the default bank account is the server's own default")
         XCTAssertNil(json["customer_email"])
         XCTAssertNil(json["notes"])

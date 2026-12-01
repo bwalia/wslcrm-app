@@ -430,7 +430,7 @@ struct WebFormPreviewView: View {
         .navigationTitle(title.trimmedOrNil ?? "Preview")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Done") { dismiss() } }
             ToolbarItem(placement: .topBarTrailing) {
                 Picker("Size", selection: $wide) {
                     Label("Phone", systemImage: "iphone").tag(false)

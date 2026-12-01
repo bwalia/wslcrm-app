@@ -362,7 +362,7 @@ private struct BillingLicenceLimitsForm: View {
         .navigationTitle("Devices and dates")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { Task { await submit() } }.disabled(saving)
             }
@@ -460,7 +460,7 @@ private struct BillingIssueLicenceForm: View {
         .navigationTitle("Issue a licence")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Issue") { Task { await issue() } }
                     .disabled(saving)

@@ -14,7 +14,7 @@ struct LoginView: View {
     private enum Field { case identifier, password }
 
     static let staysSignedIn = MacSupport.isMac ? "You stay signed in on this Mac until you sign out."
-        : "You stay signed in on this phone until you sign out."
+        : "You stay signed in on \(MacSupport.thisDevice) until you sign out."
 
     /// Accounts are made by invitation (there's no sign-up in the app or on the dashboard): say how to get one.
     static let newHereAdvice = "You need an invitation to sign in. Ask your employer, or whoever runs your company's "
@@ -278,7 +278,7 @@ struct TwoFactorView: View {
 
 struct ForgotPasswordView: View {
     /// The link opens the reset page in the phone's browser, not in the app: say so, and to come back.
-    static let afterSending = "Open the link from the email on this phone: it opens in your browser, where you "
+    static let afterSending = "Open the link from the email on \(MacSupport.thisDevice): it opens in your browser, where you "
         + "choose a new password. Then come back here and sign in with it."
 
     @Environment(SessionStore.self) private var session
@@ -324,7 +324,7 @@ struct ForgotPasswordView: View {
             .navigationTitle("Reset password")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button(sent ? "Done" : "Cancel") { dismiss() }
                 }
             }

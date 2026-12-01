@@ -157,7 +157,7 @@ struct PDLeadDetailsSheet: View {
             .navigationTitle("Deal details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }.disabled(saving)
                         .accessibilityIdentifier("pd.leadDetails.save")
@@ -241,7 +241,7 @@ struct PDFollowUpSheet: View {
             .navigationTitle("Personal follow-up")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Draft it") { Task { await draft() } }.disabled(working)
                         .accessibilityIdentifier("pd.followUp.draft")

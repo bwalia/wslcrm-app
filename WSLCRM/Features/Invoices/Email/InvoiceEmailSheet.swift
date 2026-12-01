@@ -12,6 +12,7 @@ struct InvoiceEmailSheet: View {
     @State private var replacingWith: String?
     @State private var insertion: String?
     @State private var keptPDF: KeptPDF?
+    @FocusState private var typingTo: Bool
 
     /// `made`: the PDF Preview already made for this version of the invoice (attached as it is).
     init(invoice: Invoice, api: InvoicesAPI, made: WorkspacePDF.Result?, onSent: @escaping @MainActor (String) -> Void) {
@@ -27,7 +28,7 @@ struct InvoiceEmailSheet: View {
                 .navigationTitle(model.draft.map { "Email invoice \($0.number)" } ?? "Email invoice")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
+                    ToolbarItem(placement: .wsCancel) {
                         Button("Close") { dismiss() }.disabled(model.activity != .idle)
                     }
                 }
@@ -120,6 +121,8 @@ struct InvoiceEmailSheet: View {
 
     private func write(_ draft: InvoiceEmailDraft) -> some View {
         Form {
+            // No customer email on the invoice: To comes first, ready to type in, rather than below the fold.
+            if model.asksForRecipient { recipients(draft) }
             banners(draft)
 
             if draft.templates.count > 1 {
@@ -134,30 +137,7 @@ struct InvoiceEmailSheet: View {
                 }
             }
 
-            Section {
-                TextField("Customer email", text: $model.to)
-                    .keyboardType(.emailAddress)
-                    .textContentType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("invoiceEmail.recipient")
-                if !draft.sharedServer {
-                    if model.showCopies {
-                        TextField("Cc", text: $model.cc).keyboardType(.emailAddress).textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                        TextField("Bcc", text: $model.bcc).keyboardType(.emailAddress).textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                    } else {
-                        Button("Add Cc / Bcc", systemImage: "plus") { model.showCopies = true }
-                    }
-                }
-                Toggle(draft.sender?.email.map { "Send me a copy (\($0))" } ?? "Send me a copy", isOn: $model.ccMe)
-            } header: {
-                Text("To")
-            } footer: {
-                Text(draft.sharedServer ? "Up to \(draft.platformMaxTo ?? 2) addresses, separated by commas."
-                     : "Separate several addresses with commas.")
-            }
+            if !model.asksForRecipient { recipients(draft) }
 
             Section("Subject") {
                 TextField("Subject", text: $model.subject, axis: .vertical)
@@ -189,6 +169,46 @@ struct InvoiceEmailSheet: View {
 
             signatureSection(draft)
             attachmentSection(draft)
+        }
+        .task(id: model.asksForRecipient) {
+            guard model.asksForRecipient, model.to.trimmedOrNil == nil else { return }
+            // After the sheet has settled, or the keyboard doesn't come up.
+            try? await Task.sleep(for: .milliseconds(500))
+            typingTo = true
+        }
+    }
+
+    private func recipients(_ draft: InvoiceEmailDraft) -> some View {
+        Section {
+            TextField("Customer email", text: $model.to)
+                .keyboardType(.emailAddress)
+                .textContentType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($typingTo)
+                .accessibilityIdentifier("invoiceEmail.recipient")
+            if !draft.sharedServer {
+                if model.showCopies {
+                    TextField("Cc", text: $model.cc).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    TextField("Bcc", text: $model.bcc).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } else {
+                    Button("Add Cc / Bcc", systemImage: "plus") { model.showCopies = true }
+                }
+            }
+            Toggle(draft.sender?.email.map { "Send me a copy (\($0))" } ?? "Send me a copy", isOn: $model.ccMe)
+        } header: {
+            Text("To")
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                if model.asksForRecipient && model.to.trimmedOrNil == nil {
+                    Text("This invoice has no customer email. Type the address to send it to.")
+                        .foregroundStyle(Tone.warning.textColor)
+                }
+                Text(draft.sharedServer ? "Up to \(draft.platformMaxTo ?? 2) addresses, separated by commas."
+                     : "Separate several addresses with commas.")
+            }
         }
     }
 

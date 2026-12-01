@@ -407,7 +407,7 @@ struct IncomeTypeEditorView: View {
         .navigationTitle(creating ? "Add an income type" : "Edit \(type?.string("name") ?? "")")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(busy ? "Saving…" : creating ? "Add" : "Save") { Task { await save() } }
                     .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)

@@ -609,7 +609,7 @@ struct DomainFormView: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(saving)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving)
@@ -809,7 +809,7 @@ private struct DomainRulePicker: View {
             await load()
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .destructiveAction) {
                 Button("None") { choose(""); dismiss() }
             }
@@ -884,7 +884,7 @@ struct DomainZonePicker: View {
         }
         .toolbar {
             if choose != nil {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             }
         }
     }
@@ -1122,7 +1122,7 @@ private struct DomainDNSFormView: View {
         .navigationTitle(existing == nil ? "Add DNS record" : "Change DNS record")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving || name.trimmingCharacters(in: .whitespaces).isEmpty

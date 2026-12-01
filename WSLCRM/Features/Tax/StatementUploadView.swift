@@ -62,7 +62,7 @@ struct StatementUploadView: View {
         .navigationTitle("Upload statements")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(uploading) }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() }.disabled(uploading) }
             ToolbarItem(placement: .confirmationAction) {
                 Button(uploading ? "Uploading…" : uploadTitle) { Task { await upload() } }
                     .disabled(!canUpload)

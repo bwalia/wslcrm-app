@@ -604,7 +604,7 @@ private struct BillingRefundForm: View {
         .navigationTitle("Refund")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Refund") { Task { await refund() } }
                     .disabled(working)
@@ -763,7 +763,7 @@ private struct BillingSaleForm: View {
         .navigationTitle("Record a sale")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Record") { Task { await save() } }
                     .disabled(saving)
@@ -854,7 +854,7 @@ private struct BillingMoveCustomerForm: View {
         .navigationTitle("Move to another plan")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Move") { Task { await move() } }
                     .disabled(saving || quote == nil)
@@ -967,7 +967,7 @@ private struct BillingGrantForm: View {
         .navigationTitle("Grant access")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Grant") { Task { await save() } }
                     .disabled(saving)

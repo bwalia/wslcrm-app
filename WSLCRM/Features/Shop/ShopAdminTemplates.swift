@@ -310,7 +310,7 @@ private struct ShopTemplateEditor: View {
         .navigationTitle(draft.uuid == nil ? "New template" : "Edit template")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { Task { await save() } }
                     .disabled(saving || problem != nil || draft.name.trimmedOrNil == nil)

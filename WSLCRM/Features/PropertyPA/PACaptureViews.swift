@@ -125,7 +125,7 @@ struct PACaptureSheet: View {
                     Label(where_, systemImage: "lock.shield")
                         .font(.wsFootnote).foregroundStyle(.secondaryText)
                     if !connectivity.isOnline {
-                        Label("No signal: it's kept on this phone and sent when you're back online.", systemImage: "wifi.slash")
+                        Label("No signal: it's kept on \(MacSupport.thisDevice) and sent when you're back online.", systemImage: "wifi.slash")
                             .font(.wsFootnote).foregroundStyle(.secondaryText)
                     }
                 }
@@ -133,7 +133,7 @@ struct PACaptureSheet: View {
             .navigationTitle("Tell your PA")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Cancel") { recorder.discard(); dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -149,8 +149,8 @@ struct PACaptureSheet: View {
 
     private var where_: String {
         session.propertyPA?.stt == "on_device"
-            ? "Your voice is turned into text on this phone; only the text is sent."
-            : "Your voice goes to Workstation's private speech service, never to a public AI. The recording is deleted from this phone once it's received."
+            ? "Your voice is turned into text on \(MacSupport.thisDevice); only the text is sent."
+            : "Your voice goes to Workstation's private speech service, never to a public AI. The recording is deleted from \(MacSupport.thisDevice) once it's received."
     }
 
     @ViewBuilder
@@ -648,7 +648,7 @@ struct PACorrectionSheet: View {
             .navigationTitle("Change")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Use this") { save(initial); dismiss() }
                         .disabled(initial.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -696,7 +696,7 @@ struct PANextActionCorrectionSheet: View {
             .navigationTitle("Change the next action")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Use this") {
                         save(PACaptureView.correctedNextAction(next.value, title: title, due: hasDue ? due : nil, reason: reason))

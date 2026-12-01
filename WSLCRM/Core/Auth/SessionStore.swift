@@ -25,8 +25,13 @@ final class SessionStore {
     private(set) var workspaces: [Workspace] = []
     private(set) var workspace: Workspace?
     private(set) var permissions: PermissionSet = .none
-    /// The web dashboard's sidebar for this person in this workspace (the Menu tab).
-    private(set) var menu: AppMenu = .empty
+    /// The web dashboard's sidebar for this person in this workspace (the Menu tab), less Dev Pods for someone it has
+    /// nothing for (`DevPodsAccess`).
+    var menu: AppMenu { DevPodsAccess.menu(serverMenu, permissions: permissions, inAProject: inADevPod) }
+    /// The sidebar as the server sent it.
+    private var serverMenu: AppMenu = .empty
+    /// In a dev pod project; asked only of people without a devpods grant (`reloadDevPodsAccess`).
+    private var inADevPod = false
     /// Property Deals access in this workspace; nil when the plugin is off or the role can't read it.
     private(set) var propertyDeals: PDAccess?
     /// The Property PA for this workspace and person; nil when it's off (the app falls back to
@@ -355,21 +360,22 @@ final class SessionStore {
             if let entry = await cache.load(key: "menu", namespaceId: workspace.uuid),
                let menu = try? JSONDecoder.opsAPI().decode(MenuResponse.self, from: entry.data) {
                 permissions = PermissionSet(menu: menu)
-                self.menu = AppMenu(menu)
+                serverMenu = AppMenu(menu)
             } else {
                 permissions = .none
-                self.menu = .empty
+                serverMenu = .empty
             }
             permissionsError = apiError
         }
         await reloadPropertyDealsAccess()
         await reloadPropertyPAAccess()
+        await reloadDevPodsAccess()
     }
 
     private func apply(menu: MenuResponse, data: Data, for workspace: Workspace) async {
         await cache.store(data, key: "menu", namespaceId: workspace.uuid)
         permissions = PermissionSet(menu: menu)
-        self.menu = AppMenu(menu)
+        serverMenu = AppMenu(menu)
         if menu.namespace?.isOwner == true, let index = workspaces.firstIndex(where: { $0.uuid == workspace.uuid }) {
             workspaces[index].isOwner = true
         }
@@ -391,7 +397,15 @@ final class SessionStore {
             defer { quietPermissionsRefresh = nil }
             guard let (menu, data) = try? await auth.menu(), self.workspace?.uuid == workspace.uuid else { return }
             await apply(menu: menu, data: data, for: workspace)
+            await reloadDevPodsAccess()
         }
+    }
+
+    /// Whether someone without a devpods grant is in a dev pod project (the server lists Dev Pods for every member).
+    /// A failure counts as no: Dev Pods only appears for them once a project does.
+    private func reloadDevPodsAccess() async {
+        guard DevPodsAccess.needsMembershipCheck(serverMenu, permissions: permissions) else { return }
+        inADevPod = (try? await DevPodsAPI(api: WorkspaceAPI(client: client)).projects())?.pods.isEmpty == false
     }
 
     /// The quiet refresh in flight, for tests.
@@ -448,7 +462,8 @@ final class SessionStore {
         workspaces = []
         workspace = nil
         permissions = .none
-        menu = .empty
+        serverMenu = .empty
+        inADevPod = false
         notice = nil
         landingPath = nil
         landingDue = false

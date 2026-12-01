@@ -321,7 +321,7 @@ struct ShopSupplierFormView: View {
         .navigationTitle(supplier == nil ? "Add supplier" : "Edit supplier")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(supplier == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving || draft.problem != nil)

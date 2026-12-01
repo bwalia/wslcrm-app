@@ -314,8 +314,8 @@ actor MutationQueue {
             }
         } catch {
             log.error("Failed to persist offline queue: \(String(describing: error), privacy: .public)")
-            saveProblem = "Changes waiting to be sent couldn't be saved on this phone, so they'd be lost if the app "
-                + "closed. Keep the app open until they're sent, and check the phone has free space."
+            saveProblem = "Changes waiting to be sent couldn't be saved on \(MacSupport.thisDevice), so they'd be lost if the app "
+                + "closed. Keep the app open until they're sent, and check \(MacSupport.isMac ? "the Mac" : "the phone") has free space."
             onSaveProblem?(saveProblem)
         }
         observer?(items)

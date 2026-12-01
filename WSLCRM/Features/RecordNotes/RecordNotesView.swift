@@ -549,7 +549,7 @@ struct NoteAssigneePicker: View {
             .wsSheetSearchable(text: $search, prompt: "Name or email")
             .navigationTitle("Give it to")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
         }
         .wsMacSheetSize()
         .presentationDetents([.medium, .large])
@@ -587,7 +587,7 @@ struct NoteDuePicker: View {
             .navigationTitle("Due date")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         save(CalendarDay(date: date))

@@ -511,7 +511,7 @@ struct ProjectFormSheet: View {
             .navigationTitle(isNew ? "New project" : "Edit project")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isNew ? "Create" : "Save") { Task { await save() } }
                         .disabled(busy || problem != nil)
@@ -643,7 +643,7 @@ struct WorkCustomerPickerSheet: View {
             .wsSheetSearchable(text: $search, prompt: "Search customers")
             .navigationTitle("Customer")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             .task(id: search) {
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }

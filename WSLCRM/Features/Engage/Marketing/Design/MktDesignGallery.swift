@@ -92,7 +92,7 @@ struct MktDesignGallery: View {
         .navigationTitle("Choose a design")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             if canCreate {
                 ToolbarItem(placement: .primaryAction) {
                     Button { Task { await addReadyMade() } } label: {

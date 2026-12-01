@@ -68,7 +68,7 @@ struct CMSBlockEditorView: View {
         .navigationTitle(isNew ? "New \(block.title.lowercased())" : block.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isNew ? "Add" : "Done") { save() }
                     .accessibilityIdentifier("cms.block.save")

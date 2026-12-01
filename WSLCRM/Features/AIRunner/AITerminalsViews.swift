@@ -372,7 +372,7 @@ struct AITerminalEditSheet: View {
             agents = terminal.records("agents").map { (id: $0.string("id") ?? "", label: $0.string("label") ?? "") }
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(terminal == nil ? "Connect" : "Save") { Task { await save() } }
                     .disabled(working || name.trimmedOrNil == nil || url.trimmedOrNil == nil)
@@ -705,7 +705,7 @@ struct AIPersonPicker: View {
         .searchable(text: $search, prompt: "Search people")
         .navigationTitle("Give someone access")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
     }
 
     private var shown: [Record] {

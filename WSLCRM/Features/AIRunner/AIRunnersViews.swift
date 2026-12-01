@@ -581,7 +581,7 @@ struct AIRegisterSheet: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { baseURL = await AIRunnerAPI(client: services.client).baseURL() }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Register") { Task { await register() } }
                     .disabled(working || name.trimmedOrNil == nil)
@@ -716,7 +716,7 @@ struct AIAccessSheet: View {
             await data.load(services)
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { Task { await save() } }.disabled(working).accessibilityIdentifier("airunner.access.save")
             }
@@ -775,7 +775,7 @@ struct AIReportFilterSheet: View {
             tools = runner.filterTools
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { Task { await save() } }.disabled(working).accessibilityIdentifier("airunner.filter.save")
             }

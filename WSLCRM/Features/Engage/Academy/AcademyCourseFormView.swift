@@ -122,7 +122,7 @@ struct AcademyCourseFormView: View {
         .navigationTitle(existing == nil ? "New course" : "Edit course")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Create" : "Save") { Task { await save() } }
                     .disabled(saving)

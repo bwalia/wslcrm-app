@@ -522,7 +522,7 @@ struct DeliveryPartnerSearchSheet: View {
             }
             .navigationTitle("Add a delivery partner")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } } }
             .task { await find() }
         }
     }
@@ -874,7 +874,7 @@ struct DeliveryAskSheet: View {
             .navigationTitle("Ask a partner")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Send") { Task { await send() } }
                         .disabled(ask.problem != nil || sending)

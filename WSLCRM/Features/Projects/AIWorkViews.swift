@@ -328,7 +328,7 @@ struct StartAIRunSheet: View {
             .navigationTitle("Start with AI")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(preview?.needsApproval == true ? "Ask for approval" : "Start") { Task { await startRun() } }
                         .disabled(busy || refreshing || startProblem != nil)

@@ -123,7 +123,7 @@ struct ServiceRequestFormSheet: View {
             .navigationTitle(request == nil ? "New request" : "Edit request")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(request == nil ? "Create" : "Save") { submit() }
                         .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || saving)
@@ -266,7 +266,7 @@ private struct CustomerPickerSheet: View {
             .navigationTitle("Customer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 if selection != nil {
                     ToolbarItem(placement: .destructiveAction) { Button("Clear") { selection = nil; dismiss() } }
                 }
@@ -343,7 +343,7 @@ struct AssetPickerRow: View {
                     picking = false
                 })
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { picking = false } }
+                    ToolbarItem(placement: .wsCancel) { Button("Cancel") { picking = false } }
                     if selection != nil {
                         ToolbarItem(placement: .destructiveAction) { Button("Clear") { selection = nil; picking = false } }
                     }
@@ -438,7 +438,7 @@ struct AssignConvertToJobSheet: View {
             .navigationTitle("Convert to job")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(engineerUuid == nil ? "Create job" : "Create & assign") { submit() }
                         .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || submitting)
@@ -556,7 +556,7 @@ private struct FaultCategorySheet: View {
             .searchable(text: $search, prompt: "Search or type a new category")
             .navigationTitle("Fault category")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             .task { await load() }
         }
     }

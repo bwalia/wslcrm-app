@@ -195,7 +195,7 @@ struct ShortLinkCreateSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("https://… a form, a booking or billing page, or a dashboard page", text: $target, axis: .vertical)
+                    TextField("A link to one of this workspace’s forms or pages", text: $target, axis: .vertical)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -203,8 +203,11 @@ struct ShortLinkCreateSheet: View {
                 } header: {
                     Text("Long link")
                 } footer: {
-                    Text("Campaign tags such as utm_campaign are kept; personal click IDs such as gclid and fbclid are left off. "
-                         + "Private links that carry a token (invoice, signing and invitation links) can’t be shortened.")
+                    // The server's rule (lib/short-links.lua `normalise`): only the workspace's own pages, never another site.
+                    Text("Only this workspace’s own pages can be shortened: its public forms, booking and billing pages, "
+                         + "and dashboard pages, or a form on its own web address. Links to other websites can’t be. "
+                         + "Campaign tags such as utm_campaign are kept; personal click IDs such as gclid and fbclid are "
+                         + "left off. Private links that carry a token (invoice, signing and invitation links) can’t be shortened.")
                 }
                 Section {
                     TextField("e.g. spring-sale", text: $code)
@@ -221,7 +224,7 @@ struct ShortLinkCreateSheet: View {
             .navigationTitle("Shorten a link")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { Task { await save() } } label: { if saving { ProgressView() } else { Text("Shorten and copy") } }
                         .disabled(saving || target.trimmedOrNil == nil)

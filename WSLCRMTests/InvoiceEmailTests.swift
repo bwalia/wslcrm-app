@@ -476,4 +476,62 @@ final class InvoiceEmailTests: XCTestCase {
         // The phone push carries the same data.
         XCTAssertEqual(AppDeepLink(userInfo: ["route": "invoice", "uuid": "inv-1", "namespace_id": "ns-1"])?.target, .invoice("inv-1"))
     }
+
+    // MARK: - Live test 1 Dec 2026
+
+    /// "Send test first?" was asked before a wrong address was caught; the server refuses it for a test too.
+    func testAWrongAddressIsSaidBeforeTheTestQuestion() async throws {
+        let server = Server()
+        let model = try await model(server)
+        model.to = "bad@@livetest.invalid"
+        await model.send(test: false)
+        XCTAssertNil(model.prompt, "no test question for an address that can't work")
+        XCTAssertEqual(model.notice?.kind, .failure)
+        XCTAssertEqual(model.notice?.text, "“bad@@livetest.invalid” isn’t an email address. Check it in To, then send again.")
+        await model.send(test: true)
+        XCTAssertTrue(server.bodies("/email/send").isEmpty, "nor is a test sent")
+
+        model.to = "a@acme.test; b@acme.test"
+        model.cc = "accounts"
+        await model.send(test: false)
+        XCTAssertEqual(model.notice?.text, "“accounts” isn’t an email address. Check it in Cc, then send again.")
+        model.cc = ""
+        await model.send(test: false)
+        XCTAssertEqual(model.prompt, .testFirst, "right addresses: on to the usual question")
+    }
+
+    func testRecipientsAreCheckedAsTheServerChecksThem() {
+        func problem(_ to: String, cc: String = "", bcc: String = "", shared: Bool = false) -> String? {
+            InvoiceEmailWords.recipientProblem(to: to, cc: cc, bcc: bcc, sharedServer: shared, maxTo: 2)
+        }
+        XCTAssertNil(problem("a@b.co, c@d.co;"))
+        XCTAssertNotNil(problem("a@b"), "a domain needs a dot")
+        XCTAssertNotNil(problem("Ann <a@b.co>"), "a name isn't taken")
+        XCTAssertEqual(problem("a@b.co, c@d.co, e@f.co", shared: true),
+                       "Without your own email account, an invoice can go to 2 addresses at most. Remove one from To.")
+        XCTAssertNil(problem("a@b.co, A@B.CO, c@d.co", shared: true), "the same address counts once")
+        XCTAssertEqual(problem("", bcc: (1...11).map { "p\($0)@b.co" }.joined(separator: ",")), "Bcc takes ten addresses at most.")
+    }
+
+    /// With no customer email the To field was below the fold: it comes first, ready to type in.
+    func testAnInvoiceWithNoCustomerEmailAsksForOneFirst() async throws {
+        let server = Server()
+        server.draft = Self.partPaidDraft.replacingOccurrences(of: #""to":"pay@acme.test""#, with: #""to":"""#)
+        let model = try await model(server)
+        XCTAssertTrue(model.asksForRecipient)
+        model.to = "pay@acme.test"
+        XCTAssertTrue(model.asksForRecipient, "To stays first while they type")
+        let usual = try await self.model(Server())
+        XCTAssertFalse(usual.asksForRecipient)
+    }
+
+    func testHistoryKnowsWhetherTheCustomerWasEmailed() throws {
+        func item(_ json: String) throws -> InvoiceEmailHistoryItem {
+            try JSONDecoder.opsAPI().decode(InvoiceEmailHistoryItem.self, from: Data(json.utf8))
+        }
+        XCTAssertTrue(try item(#"{"uuid":"e1","status":"sent","test":false}"#).reachedCustomer)
+        XCTAssertTrue(try item(#"{"uuid":"e2"}"#).reachedCustomer, "older rows have no status: they were sent")
+        XCTAssertFalse(try item(#"{"uuid":"e3","status":"sent","test":true}"#).reachedCustomer, "a test")
+        XCTAssertFalse(try item(#"{"uuid":"e4","status":"failed","test":false}"#).reachedCustomer)
+    }
 }

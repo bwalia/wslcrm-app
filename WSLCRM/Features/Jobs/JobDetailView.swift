@@ -1045,7 +1045,7 @@ struct SignoffSheet: View {
             .navigationTitle("Customer sign-off")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Cancel") { dismiss() }
                 }
             }

@@ -173,7 +173,7 @@ struct BillingNewAppView: View {
         .navigationTitle("New app")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") { Task { await create() } }
                     .disabled(saving || name.trimmedOrNil == nil)
@@ -611,7 +611,7 @@ struct BillingCouponForm: View {
         .navigationTitle(isNew ? "New coupon" : "Edit \(coupon?.string("code") ?? "coupon")")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isNew ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving)

@@ -385,7 +385,7 @@ struct PayrollEmployerFormView: View {
         .navigationTitle(employer == nil ? "Add an employer" : "Employer details")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(busy ? "Saving…" : employer == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(busy || form.problem != nil)

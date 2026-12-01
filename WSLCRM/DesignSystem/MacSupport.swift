@@ -13,6 +13,9 @@ enum MacSupport {
         #endif
     }
 
+    /// "this Mac" in the Mac app, else "this phone": for messages about what's kept on the device.
+    static var thisDevice: String { isMac ? "this Mac" : "this phone" }
+
     /// Below this the screens' two-column layouts and forms get cramped.
     static let minimumWindowSize = CGSize(width: 720, height: 560)
 

@@ -73,7 +73,7 @@ struct PDEditDealSheet: View {
             .navigationTitle("Edit deal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(saving || !loaded || (form["name"] ?? "").trimmedOrNil == nil)
@@ -382,7 +382,7 @@ private struct PDRaiseEnquirySheet: View {
             .navigationTitle("Raise an enquiry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Raise") { Task { await save() } }
                         .disabled(saving || title.trimmedOrNil == nil)

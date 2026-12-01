@@ -369,7 +369,7 @@ struct JobTypeFormSheet: View {
             .navigationTitle(type == nil ? "New job type" : "Edit job type")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(type == nil ? "Create" : "Save") { Task { await save() } }
                         .disabled(saving || name.trimmingCharacters(in: .whitespaces).isEmpty)

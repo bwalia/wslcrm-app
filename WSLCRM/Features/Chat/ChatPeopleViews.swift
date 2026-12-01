@@ -205,7 +205,7 @@ struct ChatNewDirectSheet: View {
             .task(id: finder.query) { await finder.search() }
             .navigationTitle("New message")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             .alert("Can't message them yet", isPresented: $blocked) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -320,7 +320,7 @@ struct ChatCreateChannelSheet: View {
             .navigationTitle("New channel")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
                         ProgressView()
@@ -416,7 +416,7 @@ struct ChatAddPeopleSheet: View {
             .navigationTitle("Add people to #\(channel.title)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
                         ProgressView()
@@ -789,7 +789,7 @@ struct ChatEditChannelSheet: View {
             .navigationTitle("Edit channel")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
                         ProgressView()

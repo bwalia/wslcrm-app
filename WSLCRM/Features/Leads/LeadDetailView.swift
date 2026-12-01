@@ -1020,7 +1020,7 @@ struct LeadDetailView: View {
 
     private func openWhatsApp(_ url: URL) {
         openURL(url) { accepted in
-            if !accepted { notice = "WhatsApp isn't on this phone. Call or email them instead." }
+            if !accepted { notice = "WhatsApp isn't on \(MacSupport.thisDevice). Call or email them instead." }
         }
     }
 

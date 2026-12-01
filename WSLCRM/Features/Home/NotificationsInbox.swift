@@ -432,7 +432,7 @@ struct NotificationsView: View {
             .navigationTitle("Notifications")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     // The Mac's leading slot is a round button, so a word is cut to "D…": show the usual close cross there.
                     Button { dismiss() } label: {
                         if MacSupport.isMac { Image(systemName: "xmark") } else { Text("Done") }

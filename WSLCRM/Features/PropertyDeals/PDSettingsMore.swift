@@ -286,7 +286,7 @@ private struct PDPublishTemplateSheet: View {
             .navigationTitle("Publish a version")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Publish") { Task { await publish() } }.disabled(saving)
                         .accessibilityIdentifier("pd.template.publishSave")
@@ -350,7 +350,7 @@ private struct PDRenameTemplateSheet: View {
             .navigationTitle("Template")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }.disabled(name.trimmedOrNil == nil)
                 }
@@ -559,7 +559,7 @@ private struct PDRouteSheet: View {
             .navigationTitle("Models for “\(Formatters.humanize(edit.job))”")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }.disabled(chain.isEmpty)
                 }
@@ -648,7 +648,7 @@ private struct PDAgentSheet: View {
             .navigationTitle(agent.string("name") ?? "Agent")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { Task { await save() } } }
             }
             .onAppear {
@@ -950,7 +950,7 @@ private struct PDConnectorSheet: View {
             .navigationTitle(edit.record == nil ? (mailbox ? "Add a mailbox" : "Add a connector") : "Edit \(edit.record?.string("name") ?? "")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }.disabled(saving || name.trimmedOrNil == nil || kind.isEmpty)
                 }

@@ -459,7 +459,7 @@ private struct WebhookFormView: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(saving)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving)

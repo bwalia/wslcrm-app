@@ -99,13 +99,13 @@ final class PDTaskActions {
     func complete(_ task: PDTaskRef, note: String?, session: SessionStore, sync: SyncCenter) async {
         guard let context = session.mutationContext else { return }
         await perform(PropertyDealsAPI.Mutations.complete(task, note: note, context: context), sync: sync,
-                      queuedMessage: "Marked done on this phone. It will sync when you're back online.")
+                      queuedMessage: "Marked done on \(MacSupport.thisDevice). It will sync when you're back online.")
     }
 
     func snooze(_ task: PDTaskRef, until: Date, reason: String, session: SessionStore, sync: SyncCenter) async {
         guard let context = session.mutationContext else { return }
         await perform(PropertyDealsAPI.Mutations.snooze(task, until: until, reason: reason, context: context), sync: sync,
-                      queuedMessage: "Snoozed on this phone. It will sync when you're back online.")
+                      queuedMessage: "Snoozed on \(MacSupport.thisDevice). It will sync when you're back online.")
     }
 
     /// Runs the task's agent and says honestly how it went (as the web does): a draft waiting in
@@ -256,7 +256,7 @@ private struct PDCompleteSheet: View {
             .navigationTitle(request.needsApproval ? "Send for approval" : "Mark done")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(request.needsApproval ? "Send" : "Done") { onDone(note.trimmedOrNil) }
                         .disabled(request.needsEvidence && note.trimmedOrNil == nil)
@@ -318,7 +318,7 @@ private struct PDSnoozeSheet: View {
             .navigationTitle("Snooze")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Snooze") {
                         if let reason = reason.trimmedOrNil { onSnooze(until, reason) }
@@ -373,7 +373,7 @@ private struct PDAssignSheet: View {
             }
             .navigationTitle("Assign to")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             .task { await load() }
         }
     }
@@ -417,7 +417,7 @@ private struct PDLogContactSheet: View {
             .navigationTitle("Log a contact")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Log it") { onLog(PDContactLogForm.body(channel: channel, outcome: outcome, who: who, note: note)) }
                         .accessibilityIdentifier("pd.logContact.save")

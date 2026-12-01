@@ -115,7 +115,7 @@ struct PartProposalSheet: View {
             .navigationTitle("Replace part")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Propose") { submit() }
                         .disabled(!model.canSubmit || !connectivity.isOnline)

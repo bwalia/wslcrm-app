@@ -306,7 +306,7 @@ struct PDNewDealSheet: View {
             .navigationTitle("New deal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create") { Task { await create() } }
                         .disabled(saving || address.trimmedOrNil == nil || postcode.trimmedOrNil == nil)
@@ -651,7 +651,7 @@ struct PDMoveStageSheet: View {
             }
             .navigationTitle("Move deal")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } } }
         }
     }
 

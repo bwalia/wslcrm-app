@@ -305,7 +305,7 @@ struct CMSEntryEditorView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         if dirty {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: .wsCancel) {
                 Button("Cancel") { confirmingDiscard = true }
                     .accessibilityIdentifier("cms.editor.cancel")
             }

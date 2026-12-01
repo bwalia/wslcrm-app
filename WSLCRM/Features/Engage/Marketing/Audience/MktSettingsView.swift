@@ -121,7 +121,7 @@ struct MktSettingsView: View {
                         .accessibilityIdentifier("mkt.settings.save")
                 }
                 if !changes.isEmpty {
-                    ToolbarItem(placement: .cancellationAction) {
+                    ToolbarItem(placement: .wsCancel) {
                         Button("Undo changes") { reset() }
                             .disabled(saving)
                     }

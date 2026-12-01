@@ -177,7 +177,7 @@ private struct PDPlaybookSheet: View {
             .navigationTitle(edit.record == nil ? "New section" : "Edit section")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(saving || title.trimmedOrNil == nil || key.isEmpty)

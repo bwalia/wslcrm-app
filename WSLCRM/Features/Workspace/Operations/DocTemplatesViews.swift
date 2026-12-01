@@ -198,7 +198,7 @@ private struct DocTemplateCloneView: View {
         .navigationTitle("Copy template")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Copy") { Task { await copy() } }
                     .disabled(saving || name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -673,7 +673,7 @@ private struct DocTemplateVariablesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Find a variable")
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } }
         }
     }
 }
@@ -730,7 +730,7 @@ struct DocTemplateVersionsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } }
         }
         .confirmationDialog("Restore this version?", isPresented: Binding(
             get: { restoring != nil }, set: { if !$0 { restoring = nil } }), titleVisibility: .visible) {
@@ -1206,7 +1206,7 @@ struct RenderTemplateEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(working)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Create" : "Save") { Task { await save() } }
                     .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty

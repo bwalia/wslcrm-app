@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import WSLCRM
 
@@ -80,6 +81,84 @@ final class InvoiceExtrasTests: XCTestCase {
         XCTAssertEqual(try body(project: "x", template: "tpl-2")["document_template_uuid"] as? String, "tpl-2")
         XCTAssertEqual(try body(project: "x", template: "")["document_template_uuid"] as? String, "",
                        "Workspace default")
+    }
+
+    func testEditSendsTheAddressOnlyWhenChanged() throws {
+        // Live test 1 Dec 2026: every Edit › Save failed ("A value in the request has the wrong format") because the
+        // address went as "" each time and the server's column is JSON.
+        let current = try invoice(#","customer_address":"1 High St""#)
+        func body(_ address: String) throws -> [String: Any] {
+            try object(InvoiceEditSheet.body(invoice: current, customerName: "Acme", customerEmail: "", customerAddress: address,
+                                             issueDate: Date(), dueDate: Date(), currency: "GBP", terms: "30",
+                                             customerNumber: "INV-1", poNumber: "", methodUuid: "", notes: "",
+                                             project: "Loft", orderedBy: "Sam"))
+        }
+        XCTAssertNil(try body(" 1 High St ")["customer_address"], "unchanged: left out")
+        XCTAssertEqual(try body("2 Low St")["customer_address"] as? [String: String], ["line1": "2 Low St"],
+                       "changed: as the object the server keeps")
+        XCTAssertEqual(try body("")["customer_address"] as? [String: String], [:], "emptied: {} clears it")
+        let none = try invoice("")
+        let untouched = try object(InvoiceEditSheet.body(invoice: none, customerName: "Acme", customerEmail: "", customerAddress: "",
+                                                         issueDate: Date(), dueDate: Date(), currency: "GBP", terms: "",
+                                                         customerNumber: "INV-1", poNumber: "", methodUuid: "", notes: "",
+                                                         project: "Loft", orderedBy: "Sam"))
+        XCTAssertNil(untouched["customer_address"], "no address before or after: nothing sent")
+        XCTAssertEqual(untouched["project"] as? String, "Loft")
+    }
+
+    // MARK: The address (customer_address is a JSON column)
+
+    /// Live test 1 Dec 2026: a new invoice with an address failed on every server ("A value in the request has the wrong
+    /// format"): it went as text, and InvoiceQueries stores only an object.
+    func testTheAddressGoesAsTheObjectTheServerKeeps() throws {
+        func sent(_ text: String) throws -> [String: String]? {
+            try object(InvoiceCreateSheet.body(name: "Acme", email: "", address: text, issued: Date(), terms: 30,
+                                               currency: "GBP", notes: "", poNumber: "", methodUuid: "", items: []))["customer_address"]
+                as? [String: String]
+        }
+        XCTAssertEqual(try sent("4 Dock Street\nBristol BS2 0AA\nUnited Kingdom"),
+                       ["line1": "4 Dock Street", "city": "Bristol", "postcode": "BS2 0AA", "country": "United Kingdom"])
+        XCTAssertEqual(try sent("4 Dock Street, Bristol, BS2 0AA"),
+                       ["line1": "4 Dock Street", "city": "Bristol", "postcode": "BS2 0AA"], "one line: split at its commas")
+        XCTAssertEqual(try sent("Unit 3\nRiverside Park\nOld Road\nLeeds\nLS1 1AA"),
+                       ["line1": "Unit 3", "line2": "Riverside Park, Old Road", "city": "Leeds", "postcode": "LS1 1AA"])
+        XCTAssertEqual(try sent("12 Rue de Rivoli\nParis 75001\nFrance"),
+                       ["line1": "12 Rue de Rivoli", "city": "Paris 75001", "country": "France"])
+        XCTAssertEqual(try sent("1 High St"), ["line1": "1 High St"])
+        XCTAssertNil(try sent(" \n "), "none: left out")
+    }
+
+    func testAnAddressShowsWhetherTheServerKeptAnObjectOrText() throws {
+        let object = try invoice(#","customer_address":{"company":"Harbour VFX","line1":"4 Dock Street","city":"Bristol","county":"Avon","postcode":"BS2 0AA","country":"United Kingdom"}"#)
+        XCTAssertEqual(object.customerAddress, "Harbour VFX\n4 Dock Street\nBristol, Avon\nBS2 0AA\nUnited Kingdom",
+                       "in the order the server prints it (DocumentContext.address_lines)")
+        XCTAssertEqual(try invoice(#","customer_address":" 1 High St\nLeeds ""#).customerAddress, "1 High St\nLeeds")
+        XCTAssertEqual(try invoice(#","customer_address":{"address_line1":"9 Mill Lane","postal_code":"M1 1AA"}"#).customerAddress,
+                       "9 Mill Lane\nM1 1AA")
+        XCTAssertEqual(try invoice(#","customer_address":["1 High St","Leeds"]"#).customerAddress, "1 High St\nLeeds")
+        XCTAssertNil(try invoice(#","customer_address":{}"#).customerAddress, "the column's default")
+        XCTAssertNil(try invoice(#","customer_address":[]"#).customerAddress, "an empty object comes back as []")
+        XCTAssertNil(try invoice(#","customer_address":null"#).customerAddress)
+
+        // What the app sends reads back as the lines that were typed.
+        let typed = "4 Dock Street\nBristol\nBS2 0AA\nUnited Kingdom"
+        let stored = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder.opsAPI().encode(InvoiceAddress(text: typed)))
+        XCTAssertEqual(InvoiceAddress.text(stored), typed)
+    }
+
+    // MARK: A link the role can't open
+
+    /// Live test 1 Dec 2026: a rep (no invoices permission) who tapped an invoice link was left on Home, told nothing.
+    @MainActor
+    func testALinkTheRoleCantOpenSaysWhy() {
+        let rep = PermissionSet(isAdmin: false, isOwner: false, grants: ["crm_leads": ["read"]], menuKeys: [])
+        var path = NavigationPath()
+        XCTAssertFalse(RecordLinks.append(.invoice("inv-1"), to: &path, permissions: rep))
+        XCTAssertEqual(RecordLinks.blockedMessage(.invoice("inv-1")),
+                       "Your role doesn't include invoices. Ask your manager if you need them.")
+        XCTAssertEqual(RecordLinks.blockedMessage(.quote("q-1")),
+                       "Your role doesn't include quotes. Ask your manager if you need them.")
+        XCTAssertTrue(RecordLinks.append(.lead("l-1"), to: &path, permissions: rep), "what the role has still opens")
     }
 
     // MARK: Online invoice (#1069, #1072)

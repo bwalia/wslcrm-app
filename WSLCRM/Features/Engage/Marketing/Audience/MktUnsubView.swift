@@ -241,7 +241,7 @@ struct MktUnsubBlockForm: View {
         .navigationTitle("Block an address")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Block") { Task { await block() } }
                     .disabled(saving || address.trimmingCharacters(in: .whitespaces).isEmpty)

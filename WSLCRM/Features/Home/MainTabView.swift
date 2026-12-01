@@ -22,6 +22,8 @@ struct MainTabView: View {
     @State private var appsPath = NavigationPath()
     @State private var commandFocus = 0
     @State private var showingSearch = false
+    /// Why a link to a record didn't open (the role doesn't include it), shown instead of leaving the person on Home.
+    @State private var blockedLink: String?
 
     var body: some View {
         let policy = NavigationPolicy(session: session)
@@ -36,6 +38,11 @@ struct MainTabView: View {
         }
         .sheet(isPresented: $showingPendingChanges) {
             NavigationStack { PendingChangesView() }.wsSettingsSheetSize()
+        }
+        .alert("You can't open this", isPresented: Binding(get: { blockedLink != nil }, set: { if !$0 { blockedLink = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(blockedLink ?? "")
         }
         .onAppear {
             activatePreferences()
@@ -298,6 +305,8 @@ struct MainTabView: View {
                 if RecordLinks.append(link.target, to: &path, permissions: session.permissions) {
                     selection = .home
                     homePath = path
+                } else {
+                    blockedLink = RecordLinks.blockedMessage(link.target)
                 }
                 return
             }
@@ -394,5 +403,19 @@ enum RecordLinks {
         default: return false
         }
         return true
+    }
+
+    /// What to say when `append` refused a link: the role doesn't include that area, and who can change that.
+    static func blockedMessage(_ target: AppDeepLink.Target) -> String {
+        let area: String? = switch target {
+        case .lead: "leads"
+        case .customer: "customers"
+        case .order: "shop orders"
+        case .quote: "quotes"
+        case .invoice: "invoices"
+        default: nil
+        }
+        guard let area else { return "Your role doesn't include this page. Ask your manager if you need it." }
+        return "Your role doesn't include \(area). Ask your manager if you need them."
     }
 }

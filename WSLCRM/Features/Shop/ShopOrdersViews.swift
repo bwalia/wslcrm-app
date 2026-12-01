@@ -465,7 +465,7 @@ private struct ShopFulfilmentForm: View {
         .navigationTitle(shipping ? "Mark as shipped" : "Fulfilment")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(shipping ? "Mark shipped" : "Save") {
                     saving = true

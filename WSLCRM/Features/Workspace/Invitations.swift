@@ -254,7 +254,7 @@ struct CreateWorkspaceSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled(saving)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create") { Task { await create() } }
                         .disabled(saving || name.trimmedOrNil == nil)

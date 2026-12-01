@@ -805,7 +805,7 @@ struct ChatAssistantAreasSheet: View {
             .wsSheetSearchable(text: $filter, prompt: "Find a page")
             .navigationTitle("Ask AI about…")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
         }
         .wsMacSheetSize()
     }
@@ -1005,7 +1005,7 @@ final class ChatDictation {
     func start() async {
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-GB")) ?? SFSpeechRecognizer(),
               recognizer.isAvailable else {
-            state = .unavailable("Speaking isn't available on this phone right now — type your request instead.")
+            state = .unavailable("Speaking isn't available on \(MacSupport.thisDevice) right now — type your request instead.")
             return
         }
         guard recognizer.supportsOnDeviceRecognition else {

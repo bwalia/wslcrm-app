@@ -21,7 +21,7 @@ struct POSCheckoutView: View {
             .navigationTitle(model.cart.itemCount == 0 ? "This sale" : "This sale (\(model.cart.itemCount))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Keep selling") { dismiss() }
                 }
                 if !model.cart.lines.isEmpty {

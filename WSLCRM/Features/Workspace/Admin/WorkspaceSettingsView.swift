@@ -119,7 +119,7 @@ private struct WorkspaceSettingsForm: View {
                     .accessibilityIdentifier("workspaceSettings.save")
             }
             if draft != original {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Undo changes") { draft = original }
                         .accessibilityIdentifier("workspaceSettings.reset")
                 }

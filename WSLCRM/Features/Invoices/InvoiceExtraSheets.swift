@@ -62,7 +62,10 @@ struct InvoiceEditSheet: View {
             poNumber: poNumber.trimmingCharacters(in: .whitespaces), paymentMethodUuid: methodUuid,
             // Only a draft's number can change; "" puts the internal number back.
             customerInvoiceNumber: invoice.status == .draft ? customerNumber.trimmingCharacters(in: .whitespaces) : nil,
-            customerAddress: customerAddress.trimmingCharacters(in: .whitespacesAndNewlines),
+            // Sent only when changed, like the template, and as the object the server keeps (`InvoiceAddress`; it refuses
+            // typed text). Emptied, it goes as {}, which clears it.
+            customerAddress: Optional(customerAddress.trimmingCharacters(in: .whitespacesAndNewlines))
+                .flatMap { $0 == (invoice.customerAddress ?? "") ? nil : InvoiceAddress(text: $0) },
             customerVatNumber: customerVatNumber.trimmingCharacters(in: .whitespaces),
             project: project.trimmingCharacters(in: .whitespacesAndNewlines),
             orderedBy: orderedBy.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -150,7 +153,7 @@ struct InvoiceEditSheet: View {
                 templates = ((try? await DocTemplatesAPI(services).list(kind: .invoice)) ?? []).filter(\.isActive)
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         saving = true
@@ -171,6 +174,7 @@ struct InvoiceEditSheet: View {
             }
             .interactiveDismissDisabled(saving)
         }
+        .wsSettingsSheetSize()
     }
 }
 
@@ -325,7 +329,7 @@ struct InvoiceFromTimesheetsSheet: View {
             }
             .task(id: "\(customer?.uuid ?? "")-\(from.timeIntervalSince1970)-\(to.timeIntervalSince1970)") { await loadPreview() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create invoice") { Task { await generate() } }
                         .disabled(!(preview.value?.canInvoice ?? false) || generating)

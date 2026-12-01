@@ -528,7 +528,7 @@ struct TaxCategoryPicker: View {
         .searchable(text: $search, prompt: "Search categories")
         .navigationTitle("Choose a category")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
     }
 
     private var groups: [(title: String, rows: [Record])] {

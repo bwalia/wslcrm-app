@@ -117,7 +117,7 @@ struct CMSMediaLibraryView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         if pick != nil {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {

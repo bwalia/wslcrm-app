@@ -151,12 +151,13 @@ struct Invoice: Identifiable, Hashable, Sendable {
     var canSend: Bool { status == .draft }
     /// Emailing works in any state but void: a draft is marked sent, later ones are sent again.
     var canEmail: Bool { status != .void && status != .cancelled }
-    /// Overdue invoices are emailed as a reminder.
-    var emailActionTitle: String {
+    /// The email button, as the web's: "Send" on a draft, "Email invoice" after. "Email again" only once History shows
+    /// one reached the customer (`emailedBefore`): being issued isn't being emailed. An overdue one is a reminder.
+    func emailActionTitle(emailedBefore: Bool = false) -> String {
         switch displayStatus {
-        case .draft: "Email to customer"
+        case .draft: "Send"
         case .overdue: "Send a reminder"
-        default: "Email again"
+        default: emailedBefore ? "Email again" : "Email invoice"
         }
     }
     var canVoid: Bool { status != .void }
@@ -206,7 +207,8 @@ extension Invoice: Decodable {
         poNumber = c.decodeFlexibleString(forKey: .poNumber)?.trimmedOrNil
         paymentMethodUuid = (try? c.decodeIfPresent(String.self, forKey: .paymentMethodUuid))?.trimmedOrNil
         paymentMethod = try? c.decodeIfPresent(PaymentMethodInfo.self, forKey: .paymentMethod)
-        customerAddress = (try? c.decodeIfPresent(String.self, forKey: .customerAddress))?.trimmedOrNil
+        // Text, or the object the server keeps (`InvoiceAddress`): either is shown as lines.
+        customerAddress = InvoiceAddress.text(try? c.decodeIfPresent(JSONValue.self, forKey: .customerAddress))
         customerVatNumber = c.decodeFlexibleString(forKey: .customerVatNumber)?.trimmedOrNil
         let meta = InvoiceDocMeta.read(c)
         documentTemplateUuid = (try? c.decodeIfPresent(String.self, forKey: .documentTemplateUuid))?.trimmedOrNil
@@ -506,7 +508,8 @@ struct InvoiceHeaderBody: Encodable, Sendable, Equatable {
     var paymentMethodUuid: String?
     /// The number the customer sees; drafts only ("" = the internal number).
     var customerInvoiceNumber: String?
-    var customerAddress: String?
+    /// Always an object: the server's column is JSON and every version takes one (text is refused). `{}` clears it.
+    var customerAddress: InvoiceAddress?
     /// The server tidies it ("gb 123 4567 89" → "GB123456789"); "" clears it.
     var customerVatNumber: String?
     /// New invoices only: the customer record it's for. Without `customer_vat_number` the server copies theirs.
@@ -516,6 +519,67 @@ struct InvoiceHeaderBody: Encodable, Sendable, Equatable {
     var orderedBy: String?
     /// The invoice template it prints with ("" = the workspace's default).
     var documentTemplateUuid: String?
+}
+
+/// An invoice's "Bill to" address, as the server keeps it (`customer_address`, a JSON column). `InvoiceQueries` stores an
+/// object as JSON and refuses typed text ("A value in the request has the wrong format"), on every server version, so the
+/// app always sends an object, in the keys the web and the shop send and the server prints from
+/// (`DocumentContext.address_lines`, the e-invoice), empty ones left out. People type and read it as lines.
+struct InvoiceAddress: Encodable, Equatable, Sendable {
+    var line1: String?
+    var line2: String?
+    var city: String?
+    var postcode: String?
+    var country: String?
+
+    /// Typed lines, in order: the first is the street, the last the town, a UK postcode and a country on the end come
+    /// off into their own keys, and any lines between are joined into line2. One line is split at its commas, as the
+    /// server reads one. Empty text is `{}`, which clears the address.
+    init(text: String) {
+        var lines = text.split(whereSeparator: \.isNewline).compactMap { String($0).trimmedOrNil }
+        if lines.count == 1 { lines = lines[0].split(separator: ",").compactMap { String($0).trimmedOrNil } }
+        if lines.count > 1, let last = lines.last, Self.isCountry(last) { country = lines.removeLast() }
+        // A UK postcode at the end of the last line ("Leeds LS1 1AA").
+        if lines.count > 1, let last = lines.last,
+           let match = last.firstMatch(of: /\b([A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2})$/.ignoresCase()) {
+            postcode = String(match.output.1)
+            let town = last[..<match.range.lowerBound].trimmingCharacters(in: .whitespaces.union(.punctuationCharacters))
+            if town.isEmpty { lines.removeLast() } else { lines[lines.count - 1] = town }
+        }
+        line1 = lines.first
+        if lines.count > 1 { city = lines.last }
+        if lines.count > 2 { line2 = lines[1..<(lines.count - 1)].joined(separator: ", ") }
+    }
+
+    /// The address as lines to show and edit: the server's object in the order it prints one, text (or older JSON text)
+    /// as it is, a list line by line. nil when there's nothing (`{}`, `[]`, null).
+    static func text(_ value: JSONValue?) -> String? {
+        switch value {
+        case .string(let s):
+            if s.trimmingCharacters(in: .whitespaces).hasPrefix("{"),
+               let decoded = try? JSONDecoder().decode(JSONValue.self, from: Data(s.utf8)) { return text(decoded) }
+            return s.trimmingCharacters(in: .whitespacesAndNewlines).trimmedOrNil
+        case .array(let list):
+            return list.compactMap { $0.stringValue?.trimmedOrNil }.joined(separator: "\n").trimmedOrNil
+        case .object(let o):
+            func part(_ keys: String...) -> String? { keys.lazy.compactMap { o[$0]?.stringValue?.trimmedOrNil }.first }
+            let town = [part("city", "town"), part("county"), part("state")].compactMap { $0 }.joined(separator: ", ")
+            return [part("company"), part("line1", "address1", "address_line1", "addressLine1"),
+                    part("line2", "address2", "address_line2", "addressLine2"), town.trimmedOrNil,
+                    part("postcode", "postal_code", "postalCode"), part("country")]
+                .compactMap { $0 }.joined(separator: "\n").trimmedOrNil
+        default:
+            return nil
+        }
+    }
+
+    /// A country on the address's last line: "United Kingdom", "UK", "England", "France" (any country's English name).
+    private static func isCountry(_ line: String) -> Bool {
+        let name = line.lowercased()
+        if ["uk", "gb", "great britain", "england", "scotland", "wales", "northern ireland"].contains(name) { return true }
+        let english = Locale(identifier: "en_GB")
+        return Locale.Region.isoRegions.contains { english.localizedString(forRegionCode: $0.identifier)?.lowercased() == name }
+    }
 }
 
 struct LineItemBody: Encodable, Sendable, Equatable, Hashable {

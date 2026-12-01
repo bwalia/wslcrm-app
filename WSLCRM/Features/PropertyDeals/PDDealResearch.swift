@@ -383,7 +383,7 @@ struct PDAddPropertySheet: View {
             .navigationTitle("Add the property")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") { Task { await save() } }
                         .disabled(saving || address.trimmedOrNil == nil || postcode.trimmedOrNil == nil)

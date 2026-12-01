@@ -293,7 +293,7 @@ struct FilingRequestDetailView: View {
         .navigationTitle(kind == "filed" ? "Mark as filed" : kind == "needs_info" ? "Ask the customer" : "Return to customer")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { action = nil } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { action = nil } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(kind == "filed" ? "Confirm filed" : kind == "needs_info" ? "Send question" : "Return") {
                     Task {

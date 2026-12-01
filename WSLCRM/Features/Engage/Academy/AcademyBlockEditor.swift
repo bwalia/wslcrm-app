@@ -91,7 +91,7 @@ struct AcademyBlockEditor: View {
         .navigationTitle(isNew ? "Add \(block.kindName.lowercased())" : block.kindName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isNew ? "Add" : "Done") { save() }
                     .accessibilityIdentifier("academy.block.save")

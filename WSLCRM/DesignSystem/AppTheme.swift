@@ -227,7 +227,7 @@ final class ThemeStore {
             try FileManager.default.createDirectory(at: customLogoURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try png.write(to: customLogoURL, options: .atomic)
         } catch {
-            problem = "The picture couldn't be saved on this phone."
+            problem = "The picture couldn't be saved on \(MacSupport.thisDevice)."
             return false
         }
         problem = nil

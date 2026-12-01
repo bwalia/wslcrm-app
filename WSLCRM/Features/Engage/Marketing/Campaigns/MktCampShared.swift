@@ -254,7 +254,7 @@ struct MktCampAskAISheet: View {
         .navigationTitle("Ask AI")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } }
             ToolbarItem(placement: .primaryAction) {
                 Button("New chat") { Task { await reset() } }
                     .disabled(status == "running")

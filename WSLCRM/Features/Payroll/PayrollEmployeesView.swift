@@ -215,7 +215,7 @@ struct PayrollEmployeeFormView: View {
         .navigationTitle(employee == nil ? "Add an employee" : "\(form.firstName) \(form.lastName)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button(canSave ? "Cancel" : "Done") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button(canSave ? "Cancel" : "Done") { dismiss() } }
             if canSave {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(busy ? "Saving…" : employee == nil ? "Add" : "Save") { Task { await save() } }

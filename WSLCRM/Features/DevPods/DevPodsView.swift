@@ -55,6 +55,9 @@ private struct DevPodProjectsList: View {
     @State private var state: LoadState<[DevPod]> = .idle
     @State private var feedback: Feedback = .none
     @State private var busy: String?
+    /// devpods.create (the server's `meta.can_create`): New project shows.
+    @State private var canCreate = false
+    @State private var creating = false
 
     private var api: DevPodsAPI { DevPodsAPI(services) }
 
@@ -73,9 +76,19 @@ private struct DevPodProjectsList: View {
                 Section { InlineErrorRow(error: error) { Task { await load() } } }
             case .loaded(let pods) where pods.isEmpty:
                 Section {
-                    ContentUnavailableView("No dev projects yet", systemImage: "chevron.left.forwardslash.chevron.right",
-                                           description: Text("You see the projects you’re a member of. Ask a project’s owner to add "
-                                                             + "you to it: it then appears here."))
+                    ContentUnavailableView {
+                        Label("No dev projects yet", systemImage: "chevron.left.forwardslash.chevron.right")
+                    } description: {
+                        // What they can do: make one (devpods.create), or be added to one.
+                        Text(canCreate ? "Make one with New project: you’ll be its owner, and it appears here."
+                             : "You see the projects you’re a member of. Ask a project’s owner to add you to it: it then appears here.")
+                    } actions: {
+                        if canCreate {
+                            Button("New project", systemImage: "plus") { creating = true }
+                                .buttonStyle(.borderedProminent)
+                                .accessibilityIdentifier("devpods.new.empty")
+                        }
+                    }
                 }
             case .loaded(let pods):
                 Section { ForEach(pods) { row($0) } }
@@ -83,6 +96,20 @@ private struct DevPodProjectsList: View {
         }
         .wsDetailList()
         .wsRefreshable { await load() }
+        .toolbar {
+            if canCreate {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("New project", systemImage: "plus") { creating = true }.accessibilityIdentifier("devpods.new")
+                }
+            }
+        }
+        .sheet(isPresented: $creating) {
+            DevPodCreateSheet(api: api) { name, started in
+                feedback = .done(started ? "\(name) made, and starting: it’s ready in a minute or two. You’re its owner."
+                                 : "\(name) made. You’re its owner: Start it when you need it.")
+                Task { await load() }
+            }
+        }
         .task {
             await load()
             // Follow the controller as it starts or stops a pod, as the web's page does.
@@ -144,7 +171,9 @@ private struct DevPodProjectsList: View {
     private func load() async {
         if state.value == nil { state = .loading }
         do {
-            state = .loaded(try await api.projects())
+            let loaded = try await api.projects()
+            canCreate = loaded.canCreate
+            state = .loaded(loaded.pods)
         } catch {
             let apiError = error.asAPIError
             if case .cancelled = apiError { return }
@@ -157,6 +186,93 @@ private struct DevPodProjectsList: View {
         defer { busy = nil }
         let done = start ? "Starting \(pod.name). It’s ready in a minute or two." : "Stopping \(pod.name). Its files are kept."
         if await perform($feedback, done: done, { try await api.run(pod, start: start) }) { await load() }
+    }
+}
+
+/// New project (web: the "New dev project" dialog). The person becomes its owner.
+private struct DevPodCreateSheet: View {
+    let api: DevPodsAPI
+    let made: (_ name: String, _ started: Bool) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var new = NewDevPod()
+    @State private var saving = false
+    @State private var feedback: Feedback = .none
+    @State private var tried = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name, e.g. OpsAPI", text: $new.name).accessibilityIdentifier("devpods.new.name")
+                } footer: {
+                    Text("One pod per project, with its own storage. Each member gets their own editor, terminal and home in it.")
+                }
+                Section {
+                    TextField("Made from the name", text: $new.slug)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("Web address (optional)")
+                } footer: {
+                    Text("The first part of the project’s address. It can’t change later, and is never used again.")
+                }
+                Section {
+                    TextField("https://github.com/your-org/your-repo", text: $new.repos, axis: .vertical)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .lineLimit(2...5)
+                } header: {
+                    Text("Repositories (optional)")
+                } footer: {
+                    Text("One address a line, starting with https:// or git@.")
+                }
+                Section {
+                    Picker("Size for each member", selection: $new.size) {
+                        ForEach(NewDevPod.sizes, id: \.code) { Text($0.label).tag($0.code) }
+                    }
+                    LabeledContent("Stop when idle for") {
+                        HStack {
+                            TextField("60", text: $new.idleMinutes)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 90)
+                            Text("minutes").foregroundStyle(.secondaryText)
+                        }
+                    }
+                    Toggle("Start it now", isOn: $new.start)
+                } footer: {
+                    Text("0 minutes: it never stops by itself.")
+                }
+                if tried, let problem = new.problem {
+                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Tone.danger.textColor) }
+                }
+                FeedbackSection(feedback: feedback)
+            }
+            .navigationTitle("New project")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button { Task { await save() } } label: { if saving { ProgressView() } else { Text("Create") } }
+                        .disabled(saving || new.name.trimmedOrNil == nil)
+                        .accessibilityIdentifier("devpods.new.create")
+                }
+            }
+            .interactiveDismissDisabled(saving)
+        }
+        .wsMacSheetSize(width: 560, height: 640)
+    }
+
+    private func save() async {
+        tried = true
+        guard new.problem == nil else { return }
+        saving = true
+        defer { saving = false }
+        if await perform($feedback, done: "", { try await api.create(new) }) {
+            made(new.name.trimmingCharacters(in: .whitespacesAndNewlines), new.start)
+            dismiss()
+        }
     }
 }
 
@@ -343,7 +459,7 @@ private struct DevPodRenameSheet: View {
             .navigationTitle("Session title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         Task {
@@ -413,7 +529,7 @@ private struct DevPodTaskPicker: View {
             .wsSheetSearchable(text: $search, prompt: "Title or number")
             .navigationTitle("Link to a task")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             .task(id: search) {
                 if !search.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
                 guard !Task.isCancelled else { return }

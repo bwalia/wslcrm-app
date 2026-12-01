@@ -272,7 +272,7 @@ private struct ShopKnowledgeForm: View {
         .navigationTitle("Add knowledge")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add and index") { Task { await save() } }
                     .disabled(saving)

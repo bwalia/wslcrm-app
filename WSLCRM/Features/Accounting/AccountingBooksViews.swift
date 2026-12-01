@@ -211,7 +211,7 @@ struct BankImportForm: View {
         .navigationTitle("Import bank statement")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(busy ? "Importing…" : "Import") { Task { await send() } }
                     .disabled(csv.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy)
@@ -273,7 +273,7 @@ struct ReconcileForm: View {
         .navigationTitle("Reconcile")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(busy ? "Saving…" : "Reconcile") { Task { await send() } }.disabled(account == nil || busy)
                     .accessibilityIdentifier("accounting.reconcile.send")
@@ -488,7 +488,7 @@ struct AddExpenseForm: View {
         .navigationTitle("Add expense")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(busy ? "Saving…" : "Save") { Task { await save() } }
                     .disabled(busy || description.isEmpty || Decimal(string: amount) == nil || category.isEmpty)
@@ -605,7 +605,7 @@ struct JournalEntryForm: View {
         .navigationTitle("Journal entry")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(busy ? "Saving…" : "Create") { Task { await save() } }.disabled(busy || problem != nil)
                     .accessibilityIdentifier("accounting.journal.save")
@@ -837,7 +837,7 @@ struct NewBookkeepingVATReturnForm: View {
         .navigationTitle("New VAT return")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(busy ? "Working…" : "Work it out") { Task { await send() } }.disabled(busy)
             }

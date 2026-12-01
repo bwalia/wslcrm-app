@@ -185,7 +185,7 @@ private struct MktPixelNewForm: View {
         .navigationTitle("New pixel")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(saving ? "Creating…" : "Create pixel") { Task { await save() } }
                     .disabled(saving)

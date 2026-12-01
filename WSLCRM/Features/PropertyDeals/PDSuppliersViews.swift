@@ -328,7 +328,7 @@ struct PDSupplierFormSheet: View {
             .navigationTitle(supplier == nil ? "Add a supplier" : "Edit supplier")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(supplier == nil ? "Add" : "Save") { Task { await save() } }
                         .disabled(saving || (values["name"] ?? "").trimmedOrNil == nil || kinds.isEmpty)
@@ -466,7 +466,7 @@ struct PDBookNearestSheet: View {
             .navigationTitle("Book the nearest")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create booking task") { Task { await createTask() } }
                         .disabled(working || deal.isEmpty || (rows ?? []).isEmpty)

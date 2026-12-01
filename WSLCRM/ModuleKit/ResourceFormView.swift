@@ -230,7 +230,7 @@ struct ResourceFormView: View {
         .navigationTitle(existing == nil ? "New \(descriptor.noun)" : "Edit \(descriptor.noun)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving)
@@ -329,7 +329,7 @@ struct ActionInputForm: View {
         .navigationTitle(action.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(action.title) {
                     Task {
@@ -563,7 +563,7 @@ struct ReferencePicker: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             if let clear {
                 ToolbarItem(placement: .destructiveAction) {
                     Button("None") { clear(); dismiss() }

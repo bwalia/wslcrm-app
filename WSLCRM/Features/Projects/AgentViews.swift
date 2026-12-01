@@ -382,7 +382,7 @@ struct ReviewSheet: View {
             .navigationTitle("Review \(task.reference)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(approved ? "Approve" : "Send back") {
                         busy = true

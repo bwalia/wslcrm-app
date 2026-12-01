@@ -79,7 +79,7 @@ struct MktEmailBlockEditor: View {
         .navigationTitle(isNew ? "Add \(block.kindLabel.lowercased())" : block.kindLabel)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isNew ? "Add" : "Save") { save() }
                     .disabled(uploading)
@@ -602,7 +602,7 @@ private struct MktEmailLinkSheet: View {
         .navigationTitle(draft.isChange ? "Change the link" : "Add a link")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save link") {
                     let value = href.trimmingCharacters(in: .whitespaces)
