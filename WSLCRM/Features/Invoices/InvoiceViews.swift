@@ -952,6 +952,7 @@ struct LineItemSheet: View {
                 if item == nil, let preferred = taxRates.first(where: \.isDefault) { body_.taxRate = preferred.rate }
             }
         }
+        .wsMacSheetSize(width: 520, height: 520)
     }
 }
 
@@ -1091,6 +1092,7 @@ struct PaymentSheet: View {
                 }
             }
         }
+        .wsMacSheetSize(width: 520, height: 560)
     }
 }
 
@@ -1262,6 +1264,7 @@ struct InvoiceCreateSheet: View {
             }
             .interactiveDismissDisabled(saving)
         }
+        .wsSettingsSheetSize()
     }
 
     private func submit() {

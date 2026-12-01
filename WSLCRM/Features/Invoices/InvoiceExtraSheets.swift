@@ -174,6 +174,7 @@ struct InvoiceEditSheet: View {
             }
             .interactiveDismissDisabled(saving)
         }
+        .wsSettingsSheetSize()
     }
 }
 
