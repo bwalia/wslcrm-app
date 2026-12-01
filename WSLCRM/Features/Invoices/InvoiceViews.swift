@@ -331,8 +331,11 @@ struct InvoiceDetailView: View {
         .navigationTitle(state.value?.displayNumber ?? "Invoice")
         .navigationBarTitleDisplayMode(.inline)
         .shortLinkAction("/dashboard/invoices/\(invoiceUuid)", title: state.value.map { "Invoice \($0.displayNumber)" })
-        .task {
+        // By the uuid: a link to another invoice (a notification, a wslcrm:// link) can reuse this screen, as on the
+        // Mac, where it kept showing the invoice that was open.
+        .task(id: invoiceUuid) {
             if !shownOpening { notice = opening; shownOpening = true }
+            if let shown = state.value, shown.id != invoiceUuid { forgetShownInvoice() }
             await load()
         }
         .wsRefreshable { await load() }
@@ -786,6 +789,20 @@ struct InvoiceDetailView: View {
         }
         previewing = PDFPreviewItem(url: pdfURL, title: "Invoice \(invoice.displayNumber)", subtitle: pdfMadeWith,
                                     notice: pdfNotice)
+    }
+
+    /// Another invoice is opening in this screen: nothing of the one before may show or be acted on.
+    private func forgetShownInvoice() {
+        state = .idle
+        notice = nil
+        actionError = nil
+        pdfURL = nil
+        pdfNotice = nil
+        pdfMadeWith = nil
+        vat = nil
+        einvoice = nil
+        einvoiceURL = nil
+        online = nil
     }
 
     private func load() async {
