@@ -517,7 +517,7 @@ private struct AdminWorkspaceForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(working)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Create" : "Save") { Task { await save() } }
                     .disabled(working)
@@ -598,7 +598,7 @@ private struct AdminWorkspaceUserPicker: View {
         }
         .navigationTitle("Choose the owner")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
     }
 }
 
@@ -643,7 +643,7 @@ private struct AdminWorkspaceTransfer: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Transfer") { Task { await transfer() } }
                     .disabled(chosen == nil || working)

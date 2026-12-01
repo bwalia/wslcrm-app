@@ -234,7 +234,7 @@ struct MktCampCreateSheet: View {
         .navigationTitle("New campaign")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create draft") { Task { await create() } }
                     .disabled(saving)

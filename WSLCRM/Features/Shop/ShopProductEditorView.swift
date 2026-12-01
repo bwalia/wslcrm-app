@@ -45,7 +45,7 @@ struct ShopProductEditorView: View {
         .navigationTitle(isNew ? "New product" : (draft.name.isEmpty ? "Product" : draft.name))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isNew ? "Create" : "Save") { Task { await save() } }
                     .disabled(saving || !loaded || !canSave)
@@ -519,7 +519,7 @@ struct ShopMediaLibraryPicker: View {
         }
         .navigationTitle("Media library")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
     }
 
     private func load() async {

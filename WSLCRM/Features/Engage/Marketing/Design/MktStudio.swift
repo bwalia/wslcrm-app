@@ -869,7 +869,7 @@ private struct MktTemplateMergeFieldForm: View {
         .navigationTitle("Add a field")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") { Task { await save() } }
                     .disabled(saving || key.trimmingCharacters(in: .whitespaces).isEmpty || label.trimmingCharacters(in: .whitespaces).isEmpty)

@@ -116,7 +116,7 @@ struct SignatureCaptureSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(saving) }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() }.disabled(saving) }
             }
         }
     }

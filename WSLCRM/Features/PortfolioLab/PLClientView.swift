@@ -557,7 +557,7 @@ struct PLSlotPicker: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
         .task { await load() }
     }
 
@@ -598,7 +598,7 @@ struct PLReferrerPicker: View {
         .searchable(text: $search, prompt: "Search the referrer")
         .navigationTitle("Choose the referrer")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
         .task(id: search) {
             guard search.count >= 2 else { results = []; return }
             try? await Task.sleep(for: .milliseconds(300))

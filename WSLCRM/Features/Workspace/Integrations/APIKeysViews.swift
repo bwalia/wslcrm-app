@@ -331,7 +331,7 @@ private struct APIKeyCreateForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(saving)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Make key") { Task { await save() } }
                     .disabled(saving)
@@ -576,7 +576,7 @@ private struct APIKeyPersonalForm: View {
         .navigationTitle("New key")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Make key") { Task { await save() } }
                     .disabled(saving)

@@ -378,7 +378,7 @@ struct TemplateNameSheet: View {
             .navigationTitle(isRename ? "Rename template" : "Duplicate template")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isRename ? "Rename" : "Duplicate") { Task { await done() } }
                         .disabled(saving || trimmed.isEmpty)
@@ -450,7 +450,7 @@ struct NewTemplateSheet: View {
             .navigationTitle("New template")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() }.disabled(busy) }
             }
             .task(id: kind) { await loadStarters() }
             .onAppear {

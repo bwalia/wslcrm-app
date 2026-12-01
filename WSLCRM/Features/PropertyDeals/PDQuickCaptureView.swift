@@ -60,7 +60,7 @@ struct PDQuickCaptureView: View {
             .navigationTitle("Quick capture")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Cancel") { discardPhotosAndClose() }
                         .accessibilityIdentifier("pd.capture.cancel")
                 }

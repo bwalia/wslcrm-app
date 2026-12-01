@@ -377,7 +377,7 @@ struct PDStartRenovationSheet: View {
                 deals = (try? await services.pdRaw.rows("/deals", ["per_page": "100", "sort": "created"])) ?? []
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") {
                         saving = true

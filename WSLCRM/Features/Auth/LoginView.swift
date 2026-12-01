@@ -324,7 +324,7 @@ struct ForgotPasswordView: View {
             .navigationTitle("Reset password")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button(sent ? "Done" : "Cancel") { dismiss() }
                 }
             }

@@ -342,7 +342,7 @@ struct ProjectTaskPickerSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(picked.isEmpty ? button : "\(button) \(picked.count)") {
                         busy = true
@@ -440,7 +440,7 @@ struct EpicFormSheet: View {
             .navigationTitle(existing == nil ? "New epic" : "Edit epic")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(existing == nil ? "Create" : "Save") { Task { await save() } }
                         .disabled(busy || problem != nil)

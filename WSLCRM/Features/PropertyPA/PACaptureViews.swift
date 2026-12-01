@@ -133,7 +133,7 @@ struct PACaptureSheet: View {
             .navigationTitle("Tell your PA")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Cancel") { recorder.discard(); dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -648,7 +648,7 @@ struct PACorrectionSheet: View {
             .navigationTitle("Change")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Use this") { save(initial); dismiss() }
                         .disabled(initial.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -696,7 +696,7 @@ struct PANextActionCorrectionSheet: View {
             .navigationTitle("Change the next action")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Use this") {
                         save(PACaptureView.correctedNextAction(next.value, title: title, due: hasDue ? due : nil, reason: reason))

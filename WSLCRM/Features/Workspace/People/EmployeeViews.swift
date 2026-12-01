@@ -505,7 +505,7 @@ private struct EmployeeEditForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(working)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Add" : "Save") { Task { await save(fieldService: fieldService) } }
                     .disabled(working)
@@ -587,7 +587,7 @@ private struct EmployeeMemberPicker: View {
         }
         .navigationTitle("Choose a member")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
     }
 }
 
@@ -667,7 +667,7 @@ private struct EmployeeTeamMemberForm: View {
         .interactiveDismissDisabled(working)
         .task { roles = (try? await PeopleRoles.load(api)) ?? [] }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") { Task { await save(fieldService: fieldService) } }
                     .disabled(working)

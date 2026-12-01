@@ -666,7 +666,7 @@ private struct TimesheetEntrySheet: View {
             .navigationTitle(target.entry == nil ? "Add an entry" : "Edit entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         busy = true
@@ -730,7 +730,7 @@ private struct TimesheetDecisionSheet: View {
             .navigationTitle(decision == .approve ? "Approve" : "Send back")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(decision == .approve ? "Approve" : "Send back") {
                         busy = true
@@ -829,7 +829,7 @@ struct LogTimeSheet: View {
             .navigationTitle("Log time")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(busy || hours <= 0 || (!rate.isEmpty && Double(rate) == nil))
@@ -923,7 +923,7 @@ struct TimesheetTaskPickerSheet: View {
             .wsSheetSearchable(text: $search, prompt: "Search tasks")
             .navigationTitle("Task")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             .task(id: search) {
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }

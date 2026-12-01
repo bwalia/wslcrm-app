@@ -380,7 +380,7 @@ struct CTCompanyForm: View {
         .navigationTitle(company == nil ? "Add a company" : "Edit company")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(saving ? "Saving…" : "Save") { Task { await save() } }
                     .disabled(saving || name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -473,7 +473,7 @@ struct CTNewPeriodForm: View {
         .navigationTitle("New period")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(saving ? "Creating…" : "Create") { Task { await save() } }
                     .disabled(saving)

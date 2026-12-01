@@ -623,7 +623,7 @@ struct EngineerPickerSheet: View {
             .wsSheetSearchable(text: $search, prompt: "Find an engineer")
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             .task(id: search) {
                 try? await Task.sleep(for: .milliseconds(250))
                 await load()

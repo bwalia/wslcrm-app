@@ -127,7 +127,7 @@ struct PAAskView: View {
         .navigationTitle("Ask PA")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } }
             if session.permissions.pa(.create, "handoffs") {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { handingOff = true } label: { Label("Ask your manager", systemImage: "arrowshape.turn.up.right") }
@@ -254,7 +254,7 @@ struct PAHandoffSheet: View {
             .navigationTitle("Ask your manager")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(sent == nil ? "Cancel" : "Done") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button(sent == nil ? "Cancel" : "Done") { dismiss() } }
                 if sent == nil {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Send") { Task { await send() } }
@@ -508,7 +508,7 @@ struct PATeachSheet: View {
             .navigationTitle("Teach PA")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button(proposed?.isApproved == true || (proposed != nil && proposed?.scope != "personal" && !isManager) ? "Done" : "Cancel") { dismiss() }
                 }
                 if proposed == nil {

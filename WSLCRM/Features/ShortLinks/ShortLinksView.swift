@@ -221,7 +221,7 @@ struct ShortLinkCreateSheet: View {
             .navigationTitle("Shorten a link")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { Task { await save() } } label: { if saving { ProgressView() } else { Text("Shorten and copy") } }
                         .disabled(saving || target.trimmedOrNil == nil)

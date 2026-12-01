@@ -509,7 +509,7 @@ struct CRMAccountForm: View {
             .navigationTitle(account == nil ? "New account" : "Edit account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { submit() }
                         .disabled(body_.name.trimmingCharacters(in: .whitespaces).isEmpty || saving)
@@ -760,7 +760,7 @@ struct CRMContactForm: View {
             .navigationTitle(contact == nil ? "New contact" : "Edit contact")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         saving = true
@@ -881,7 +881,7 @@ private struct CRMContactChoices: View {
         .navigationTitle(accountId == nil ? "Choose a contact" : "Choose from the account")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .destructiveAction) { Button("None") { pick(nil) } }
         }
     }

@@ -453,7 +453,7 @@ struct ShopExportSheet: View {
             }
             .padding()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Done") { dismiss() } }
             }
         }
         .presentationDetents([.medium])

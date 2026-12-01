@@ -265,7 +265,7 @@ struct BankAccountForm: View {
                                            : "Change bank account")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(draft.uuid == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving || problem != nil || isExactDuplicate)

@@ -1005,7 +1005,7 @@ private struct VaultSecretForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(working)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(working)
@@ -1066,7 +1066,7 @@ private struct VaultFolderForm: View {
         .navigationTitle(folder == nil ? "New folder" : "Edit folder")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(folder == nil ? "Add" : "Save") {
                     Task {
@@ -1124,7 +1124,7 @@ private struct VaultChangeKeyForm: View {
         .navigationTitle("Change vault key")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Change") { Task { await change() } }
                     .disabled(working)
@@ -1237,7 +1237,7 @@ private struct VaultShareForm: View {
             people = (try? await store.people(matching: query)) ?? []
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Share") { Task { await share() } }
                     .disabled(working || person == nil || theirKey.isEmpty)

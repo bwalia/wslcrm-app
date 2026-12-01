@@ -130,7 +130,7 @@ struct ShopMarketSourceForm: View {
         .navigationTitle(source == nil ? "Add market source" : "Edit market source")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(source == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving || draft.problem != nil)

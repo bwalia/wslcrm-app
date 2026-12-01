@@ -427,7 +427,7 @@ private struct AdminUserCreateForm: View {
         .interactiveDismissDisabled(working)
         .task { roles = (try? await PeopleRoles.load(api)) ?? [] }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") { Task { await save() } }
                     .disabled(working)
@@ -563,7 +563,7 @@ private struct AdminUserEditForm: View {
         .navigationTitle("Edit account")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { Task { await save() } }
                     .disabled(working)

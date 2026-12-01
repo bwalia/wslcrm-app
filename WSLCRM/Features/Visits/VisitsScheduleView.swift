@@ -203,7 +203,7 @@ private struct VisitDatePicker: View {
             .navigationTitle("Go to a date")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Show") { choose(date); dismiss() }
                         .accessibilityIdentifier("visits.datePicker.show")

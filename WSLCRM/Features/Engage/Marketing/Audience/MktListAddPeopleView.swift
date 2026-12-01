@@ -85,7 +85,7 @@ struct MktListAddPeopleView: View {
         .navigationTitle("Add people")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(adding) }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() }.disabled(adding) }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     MktGuideView(focus: pending == nil && mode == .file ? "import-file" : "add-people", opensScreens: false)
@@ -554,7 +554,7 @@ struct MktListAddSMSView: View {
         }
         .navigationTitle("Add people")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
     }
 
     private func add() async {

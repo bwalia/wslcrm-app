@@ -410,7 +410,7 @@ struct PayrollApproveSheet: View {
         .navigationTitle("Approve this pay run")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Approve") { dismiss(); approve() }.disabled(!confirmed)
                     .accessibilityIdentifier("payroll.approve.send")

@@ -111,7 +111,7 @@ struct ShopRefundSheet: View {
             .onChange(of: full) { preview = nil }
             .onChange(of: returnedNet) { preview = nil }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if preview == nil {
                         Button("Check") { Task { await check() } }

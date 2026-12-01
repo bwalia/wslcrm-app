@@ -201,7 +201,7 @@ struct ShopMarkPaidForm: View {
         .navigationTitle("Mark as paid")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Mark paid") {
                     saving = true
@@ -403,7 +403,7 @@ private struct ShopSignatureCaptureView: View {
         .navigationTitle("Sign for the order")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(saving) }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() }.disabled(saving) }
         }
     }
 
@@ -586,7 +586,7 @@ private struct ShopCustomerUpdateForm: View {
         .navigationTitle("Update for the customer")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") {
                     saving = true

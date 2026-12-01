@@ -264,7 +264,7 @@ struct CMSWebhookForm: View {
         .navigationTitle(hook == nil ? "Add a website" : "Change website")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(saving ? "Saving…" : (hook == nil ? "Add website" : "Save")) { Task { await save() } }
                     .disabled(saving)

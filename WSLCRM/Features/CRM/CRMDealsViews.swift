@@ -850,7 +850,7 @@ struct CRMDealForm: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { submit() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || saving)
@@ -1090,7 +1090,7 @@ struct PipelineForm: View {
             .navigationTitle(pipeline == nil ? "New pipeline" : "Edit pipeline")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         saving = true

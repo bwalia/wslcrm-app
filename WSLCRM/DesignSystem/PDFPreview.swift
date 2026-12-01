@@ -80,7 +80,7 @@ struct PDFPreviewSheet<Extra: View>: View {
             .navigationTitle(item.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Close") { dismiss() }.accessibilityIdentifier("pdfPreview.close")
                 }
             }

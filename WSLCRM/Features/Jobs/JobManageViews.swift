@@ -21,11 +21,11 @@ struct JobEditSheet: View {
             case .failed(let error):
                 List { InlineErrorRow(error: error) { Task { await load() } } }
                     .navigationTitle("Edit job")
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+                    .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             default:
                 SkeletonList(rows: 4)
                     .navigationTitle("Edit job")
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+                    .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             }
         }
         .task { await load() }
@@ -151,7 +151,7 @@ struct PhaseFormSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         saving = true
@@ -329,7 +329,7 @@ struct JobItemFormSheet: View {
             .navigationTitle(item == nil ? "Add a line" : "Edit line")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(item == nil ? "Add" : "Save") { Task { await save() } }
                         .disabled(saving || values.trimmedDescription.isEmpty || values.quantity <= 0)
@@ -503,7 +503,7 @@ struct VisitFormSheet: View {
             .navigationTitle(visit == nil ? "Book a visit" : "Reschedule or reassign")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(notes.isEmpty ? "Cancel" : "Done") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button(notes.isEmpty ? "Cancel" : "Done") { dismiss() } }
                 if notes.isEmpty {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(visit == nil ? "Book" : "Save") { Task { await save() } }

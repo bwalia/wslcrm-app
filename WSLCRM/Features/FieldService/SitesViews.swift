@@ -83,7 +83,7 @@ private struct SitePickerSheet: View {
             .navigationTitle("Choose site")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 if canCreate {
                     ToolbarItem(placement: .primaryAction) {
                         Button("New site", systemImage: "plus") { creating = true }
@@ -185,7 +185,7 @@ struct SiteFormSheet: View {
             .navigationTitle(site == nil ? "New site" : "Edit site")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
                         .disabled(body_.name.trimmingCharacters(in: .whitespaces).isEmpty || saving || (site == nil && body_.customerUuid == nil))

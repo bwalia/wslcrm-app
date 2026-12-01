@@ -805,7 +805,7 @@ struct ChatAssistantAreasSheet: View {
             .wsSheetSearchable(text: $filter, prompt: "Find a page")
             .navigationTitle("Ask AI about…")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
         }
         .wsMacSheetSize()
     }

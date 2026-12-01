@@ -374,7 +374,7 @@ struct EditHomeSheet: View {
             .navigationTitle("Edit Home")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         HomePreferences.shared.choose(order: order.filter(shown.contains),

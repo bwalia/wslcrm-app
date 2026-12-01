@@ -505,7 +505,7 @@ struct MktCampScheduleSheet: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if let initial, initial > Date() { date = initial } }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Schedule") {
                     Task {
@@ -557,7 +557,7 @@ struct MktCampTextSheet: View {
             text = initial
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(button, role: destructive ? .destructive : nil) {
                     Task {

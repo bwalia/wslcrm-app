@@ -467,7 +467,7 @@ private struct RoleEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(saving || draft != original)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Create" : "Save") { Task { await save() } }
                     .disabled(saving)

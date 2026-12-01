@@ -337,7 +337,7 @@ struct AddMemberSheet: View {
             .navigationTitle("Add a member")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") { Task { await add() } }
                         .disabled(person == nil || busy)
@@ -495,7 +495,7 @@ struct LabelFormSheet: View {
             .navigationTitle(isNew ? "New label" : "Edit label")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -611,7 +611,7 @@ struct ProjectAISettingsSheet: View {
             .navigationTitle("AI settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(busy || !branchIsValid)

@@ -268,7 +268,7 @@ struct ShopCatalogImportView: View {
         }
         .navigationTitle("Import products")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button(result == nil ? "Cancel" : "Done") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button(result == nil ? "Cancel" : "Done") { dismiss() } } }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .json, .plainText]) { picked in
             switch picked {
             case .success(let url):

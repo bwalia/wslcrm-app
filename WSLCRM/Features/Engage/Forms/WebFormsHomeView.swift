@@ -324,7 +324,7 @@ struct WebFormNewFormView: View {
         .navigationTitle("New form")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(mode == 0 ? "Create" : "Create this form") { Task { await create() } }
                     .disabled(busy || (mode == 1 && draft == nil))

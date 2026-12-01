@@ -107,7 +107,7 @@ struct ShopEnquiryAnswerForm: View {
         .navigationTitle("Their answer")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             if policy.canUpdate {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save answer") { Task { await save() } }

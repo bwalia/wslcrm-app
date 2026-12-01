@@ -122,7 +122,7 @@ struct CMSMediaDetailView: View {
         .navigationTitle(CMSMedia.name(shown))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } }
         }
         .task { await load() }
         .confirmationDialog(CMSMedia.deleteMessage(shown).title, isPresented: $confirmingDelete, titleVisibility: .visible) {
@@ -269,7 +269,7 @@ struct CMSImageCropView: View {
         .navigationTitle("Crop or resize")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(saving ? "Saving…" : "Save copy") { Task { await save() } }
                     .disabled(saving || outWidth == nil || geometry == nil)

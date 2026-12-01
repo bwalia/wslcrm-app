@@ -15,6 +15,20 @@ extension View {
     }
 }
 
+extension ToolbarItemPlacement {
+    /// Where a sheet's Cancel or Close goes: use it instead of `.cancellationAction`. On the Mac (iOS 26) SwiftUI gives
+    /// the title bar's leading items an icon-sized slot, so "Cancel" showed as "C…" in a small circle (plain UIKit and
+    /// the trailing side size to the word). There it sits on the right, before Save, as in a Mac sheet; iPhone and iPad
+    /// keep it on the left.
+    static var wsCancel: ToolbarItemPlacement {
+        #if targetEnvironment(macCatalyst)
+        .topBarTrailing
+        #else
+        .cancellationAction
+        #endif
+    }
+}
+
 extension View {
     /// A sheet of many sections, like a settings window (the profile and its App settings): on the Mac a settings-window
     /// size, tall enough for its sections (the small default sheet cut them off with no sign that it scrolls); on iPad

@@ -698,7 +698,7 @@ struct MemberRolesSheet: View {
             .navigationTitle("Change roles")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(saving || !loaded || chosen == currentRoleIDs)
@@ -833,7 +833,7 @@ private struct WorkspaceInviteForm: View {
         .navigationTitle("Invite by email")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Send") { Task { await send() } }
                     .disabled(sending || !WorkspaceInviteForm.looksLikeEmail(email) || message.count > 500)
@@ -889,7 +889,7 @@ private struct WorkspaceAddExistingForm: View {
         .navigationTitle("Add a member")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") { Task { await add() } }
                     .disabled(saving || !WorkspaceInviteForm.looksLikeEmail(email))

@@ -185,7 +185,7 @@ struct CMSWebsiteUpdateSheet: View {
         .interactiveDismissDisabled(sending)
         .toolbar {
             if results.isEmpty {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Not now") { finish() }.disabled(sending)
                 }
                 ToolbarItem(placement: .confirmationAction) {

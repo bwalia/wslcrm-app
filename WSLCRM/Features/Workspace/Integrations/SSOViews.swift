@@ -369,7 +369,7 @@ private struct SSOProviderForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(saving)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(existing == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving)
@@ -446,7 +446,7 @@ private struct SSOMetadataSheet: View {
         .navigationTitle("Fill in from metadata")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Read it") { Task { await read() } }
                     .disabled(reading || xml.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

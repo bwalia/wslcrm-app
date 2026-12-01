@@ -153,7 +153,7 @@ struct InvoiceEditSheet: View {
                 templates = ((try? await DocTemplatesAPI(services).list(kind: .invoice)) ?? []).filter(\.isActive)
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         saving = true
@@ -329,7 +329,7 @@ struct InvoiceFromTimesheetsSheet: View {
             }
             .task(id: "\(customer?.uuid ?? "")-\(from.timeIntervalSince1970)-\(to.timeIntervalSince1970)") { await loadPreview() }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create invoice") { Task { await generate() } }
                         .disabled(!(preview.value?.canInvoice ?? false) || generating)

@@ -49,6 +49,8 @@ name; test descriptors and request bodies against real response shapes.
   `Section` inside a `List` — SwiftUI copies them onto every row and they clash. Put them on the
   List or a header view. Likewise a List row that shows nothing never appears, so it can't load
   its own data with `.task`: load from the screen.
+- A sheet's Cancel / Close uses `ToolbarItem(placement: .wsCancel)`, never `.cancellationAction`: on the Mac that slot
+  cuts the word to "C…" (`DesignSystem/MacChrome.swift`).
 - Shared helpers live in the core (`Core/Networking`, `ModuleKit`, `DesignSystem`). Before adding
   an extension on a shared type (`String`, `JSONValue`, `Record`, `APIError`), check one doesn't
   already exist — duplicates from different areas break the build.

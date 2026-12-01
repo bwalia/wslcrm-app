@@ -260,7 +260,7 @@ struct HealthFilterSheet: View {
         .navigationTitle("Filter and sort")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Show") {
                     apply(draft)

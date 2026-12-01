@@ -183,7 +183,7 @@ private struct BillingFeatureForm: View {
         .navigationTitle(feature == nil ? "New feature" : "Edit feature")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(feature == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving)
@@ -466,7 +466,7 @@ private struct BillingPlanForm: View {
         .navigationTitle(plan.map { "Edit \($0.name)" } ?? "New plan")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(plan == nil ? "Add" : "Save") { Task { await save() } }
                     .disabled(saving)
@@ -687,7 +687,7 @@ private struct BillingUpgradeForm: View {
         .navigationTitle("New upgrade")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") { Task { await save() } }
                     .disabled(saving)

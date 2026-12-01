@@ -210,7 +210,7 @@ private struct RecordSupplierInvoiceSheet: View {
                 }
                 .navigationTitle("Which purchase order?")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
             }
         }
     }

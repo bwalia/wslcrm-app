@@ -390,7 +390,7 @@ struct ShopDeliveryAddressSheet: View {
             .navigationTitle("Change delivery address")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(saving || missing != nil)
@@ -544,7 +544,7 @@ struct ShopRaisePOSheet: View {
             .navigationTitle("Raise supplier PO")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Draft PO") { Task { await raise() } }
                         .disabled(saving || problem != nil)
@@ -780,7 +780,7 @@ private struct ShopOrderUpdateEmailComposer: View {
             .navigationTitle("Email an update")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } }
             }
             .onAppear {
                 if let first = info.presets.first(where: { $0.key == preset }) ?? info.presets.first { apply(first) }

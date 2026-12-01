@@ -927,7 +927,7 @@ struct ChatSearchView: View {
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Done") { dismiss() } }
             }
         }
     }

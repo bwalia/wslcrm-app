@@ -166,7 +166,7 @@ struct ShopQuoteCustomerSheet: View {
         .navigationTitle("Customer")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
                     Task { await submit(ShopQuoteUpdate(fields: ["customer": customer.json])) }
@@ -211,7 +211,7 @@ struct ShopQuoteTermsSheet: View {
         .navigationTitle("Order terms")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
                     saving = true
@@ -258,7 +258,7 @@ struct ShopQuoteLinesSheet: View {
         .navigationTitle("Lines")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
                     saving = true
@@ -345,7 +345,7 @@ struct ShopQuoteReviseSheet: View {
         .navigationTitle("Revise \(quote.quoteNumber)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create revision") { Task { await submit() } }
                     .disabled(saving || !valid)
@@ -397,7 +397,7 @@ struct ShopQuotePOSheet: View {
         .navigationTitle("Customer PO number")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
                     saving = true

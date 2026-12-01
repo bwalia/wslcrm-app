@@ -369,7 +369,7 @@ struct AIRuleEditor: View {
         .navigationTitle(uuid == nil ? "Add a rule" : "Edit rule")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(uuid == nil ? "Add rule" : "Save rule") { Task { await save() } }
                     .disabled(working)
@@ -440,7 +440,7 @@ struct AIRuleTester: View {
         }
         .navigationTitle("Test a session")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } } }
     }
 
     @ViewBuilder

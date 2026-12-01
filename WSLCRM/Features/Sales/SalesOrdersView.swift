@@ -331,7 +331,7 @@ private struct SalesOrderFiltersView: View {
             .navigationTitle("Filter orders")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .wsCancel) {
                     Button("Clear all") {
                         query = SalesOrderQuery(search: query.search)
                     }

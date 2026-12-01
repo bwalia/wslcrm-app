@@ -196,7 +196,7 @@ struct MoneyEntryForm: View {
         .navigationTitle(moneyIn ? "Money in" : "Money out")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(busy ? "Saving…" : "Save") { Task { await save() } }
                     .disabled(busy || !lines.allSatisfy(\.isReady))

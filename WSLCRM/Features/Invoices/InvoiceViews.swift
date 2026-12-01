@@ -934,7 +934,7 @@ struct LineItemSheet: View {
             .navigationTitle(item == nil ? "Add line item" : "Edit line item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         saving = true
@@ -1075,7 +1075,7 @@ struct PaymentSheet: View {
             .navigationTitle(invoice.paymentActionTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         guard let amount = Self.amount(amountText), Self.amountProblem(amountText, invoice: invoice) == nil
@@ -1253,7 +1253,7 @@ struct InvoiceCreateSheet: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create") { submit() }
                         .disabled(customerName.trimmingCharacters(in: .whitespaces).isEmpty || saving

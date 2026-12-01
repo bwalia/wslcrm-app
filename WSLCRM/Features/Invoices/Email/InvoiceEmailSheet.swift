@@ -27,7 +27,7 @@ struct InvoiceEmailSheet: View {
                 .navigationTitle(model.draft.map { "Email invoice \($0.number)" } ?? "Email invoice")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
+                    ToolbarItem(placement: .wsCancel) {
                         Button("Close") { dismiss() }.disabled(model.activity != .idle)
                     }
                 }

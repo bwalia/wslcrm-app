@@ -76,7 +76,7 @@ struct ShopSupplierMessageSheet: View {
         .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: .wsCancel) {
                 Button("Cancel") { dismiss() }.disabled(sending != nil)
             }
         }

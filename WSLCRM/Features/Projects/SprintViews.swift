@@ -684,7 +684,7 @@ struct SprintFormSheet: View {
             .navigationTitle(existing == nil ? "New sprint" : "Edit sprint")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(existing == nil ? "Create" : "Save") { Task { await save() } }
                         .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -782,7 +782,7 @@ struct CompleteSprintSheet: View {
             .navigationTitle("Finish \(sprint.name)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Finish") { Task { await finish() } }
                         .disabled(busy)

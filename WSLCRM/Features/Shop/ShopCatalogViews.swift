@@ -614,7 +614,7 @@ private struct ShopCategoryForm: View {
             Task { await upload(item) }
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { Task { await save() } }
                     .disabled(saving || name.trimmedOrNil == nil)
@@ -980,7 +980,7 @@ struct ShopStockAdjustForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: direction) { _, newValue in reason = newValue > 0 ? .restock : .adjustment }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { Task { await save() } }.disabled(saving || amount < 1)
             }

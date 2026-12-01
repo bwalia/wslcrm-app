@@ -59,7 +59,7 @@ struct WebFormSpamProtectionView: View {
         .navigationTitle("Spam protection")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { Task { await save(remove: false) } }
                     .disabled(busy || siteKey.trimmedOrNil == nil || (secret.trimmedOrNil == nil && current?.hasSecret != true))
@@ -134,7 +134,7 @@ struct WebFormDomainView: View {
         }
         .navigationTitle("Custom domain")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Close") { dismiss() } } }
         .task { await run("load") { try await services.webForms.domain() } }
         .confirmationDialog("Remove \(domain?.domain ?? "the domain")?", isPresented: $confirmingRemove,
                             titleVisibility: .visible) {

@@ -192,7 +192,7 @@ private struct ATSGenerateKitSheet: View {
         .navigationTitle("Generate a kit")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(working) }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() }.disabled(working) }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Draft the kit") { Task { await generate() } }
                     .disabled(working || description.trimmingCharacters(in: .whitespacesAndNewlines).count < 40)
@@ -245,7 +245,7 @@ private struct ATSEmptyKitSheet: View {
         .navigationTitle("New empty kit")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") { Task { await create() } }
                     .disabled(working || title.trimmedOrNil == nil)

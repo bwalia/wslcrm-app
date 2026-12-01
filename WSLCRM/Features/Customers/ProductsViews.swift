@@ -543,7 +543,7 @@ private struct VariantForm: View {
             .navigationTitle(variant == nil ? "Add a variation" : "Edit \(variant?.title ?? "variation")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { submit() }.disabled(saving).accessibilityIdentifier("variant.save")
                 }
@@ -697,7 +697,7 @@ struct ProductForm: View {
             .navigationTitle(product == nil ? "New product" : "Edit product")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         saving = true

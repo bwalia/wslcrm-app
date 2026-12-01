@@ -205,7 +205,7 @@ private struct ThemeSourcePicker: View {
         }
         .navigationTitle(marketplace ? "Marketplace" : "Starter themes")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } } }
         .task {
             let path = "\(ThemesAPI.base)/\(marketplace ? "marketplace" : "presets")"
             await perform($feedback, done: "") {

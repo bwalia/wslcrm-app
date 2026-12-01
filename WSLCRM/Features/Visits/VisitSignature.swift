@@ -59,7 +59,7 @@ struct VisitSignaturePadSheet: View {
             .navigationTitle("Customer signs")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
             }
         }
     }
