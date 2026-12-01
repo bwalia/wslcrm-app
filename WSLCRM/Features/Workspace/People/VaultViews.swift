@@ -504,7 +504,7 @@ private struct VaultUnlockForm: View {
                     .onSubmit { Task { await unlock() } }
                     .accessibilityIdentifier("vault.unlock.key")
             } footer: {
-                Text("Your key stays on this phone only while the vault is open. After 5 wrong tries the vault locks for 30 minutes.")
+                Text("Your key stays on \(MacSupport.thisDevice) only while the vault is open. After 5 wrong tries the vault locks for 30 minutes.")
             }
             FeedbackSection(feedback: feedback)
             Section {

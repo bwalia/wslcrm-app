@@ -492,7 +492,7 @@ struct ShopQuoteDetailView: View {
                         }
                 } footer: {
                     if canMessage {
-                        Text("By email from here, or WhatsApp or a text from this phone. A price request never names the customer; an introduction shares their details, so only with their agreement.")
+                        Text("By email from here, or WhatsApp or a text from \(MacSupport.thisDevice). A price request never names the customer; an introduction shares their details, so only with their agreement.")
                     }
                 }
             }

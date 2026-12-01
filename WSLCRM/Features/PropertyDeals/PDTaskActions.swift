@@ -99,13 +99,13 @@ final class PDTaskActions {
     func complete(_ task: PDTaskRef, note: String?, session: SessionStore, sync: SyncCenter) async {
         guard let context = session.mutationContext else { return }
         await perform(PropertyDealsAPI.Mutations.complete(task, note: note, context: context), sync: sync,
-                      queuedMessage: "Marked done on this phone. It will sync when you're back online.")
+                      queuedMessage: "Marked done on \(MacSupport.thisDevice). It will sync when you're back online.")
     }
 
     func snooze(_ task: PDTaskRef, until: Date, reason: String, session: SessionStore, sync: SyncCenter) async {
         guard let context = session.mutationContext else { return }
         await perform(PropertyDealsAPI.Mutations.snooze(task, until: until, reason: reason, context: context), sync: sync,
-                      queuedMessage: "Snoozed on this phone. It will sync when you're back online.")
+                      queuedMessage: "Snoozed on \(MacSupport.thisDevice). It will sync when you're back online.")
     }
 
     /// Runs the task's agent and says honestly how it went (as the web does): a draft waiting in

@@ -125,7 +125,7 @@ struct PACaptureSheet: View {
                     Label(where_, systemImage: "lock.shield")
                         .font(.wsFootnote).foregroundStyle(.secondaryText)
                     if !connectivity.isOnline {
-                        Label("No signal: it's kept on this phone and sent when you're back online.", systemImage: "wifi.slash")
+                        Label("No signal: it's kept on \(MacSupport.thisDevice) and sent when you're back online.", systemImage: "wifi.slash")
                             .font(.wsFootnote).foregroundStyle(.secondaryText)
                     }
                 }
@@ -149,8 +149,8 @@ struct PACaptureSheet: View {
 
     private var where_: String {
         session.propertyPA?.stt == "on_device"
-            ? "Your voice is turned into text on this phone; only the text is sent."
-            : "Your voice goes to Workstation's private speech service, never to a public AI. The recording is deleted from this phone once it's received."
+            ? "Your voice is turned into text on \(MacSupport.thisDevice); only the text is sent."
+            : "Your voice goes to Workstation's private speech service, never to a public AI. The recording is deleted from \(MacSupport.thisDevice) once it's received."
     }
 
     @ViewBuilder

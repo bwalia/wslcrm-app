@@ -259,7 +259,7 @@ struct ShopProductDetailView: View {
                 } header: {
                     Text("Suppliers")
                 } footer: {
-                    Text("Ask by email from here, or WhatsApp or a text from this phone. Tap an enquiry to record their answer.")
+                    Text("Ask by email from here, or WhatsApp or a text from \(MacSupport.thisDevice). Tap an enquiry to record their answer.")
                 }
             }
 

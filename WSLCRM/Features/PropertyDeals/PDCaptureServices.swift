@@ -65,7 +65,7 @@ final class PDDictation {
 
     func start() async {
         guard let recognizer, recognizer.isAvailable else {
-            state = .unavailable("Dictation isn't available on this phone right now. Type the note instead.")
+            state = .unavailable("Dictation isn't available on \(MacSupport.thisDevice) right now. Type the note instead.")
             return
         }
         guard recognizer.supportsOnDeviceRecognition else {

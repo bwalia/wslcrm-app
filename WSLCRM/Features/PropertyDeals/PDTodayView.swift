@@ -114,7 +114,7 @@ struct PDTodayView: View {
             }
             if !queuedTaskWrites.isEmpty {
                 Section {
-                    Label("\(queuedTaskWrites.count) task change(s) on this phone haven't synced yet",
+                    Label("\(queuedTaskWrites.count) task change(s) on \(MacSupport.thisDevice) haven't synced yet",
                           systemImage: "arrow.triangle.2.circlepath")
                         .foregroundStyle(Tone.warning.textColor)
                         .accessibilityIdentifier("pd.today.unsynced")

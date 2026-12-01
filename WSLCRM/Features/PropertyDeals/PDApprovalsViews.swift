@@ -344,7 +344,7 @@ struct PDApprovalDetailView: View {
                         .accessibilityIdentifier("pd.approval.message")
                 }
                 if !connectivity.isOnline {
-                    Label("Approvals need a connection. Nothing is sent from this phone while you're offline.",
+                    Label("Approvals need a connection. Nothing is sent from \(MacSupport.thisDevice) while you're offline.",
                           systemImage: "wifi.slash")
                         .foregroundStyle(.secondaryText)
                         .accessibilityElement(children: .combine)

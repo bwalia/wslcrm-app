@@ -106,7 +106,7 @@ struct PDQuickCaptureView: View {
             Text("What are you capturing?")
         } footer: {
             if !connectivity.isOnline {
-                Label("No signal: it's saved on this phone and sent when you're back online.", systemImage: "wifi.slash")
+                Label("No signal: it's saved on \(MacSupport.thisDevice) and sent when you're back online.", systemImage: "wifi.slash")
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("pd.capture.offline")
             }
@@ -230,7 +230,7 @@ struct PDQuickCaptureView: View {
         } header: {
             Text("Photos (\(draft.photoFiles.count))")
         } footer: {
-            Text("Kept on this phone until they've uploaded.")
+            Text("Kept on \(MacSupport.thisDevice) until they've uploaded.")
         }
     }
 
@@ -253,7 +253,7 @@ struct PDQuickCaptureView: View {
         } header: {
             Text("Notes")
         } footer: {
-            Text("Speech is turned into text on this phone. The recording isn't kept or uploaded.")
+            Text("Speech is turned into text on \(MacSupport.thisDevice). The recording isn't kept or uploaded.")
         }
     }
 
@@ -316,7 +316,7 @@ struct PDQuickCaptureView: View {
         await sync.enqueue(PropertyDealsAPI.Mutations.capture(toSave, context: context))
         onSaved(connectivity.isOnline
                 ? "Captured \(toSave.summary). Sending now."
-                : "Captured \(toSave.summary). Saved on this phone; it'll send when you're back online.")
+                : "Captured \(toSave.summary). Saved on \(MacSupport.thisDevice); it'll send when you're back online.")
         dismiss()
     }
 }

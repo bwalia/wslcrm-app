@@ -141,7 +141,7 @@ struct UnreachableView: View {
     /// What went wrong, and that nothing was lost.
     static func explanation(for error: APIError?) -> String {
         let reason = error?.localizedDescription ?? "Something went wrong. Try again."
-        return "\(reason) You're still signed in, and anything waiting to be sent is kept on this phone."
+        return "\(reason) You're still signed in, and anything waiting to be sent is kept on \(MacSupport.thisDevice)."
     }
 }
 
@@ -158,7 +158,7 @@ private struct SignOutButton: View {
                                 titleVisibility: .visible) {
                 Button("Sign out", role: .destructive) { Task { await session.signOut() } }
             } message: {
-                Text("You'll need your email and password to sign in again. Changes waiting to be sent stay on this phone and are sent after you sign back in.")
+                Text("You'll need your email and password to sign in again. Changes waiting to be sent stay on \(MacSupport.thisDevice) and are sent after you sign back in.")
             }
     }
 }

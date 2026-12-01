@@ -330,7 +330,7 @@ struct PhotosSection: View {
                   systemImage: "icloud.and.arrow.up")
                 .font(.wsSubheadline.weight(.semibold))
                 .foregroundStyle(Tone.warning.textColor)
-            Text("They're saved on this phone and will send when you're back online.")
+            Text("They're saved on \(MacSupport.thisDevice) and will send when you're back online.")
                 .font(.wsCaption).foregroundStyle(.secondaryText)
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(model.unsent) { item in

@@ -226,7 +226,7 @@ struct ShopSupplierMessageSheet: View {
         } header: {
             Text("Message")
         } footer: {
-            Text("Email is sent from here and their reply comes to you. WhatsApp and text open on this phone with the message ready: press send there. Each one is recorded \(isStockEnquiry ? "on the product" : "on the deal").")
+            Text("Email is sent from here and their reply comes to you. WhatsApp and text open on \(MacSupport.thisDevice) with the message ready: press send there. Each one is recorded \(isStockEnquiry ? "on the product" : "on the deal").")
         }
     }
 
