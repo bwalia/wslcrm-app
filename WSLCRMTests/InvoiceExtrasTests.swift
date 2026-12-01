@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import WSLCRM
 
@@ -143,6 +144,21 @@ final class InvoiceExtrasTests: XCTestCase {
         let typed = "4 Dock Street\nBristol\nBS2 0AA\nUnited Kingdom"
         let stored = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder.opsAPI().encode(InvoiceAddress(text: typed)))
         XCTAssertEqual(InvoiceAddress.text(stored), typed)
+    }
+
+    // MARK: A link the role can't open
+
+    /// Live test 1 Dec 2026: a rep (no invoices permission) who tapped an invoice link was left on Home, told nothing.
+    @MainActor
+    func testALinkTheRoleCantOpenSaysWhy() {
+        let rep = PermissionSet(isAdmin: false, isOwner: false, grants: ["crm_leads": ["read"]], menuKeys: [])
+        var path = NavigationPath()
+        XCTAssertFalse(RecordLinks.append(.invoice("inv-1"), to: &path, permissions: rep))
+        XCTAssertEqual(RecordLinks.blockedMessage(.invoice("inv-1")),
+                       "Your role doesn't include invoices. Ask your manager if you need them.")
+        XCTAssertEqual(RecordLinks.blockedMessage(.quote("q-1")),
+                       "Your role doesn't include quotes. Ask your manager if you need them.")
+        XCTAssertTrue(RecordLinks.append(.lead("l-1"), to: &path, permissions: rep), "what the role has still opens")
     }
 
     // MARK: Online invoice (#1069, #1072)
