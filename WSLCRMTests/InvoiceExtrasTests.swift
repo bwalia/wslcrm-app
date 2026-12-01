@@ -82,6 +82,27 @@ final class InvoiceExtrasTests: XCTestCase {
                        "Workspace default")
     }
 
+    func testEditSendsTheAddressOnlyWhenChanged() throws {
+        // Live test 1 Dec 2026: every Edit › Save failed ("A value in the request has the wrong format") because the
+        // address went as "" each time and the server's column is JSON.
+        let current = try invoice(#","customer_address":"1 High St""#)
+        func body(_ address: String) throws -> [String: Any] {
+            try object(InvoiceEditSheet.body(invoice: current, customerName: "Acme", customerEmail: "", customerAddress: address,
+                                             issueDate: Date(), dueDate: Date(), currency: "GBP", terms: "30",
+                                             customerNumber: "INV-1", poNumber: "", methodUuid: "", notes: "",
+                                             project: "Loft", orderedBy: "Sam"))
+        }
+        XCTAssertNil(try body(" 1 High St ")["customer_address"], "unchanged: left out")
+        XCTAssertEqual(try body("2 Low St")["customer_address"] as? String, "2 Low St")
+        let none = try invoice("")
+        let untouched = try object(InvoiceEditSheet.body(invoice: none, customerName: "Acme", customerEmail: "", customerAddress: "",
+                                                         issueDate: Date(), dueDate: Date(), currency: "GBP", terms: "",
+                                                         customerNumber: "INV-1", poNumber: "", methodUuid: "", notes: "",
+                                                         project: "Loft", orderedBy: "Sam"))
+        XCTAssertNil(untouched["customer_address"], "no address before or after: nothing sent")
+        XCTAssertEqual(untouched["project"] as? String, "Loft")
+    }
+
     // MARK: Online invoice (#1069, #1072)
 
     func testAnOnlineInvoiceThatTakesCards() throws {
