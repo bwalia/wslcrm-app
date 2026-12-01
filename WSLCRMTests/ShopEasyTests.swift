@@ -268,7 +268,8 @@ final class ShopEasyTests: XCTestCase {
         XCTAssertEqual(json["due_date"] as? String, "2026-11-17", "the due date follows the terms")
         XCTAssertEqual(json["payment_terms_days"] as? Int, 14)
         XCTAssertEqual(json["po_number"] as? String, "PO-9")
-        XCTAssertEqual(json["customer_address"] as? String, "1 High St\nLeeds")
+        XCTAssertEqual(json["customer_address"] as? [String: String], ["line1": "1 High St", "city": "Leeds"],
+                       "an object: the server's column is JSON and refuses text")
         XCTAssertNil(json["payment_method_uuid"], "the default bank account is the server's own default")
         XCTAssertNil(json["customer_email"])
         XCTAssertNil(json["notes"])

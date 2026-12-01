@@ -1157,7 +1157,7 @@ struct InvoiceCreateSheet: View {
                                  dueDate: CalendarDay(date: dueDate(issued: issued, terms: terms)), currency: currency,
                                  notes: notes.trimmedOrNil, paymentTermsDays: terms, lineItems: lines.isEmpty ? nil : lines,
                                  poNumber: poNumber.trimmedOrNil, paymentMethodUuid: methodUuid.trimmedOrNil,
-                                 customerAddress: address.trimmingCharacters(in: .whitespacesAndNewlines).trimmedOrNil,
+                                 customerAddress: address.trimmedOrNil.map { InvoiceAddress(text: $0) },
                                  // With a picked customer a blank number is sent as "", so the server doesn't copy
                                  // back one the person removed.
                                  customerVatNumber: vatNumber.trimmedOrNil ?? (customerUuid == nil ? nil : ""),

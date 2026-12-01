@@ -62,10 +62,10 @@ struct InvoiceEditSheet: View {
             poNumber: poNumber.trimmingCharacters(in: .whitespaces), paymentMethodUuid: methodUuid,
             // Only a draft's number can change; "" puts the internal number back.
             customerInvoiceNumber: invoice.status == .draft ? customerNumber.trimmingCharacters(in: .whitespaces) : nil,
-            // Sent only when changed, like the template: the server keeps the address as JSON and refuses it as typed
-            // text ("A value in the request has the wrong format"), so sending it every time failed every edit.
+            // Sent only when changed, like the template, and as the object the server keeps (`InvoiceAddress`; it refuses
+            // typed text). Emptied, it goes as {}, which clears it.
             customerAddress: Optional(customerAddress.trimmingCharacters(in: .whitespacesAndNewlines))
-                .flatMap { $0 == (invoice.customerAddress ?? "") ? nil : $0 },
+                .flatMap { $0 == (invoice.customerAddress ?? "") ? nil : InvoiceAddress(text: $0) },
             customerVatNumber: customerVatNumber.trimmingCharacters(in: .whitespaces),
             project: project.trimmingCharacters(in: .whitespacesAndNewlines),
             orderedBy: orderedBy.trimmingCharacters(in: .whitespacesAndNewlines),
