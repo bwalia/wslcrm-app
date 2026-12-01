@@ -175,6 +175,85 @@ struct DevPodTimeDraft: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Who sees Dev Pods: a devpods grant (owners and admins have every grant), or a place in a project, since a project's
+/// members need no grant. A sales rep with neither doesn't see it. Newer servers leave it off such a person's menu
+/// themselves; older ones (prod 1.0.503) list it for every member (`always_show`, devpods migration 5), so the app
+/// applies the same rule.
+enum DevPodsAccess {
+    static let menuKeys: Set<String> = ["devpods", "devpods_sessions", "devpods_time"]
+
+    static func hasGrant(_ permissions: PermissionSet) -> Bool {
+        permissions.can(.read, moduleName: "devpods") || permissions.grants["devpods"]?.isEmpty == false
+    }
+
+    /// Only someone without a grant whose menu has Dev Pods needs asking whether they're in a project.
+    static func needsMembershipCheck(_ menu: AppMenu, permissions: PermissionSet) -> Bool {
+        !hasGrant(permissions) && menu.sections.contains { $0.items.contains { menuKeys.contains($0.key) } }
+    }
+
+    /// The menu as the app shows it: without Dev Pods for someone with no grant and no project.
+    static func menu(_ menu: AppMenu, permissions: PermissionSet, inAProject: Bool) -> AppMenu {
+        guard !hasGrant(permissions), !inAProject else { return menu }
+        let sections = menu.sections.compactMap { section -> AppMenu.Section? in
+            let items = section.items.filter { !menuKeys.contains($0.key) }
+            return items.isEmpty ? nil : AppMenu.Section(key: section.key, title: section.title, items: items)
+        }
+        return AppMenu(sections: sections, secondary: menu.secondary)
+    }
+}
+
+/// The web's "New dev project" form (`CreateModal`), checked as the server checks it (`DevpodQueries.validate`,
+/// `valid_slug`, `clean_repos`), so a mistake is said before anything is sent.
+struct NewDevPod: Equatable {
+    var name = ""
+    /// Its web address: `<slug>.<domain>`. Empty: made from the name.
+    var slug = ""
+    /// One repository address a line.
+    var repos = ""
+    var size = "M"
+    var idleMinutes = "60"
+    var start = true
+
+    static let sizes: [(code: String, label: String)] = [
+        ("S", "Small: 1 CPU, 2 GiB, 10 GiB volume"), ("M", "Medium: 2 CPU, 4 GiB, 20 GiB volume"),
+        ("L", "Large: 4 CPU, 8 GiB, 50 GiB volume"),
+    ]
+
+    private var repoList: [String] { repos.split(whereSeparator: \.isNewline).compactMap { String($0).trimmedOrNil } }
+
+    /// What to fix, in plain words; nil when it can be made.
+    var problem: String? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty { return "Give the project a name." }
+        if name.utf8.count > 120 { return "The name is too long: 120 characters at most." }
+        if let slug = slug.trimmedOrNil?.lowercased(),
+           slug.count < 2 || slug.count > 40 || slug.contains("--") || slug.wholeMatch(of: /[a-z][a-z0-9-]*[a-z0-9]/) == nil {
+            return "The web address can use a to z, 0 to 9 and single hyphens, starts with a letter, and is 2 to 40 "
+                + "characters. Leave it empty to make it from the name."
+        }
+        if repoList.count > 10 { return "Ten repositories at most." }
+        if let bad = repoList.first(where: { $0.count > 300 || ($0.wholeMatch(of: /https:\/\/[\w.\-]+\/[\w.\-\/]+/) == nil
+                                                               && $0.wholeMatch(of: /git@[\w.\-]+:[\w.\-\/]+/) == nil) }) {
+            return "“\(bad.prefix(60))” isn’t a repository address. Use one that starts with https:// or git@."
+        }
+        if idle == nil { return "Stop when idle: a whole number of minutes, from 0 (never) to 10080 (a week)." }
+        return nil
+    }
+
+    private var idle: Int? { Int(idleMinutes.trimmingCharacters(in: .whitespaces)).flatMap { (0...10080).contains($0) ? $0 : nil } }
+
+    /// `POST /api/v2/devpods`.
+    var body: JSONValue {
+        var fields: [String: JSONValue] = [
+            "name": .string(name.trimmingCharacters(in: .whitespacesAndNewlines)), "size": .string(size),
+            "start": .bool(start), "idle_timeout_minutes": .number(Double(idle ?? 60)),
+            "repos": .array(repoList.map { .object(["url": .string($0)]) }),
+        ]
+        if let slug = slug.trimmedOrNil?.lowercased() { fields["slug"] = .string(slug) }
+        return .object(fields)
+    }
+}
+
 /// The Dev Pods calls the app uses (`lapis/routes/devpods.lua`). Every body is JSON.
 struct DevPodsAPI: Sendable {
     let api: WorkspaceAPI
@@ -184,8 +263,25 @@ struct DevPodsAPI: Sendable {
 
     // MARK: Projects
 
-    func projects() async throws -> [DevPod] {
-        WorkspaceAPI.records(try await api.get("/api/v2/devpods")).map(DevPod.init)
+    /// The projects, and whether the person may make one (`meta.can_create`: devpods.create).
+    func projects() async throws -> (pods: [DevPod], canCreate: Bool) {
+        let json = try await api.get("/api/v2/devpods")
+        return (WorkspaceAPI.records(json).map(DevPod.init), json["meta"]?["can_create"]?.boolValue == true)
+    }
+
+    /// A new project; the person becomes its owner. The server's reasons for refusing (a web address that's taken, no
+    /// controller to run it) come back in `fields`, and are added to its message.
+    func create(_ new: NewDevPod) async throws {
+        do {
+            try await api.send(.post, "/api/v2/devpods", body: new.body)
+        } catch {
+            guard case .validation(var server) = error.asAPIError,
+                  case .object(let fields)? = (try? JSONDecoder().decode(JSONValue.self, from: Data(server.rawBody.utf8)))?["fields"],
+                  !fields.isEmpty else { throw error }
+            server.message = "That project couldn’t be made: "
+                + fields.values.compactMap(\.stringValue).sorted().joined(separator: "; ") + "."
+            throw APIError.validation(server)
+        }
     }
 
     /// Start (wake) or stop a project: its members, or devpods.update. The server says why when it can't.

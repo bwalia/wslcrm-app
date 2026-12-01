@@ -139,6 +139,9 @@ final class DevPodsTests: XCTestCase {
             seen.add(request)
             switch (request.httpMethod ?? "", request.url?.path ?? "") {
             case ("GET", "/api/v2/devpods"): return .json(200, Self.projectsJSON)
+            case ("POST", "/api/v2/devpods"):
+                // routes/devpods.lua `fail(422, …, errs)`: the reasons are under `fields`.
+                return .json(422, #"{"success":false,"error":"Check the highlighted fields","fields":{"slug":"that slug is taken (slugs are never reused, so the hostname and volume stay unique)"}}"#)
             case ("GET", "/api/v2/devpod-sessions"): return .json(200, Self.sessionsJSON)
             case ("GET", "/api/v2/devpod-time-drafts"): return .json(200, Self.draftsJSON)
             case ("POST", "/api/v2/devpod-sessions/s-1/end"):
@@ -151,7 +154,9 @@ final class DevPodsTests: XCTestCase {
         await client.setNamespace("ns")
         let api = DevPodsAPI(api: WorkspaceAPI(client: client))
 
-        let pods = try await api.projects()
+        let loaded = try await api.projects()
+        XCTAssertFalse(loaded.canCreate)
+        let pods = loaded.pods
         try await api.run(pods[1], start: true)
         XCTAssertEqual(seen.all.last?.url?.path, "/api/v2/devpods/pod-2/start")
         XCTAssertEqual(seen.all.last?.httpMethod, "POST")
@@ -186,6 +191,75 @@ final class DevPodsTests: XCTestCase {
         XCTAssertEqual(body["description"] as? String, "Fixed it")
         try await api.dismiss(drafts[0])
         XCTAssertEqual(seen.all.last?.url?.path, "/api/v2/devpod-time-drafts/d-1/dismiss")
+
+        var new = NewDevPod()
+        new.name = "OpsAPI"
+        new.slug = "opsapi"
+        do {
+            try await api.create(new)
+            XCTFail("the slug is taken")
+        } catch {
+            XCTAssertEqual(error.asAPIError.plainMessage, "That project couldn’t be made: that slug is taken (slugs are never "
+                           + "reused, so the hostname and volume stay unique).", "the server's reason, not just \"the highlighted fields\"")
+        }
+        XCTAssertEqual(seen.all.last?.jsonBody?["name"] as? String, "OpsAPI")
+    }
+
+    // MARK: Live test 1 Dec 2026
+
+    /// A sales rep with no devpods grant saw Dev Pods: the server lists it for every member (a project's members need no
+    /// grant). The app shows it for a grant, or a place in a project.
+    @MainActor
+    func testDevPodsShowsForAGrantOrAProjectOnly() {
+        func item(_ key: String) -> AppMenu.Item { AppMenu.Item(key: key, name: key, icon: nil, path: nil) }
+        let menu = AppMenu(sections: [
+            AppMenu.Section(key: nil, title: nil, items: [item("devpods"), item("devpods_sessions"), item("crm_leads")]),
+            AppMenu.Section(key: "dev", title: "Dev", items: [item("devpods_time")]),
+        ], secondary: [item("settings")])
+        let rep = PermissionSet(isAdmin: false, isOwner: false, grants: ["crm_leads": ["read"]], menuKeys: [])
+        let shown = DevPodsAccess.menu(menu, permissions: rep, inAProject: false)
+        XCTAssertEqual(shown.sections.flatMap(\.items).map(\.key), ["crm_leads"])
+        XCTAssertEqual(shown.sections.count, 1, "a group left empty goes")
+        XCTAssertEqual(shown.secondary.map(\.key), ["settings"])
+        XCTAssertTrue(DevPodsAccess.needsMembershipCheck(menu, permissions: rep))
+        XCTAssertEqual(DevPodsAccess.menu(menu, permissions: rep, inAProject: true), menu, "a project's member sees it")
+
+        let developer = PermissionSet(isAdmin: false, isOwner: false, grants: ["devpods": ["create"]], menuKeys: [])
+        XCTAssertEqual(DevPodsAccess.menu(menu, permissions: developer, inAProject: false), menu)
+        XCTAssertFalse(DevPodsAccess.needsMembershipCheck(menu, permissions: developer), "a grant: nothing to ask")
+        let admin = PermissionSet(isAdmin: true, isOwner: false, grants: [:], menuKeys: [])
+        XCTAssertEqual(DevPodsAccess.menu(menu, permissions: admin, inAProject: false), menu)
+        XCTAssertFalse(DevPodsAccess.needsMembershipCheck(.empty, permissions: rep), "no Dev Pods on the menu: nothing to ask")
+    }
+
+    /// People who can create pods were told "Ask a project's owner": they get New project, checked as the server checks it.
+    func testANewProjectIsCheckedAsTheServerChecksIt() throws {
+        var new = NewDevPod()
+        XCTAssertEqual(new.problem, "Give the project a name.")
+        new.name = " OpsAPI "
+        XCTAssertNil(new.problem, "the web address is made from the name")
+        for bad in ["ops--api", "9ops", "o", "ops-"] {
+            new.slug = bad
+            XCTAssertNotNil(new.problem, bad)
+        }
+        new.slug = "Ops-API"
+        XCTAssertNil(new.problem, "sent in lower case")
+        new.repos = "https://github.com/acme/app\n\ngit@github.com:acme/web.git"
+        XCTAssertNil(new.problem)
+        new.repos = "github.com/acme/app"
+        XCTAssertEqual(new.problem, "“github.com/acme/app” isn’t a repository address. Use one that starts with https:// or git@.")
+        new.repos = "https://github.com/acme/app"
+        new.idleMinutes = "10081"
+        XCTAssertNotNil(new.problem)
+        new.idleMinutes = "0"
+        new.start = false
+        XCTAssertNil(new.problem)
+        XCTAssertEqual(new.body, .object([
+            "name": .string("OpsAPI"), "slug": .string("ops-api"), "size": .string("M"), "start": .bool(false),
+            "idle_timeout_minutes": .number(0), "repos": .array([.object(["url": .string("https://github.com/acme/app")])]),
+        ]))
+        let canCreate = try JSONDecoder.opsAPI().decode(JSONValue.self, from: Data(#"{"meta":{"can_create":true}}"#.utf8))
+        XCTAssertEqual(canCreate["meta"]?["can_create"]?.boolValue, true)
     }
 
     @MainActor
