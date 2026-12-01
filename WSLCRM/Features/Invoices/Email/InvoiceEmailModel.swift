@@ -80,6 +80,8 @@ final class InvoiceEmailModel {
     private(set) var history: [InvoiceEmailHistoryItem]?
     private var testedVersion: String?
 
+    /// The invoice has no customer email: the sheet puts To first and the cursor in it.
+    private(set) var asksForRecipient = false
     private(set) var prompt: Prompt?
     private(set) var activity: Activity = .idle
     var notice: Notice?
@@ -135,6 +137,7 @@ final class InvoiceEmailModel {
         do {
             let d = try await api.emailDraft(invoice.id)
             apply(d, keepRecipients: false)
+            asksForRecipient = to.trimmedOrNil == nil
             message = InvoiceEmailWords.withReminder(message, InvoiceEmailWords.reminderNote(invoice))
             loaded.message = message
         } catch {
@@ -299,6 +302,11 @@ final class InvoiceEmailModel {
             return "No email account can send invoices yet. A workspace admin can set one up in Workspace → Email."
         }
         if !test && to.trimmedOrNil == nil { return "Add the customer's email address in To." }
+        // Before the test question: the server refuses a wrong address for a test too.
+        if let problem = InvoiceEmailWords.recipientProblem(to: to, cc: compose.cc, bcc: compose.bcc,
+                                                            sharedServer: draft.sharedServer, maxTo: draft.platformMaxTo ?? 2) {
+            return problem
+        }
         if pdf == nil && !draft.serverPDF {
             return pdfFailed ? "The invoice PDF couldn't be made. Use “Make the PDF again”, then send."
                 : "The PDF is still being made. Try again in a moment."
