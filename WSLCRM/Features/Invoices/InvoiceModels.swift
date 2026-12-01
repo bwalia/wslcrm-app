@@ -151,12 +151,13 @@ struct Invoice: Identifiable, Hashable, Sendable {
     var canSend: Bool { status == .draft }
     /// Emailing works in any state but void: a draft is marked sent, later ones are sent again.
     var canEmail: Bool { status != .void && status != .cancelled }
-    /// Overdue invoices are emailed as a reminder.
-    var emailActionTitle: String {
+    /// The email button, as the web's: "Send" on a draft, "Email invoice" after. "Email again" only once History shows
+    /// one reached the customer (`emailedBefore`): being issued isn't being emailed. An overdue one is a reminder.
+    func emailActionTitle(emailedBefore: Bool = false) -> String {
         switch displayStatus {
-        case .draft: "Email to customer"
+        case .draft: "Send"
         case .overdue: "Send a reminder"
-        default: "Email again"
+        default: emailedBefore ? "Email again" : "Email invoice"
         }
     }
     var canVoid: Bool { status != .void }

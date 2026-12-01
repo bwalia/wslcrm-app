@@ -125,7 +125,7 @@ final class InvoiceEmailModel {
     /// The PDF to post: what Download gives, unless it's over the limit (the web's `postedPdf`).
     private var postedPDF: String? { pdf.flatMap { pdfTooBig ? nil : $0.base64EncodedString() } }
 
-    var sentCount: Int { history?.filter { !$0.isTest && $0.state == .sent }.count ?? 0 }
+    var sentCount: Int { history?.filter(\.reachedCustomer).count ?? 0 }
 
     // MARK: - Loading
 

@@ -316,6 +316,8 @@ struct InvoiceDetailView: View {
     @State private var online: InvoiceOnline?
     @State private var showingQR = false
     @State private var confirmNewLink = false
+    /// History shows an email that reached the customer: the button says "Email again".
+    @State private var emailedBefore = false
 
     var body: some View {
         Group {
@@ -357,7 +359,7 @@ struct InvoiceDetailView: View {
         .sheet(item: $previewing) { item in
             let invoice = state.value
             let canEmail = session.permissions.can(.update, .invoices) && invoice?.canEmail == true
-            PDFPreviewSheet(item: item, sendTitle: canEmail ? invoice?.emailActionTitle : nil,
+            PDFPreviewSheet(item: item, sendTitle: canEmail ? invoice?.emailActionTitle(emailedBefore: emailedBefore) : nil,
                             onSend: canEmail ? { emailing = true } : nil, extra: {
                 if TemplateAccess.readDesigns(session.permissions) {
                     NavigationLink("Change how invoices look") { DocumentLookView(initialKind: .invoice) }
@@ -385,6 +387,7 @@ struct InvoiceDetailView: View {
             if let invoice = state.value {
                 InvoiceEmailSheet(invoice: invoice, api: services.invoices, made: madePDF) { sent in
                     notice = sent
+                    emailedBefore = true
                     actionError = nil
                     Task { await load() }
                 }
@@ -471,7 +474,7 @@ struct InvoiceDetailView: View {
         return RecordActionBar(showsMore: canVoid || canDelete) {
             if canUpdate && invoice.canEmail {
                 Button { emailing = true } label: {
-                    Label(invoice.emailActionTitle,
+                    Label(invoice.emailActionTitle(emailedBefore: emailedBefore),
                           systemImage: invoice.displayStatus == .overdue ? "bell.badge.fill" : "envelope.fill")
                 }
                 .buttonStyle(.action(prominent: true, tone: invoice.displayStatus == .overdue ? .warning : .brand))
@@ -535,7 +538,7 @@ struct InvoiceDetailView: View {
                     if canUpdate && invoice.canEmail {
                         // Opens the email sheet (template, test, check); emailing the customer marks a draft sent.
                         Button { emailing = true } label: {
-                            Label(invoice.emailActionTitle,
+                            Label(invoice.emailActionTitle(emailedBefore: emailedBefore),
                                   systemImage: invoice.displayStatus == .overdue ? "bell.badge.fill" : "envelope.fill")
                         }
                         .buttonStyle(.large(invoice.displayStatus == .overdue ? .warning : .info))
@@ -803,6 +806,7 @@ struct InvoiceDetailView: View {
         einvoice = nil
         einvoiceURL = nil
         online = nil
+        emailedBefore = false
     }
 
     private func load() async {
@@ -815,6 +819,11 @@ struct InvoiceDetailView: View {
             einvoiceURL = nil
             vat = try? await services.invoices.vatCheck(invoiceUuid)
             online = try? await services.invoices.online(invoiceUuid)
+            // Only for the email button's words, so only when it shows on an issued invoice.
+            if invoice.status != .draft, invoice.canEmail, session.permissions.can(.update, .invoices),
+               let history = try? await services.invoices.emailHistory(invoiceUuid) {
+                emailedBefore = history.contains(where: \.reachedCustomer)
+            }
         } catch {
             if state.value == nil { state = .failed(error.asAPIError) } else { actionError = error.asAPIError }
         }

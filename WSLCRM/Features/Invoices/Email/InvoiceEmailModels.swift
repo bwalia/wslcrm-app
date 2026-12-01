@@ -260,6 +260,8 @@ struct InvoiceEmailHistoryItem: Decodable, Sendable, Hashable, Identifiable {
 
     var id: String { uuid }
     var isTest: Bool { test == true }
+    /// Went to the customer (not a test, not one that failed).
+    var reachedCustomer: Bool { !isTest && state == .sent }
     /// Older rows have no status: they were sent.
     var state: Status { status.flatMap(Status.init(rawValue:)) ?? .sent }
 

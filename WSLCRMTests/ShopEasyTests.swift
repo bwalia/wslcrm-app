@@ -67,17 +67,18 @@ final class ShopEasyTests: XCTestCase {
     func testEveryInvoiceButAVoidOneCanBeEmailedAndAnOverdueOneIsAReminder() throws {
         let draft = try Self.invoice(status: "draft", due: "2099-01-01")
         XCTAssertTrue(draft.canEmail)
-        XCTAssertEqual(draft.emailActionTitle, "Email to customer")
+        XCTAssertEqual(draft.emailActionTitle(), "Send", "as the web")
         XCTAssertNil(InvoiceEmailWords.reminderNote(draft))
 
         let sent = try Self.invoice(status: "sent", due: "2099-01-01")
         XCTAssertTrue(sent.canEmail, "a sent invoice can be emailed again")
         XCTAssertFalse(sent.canSend)
-        XCTAssertEqual(sent.emailActionTitle, "Email again")
+        XCTAssertEqual(sent.emailActionTitle(), "Email invoice", "issued but never emailed (live test 1 Dec 2026)")
+        XCTAssertEqual(sent.emailActionTitle(emailedBefore: true), "Email again", "History shows one reached the customer")
 
         let overdue = try Self.invoice(status: "sent", due: "2026-10-01")
         XCTAssertEqual(overdue.displayStatus, .overdue)
-        XCTAssertEqual(overdue.emailActionTitle, "Send a reminder")
+        XCTAssertEqual(overdue.emailActionTitle(), "Send a reminder")
         let note = try XCTUnwrap(InvoiceEmailWords.reminderNote(overdue))
         XCTAssertTrue(note.contains("£120.00 is still to pay"), note)
 
