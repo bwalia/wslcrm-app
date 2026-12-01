@@ -357,7 +357,7 @@ struct PDApprovalDetailView: View {
                         ProgressView().tint(.white)
                     } else {
                         Label(draft.isEdited ? "Approve edited version" : "Approve",
-                              systemImage: session.biometrics.availableKind == .touchID ? "touchid" : "faceid")
+                              systemImage: session.biometrics.symbolName)
                     }
                 }
                 .buttonStyle(.large())
