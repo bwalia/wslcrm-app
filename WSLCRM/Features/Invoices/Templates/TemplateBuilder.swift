@@ -91,6 +91,36 @@ struct BuilderPiece: Codable, Equatable, Hashable, Identifiable, Sendable {
     }
 }
 
+extension BuilderPiece {
+    /// As saved, except that an empty `style`, `show` or `names` may come back from the server as `[]` (its JSON writer
+    /// turns an empty object into an empty list, so the web's logo piece has `"style": []`). Read that as empty, as the
+    /// web does: refusing it hid the whole design, which then opened as plain HTML with no "Update template".
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func lenient<T: Decodable>(_ key: CodingKeys, empty: T) throws -> T? {
+            guard c.contains(key), try !c.decodeNil(forKey: key) else { return nil }
+            if let list = try? c.decode([JSONValue].self, forKey: key), list.isEmpty { return empty }
+            return try c.decode(T.self, forKey: key)
+        }
+        id = try c.decode(String.self, forKey: .id)
+        type = try c.decode(PieceType.self, forKey: .type)
+        band = try c.decode(BuilderBand.self, forKey: .band)
+        x = try c.decode(Double.self, forKey: .x)
+        y = try c.decode(Double.self, forKey: .y)
+        w = try c.decode(Double.self, forKey: .w)
+        h = try c.decode(Double.self, forKey: .h)
+        style = try lenient(.style, empty: PieceStyle()) ?? PieceStyle()
+        text = try c.decodeIfPresent(String.self, forKey: .text)
+        label = try c.decodeIfPresent(String.self, forKey: .label)
+        src = try c.decodeIfPresent(String.self, forKey: .src)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        show = try lenient(.show, empty: [:])
+        names = try lenient(.names, empty: [:])
+        hidden = try c.decodeIfPresent(Bool.self, forKey: .hidden)
+        locked = try c.decodeIfPresent(Bool.self, forKey: .locked)
+    }
+}
+
 struct BuilderColumn: Codable, Equatable, Hashable, Identifiable, Sendable {
     var key: String
     var label: String

@@ -48,6 +48,37 @@ final class TemplateOutdatedTests: XCTestCase {
         XCTAssertEqual(fields["config"]?["builder"], old.json)
     }
 
+    /// The server writes an empty JSON object back as `[]` (live test 1 Dec 2026: every web-made design has a logo piece
+    /// with `"style": {}`, which came back as `"style": []`). The app read none of them as designs: "Made with HTML and
+    /// CSS", Edit opened the HTML editor and Update template never showed.
+    func testADesignWhoseEmptyPartsCameBackAsListsIsStillADesign() throws {
+        func asServerReturnsIt(_ v: JSONValue) -> JSONValue {
+            switch v {
+            case .object(let o) where o.isEmpty: return .array([])
+            case .object(let o): return .object(o.mapValues(asServerReturnsIt))
+            case .array(let a): return .array(a.map(asServerReturnsIt))
+            default: return v
+            }
+        }
+        var old = BuilderPresets.make("boxed", .invoice)
+        let i = try XCTUnwrap(old.pieces.firstIndex { $0.type == .customer })
+        old.pieces[i].show?["vat"] = nil
+        old.pieces[0].style = PieceStyle()
+        old.pieces[0].names = [:]
+        let now = TemplateCompiler.compile(old)
+        let stored = try saved("invoice", old).setting("template_html", .string(now.html.replacingOccurrences(of: vatLine, with: "")))
+        let config = asServerReturnsIt(.object(stored.objectMap("config")))
+        guard case .array(let pieces)? = config["builder"]?["pieces"] else { return XCTFail("no pieces") }
+        XCTAssertEqual(pieces[0]["style"], .array([]), "the server's shape")
+        let t = DocTemplate(stored.setting("config", config))
+        XCTAssertTrue(t.isDesigned, "still a design")
+        XCTAssertEqual(t.builder?.pieces[0].style, PieceStyle())
+        XCTAssertEqual(t.builder?.pieces[0].names, [:])
+        XCTAssertTrue(t.isOutdated, "and Update template shows for it")
+        XCTAssertNil(BuilderDoc.read(["builder": .object(["v": .number(1), "pieces": .array([.object(["style": .string("x")])])])]),
+                     "anything else that's wrong still isn't read")
+    }
+
     func testTheVATLineTurnedOffIsNotOutdated() throws {
         var off = BuilderPresets.make("boxed", .invoice)
         let i = try XCTUnwrap(off.pieces.firstIndex { $0.type == .customer })
