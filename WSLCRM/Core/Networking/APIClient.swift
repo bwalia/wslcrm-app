@@ -60,7 +60,16 @@ actor APIClient {
 
     // MARK: - Session state
 
-    var hasTokens: Bool { tokens != nil }
+    var hasTokens: Bool { loadedTokens() != nil }
+
+    /// The tokens, read again from storage while there are none in memory. Launched in the background before the
+    /// phone's first unlock after a restart (a scheduled refresh, a notification), the Keychain can't be read yet:
+    /// without this the app would sit signed out until it's closed, though the sign-in is still saved. Signing out
+    /// clears the storage too, so this never brings back a session that ended.
+    private func loadedTokens() -> AuthTokens? {
+        if tokens == nil { tokens = tokenStore.load() }
+        return tokens
+    }
     var currentNamespaceId: String? { namespaceId }
     var currentBaseURL: URL { baseURL }
 
@@ -93,12 +102,12 @@ actor APIClient {
         tokenStore.save(current)
     }
 
-    var currentRefreshToken: String? { tokens?.refreshToken }
+    var currentRefreshToken: String? { loadedTokens()?.refreshToken }
 
     /// A valid access token for a WebSocket handshake: OpsAPI's hubs (`/api/chat/ws`) read the JWT
     /// from `?token=`, not a header. Refreshed first when it is about to expire.
     func socketAccessToken() async throws -> String {
-        guard let current = tokens else {
+        guard let current = loadedTokens() else {
             throw APIError.unauthorized(ServerError(status: 401, message: "Not signed in", fieldErrors: [:], rawBody: ""))
         }
         guard JWT.isExpiring(current.accessToken, within: 120, now: now()) else { return current.accessToken }
@@ -151,7 +160,7 @@ actor APIClient {
         var background: BackgroundWrite?
         if endpoint.method != .get { background = await BackgroundWrite(endpoint.summary) }
         defer { if let background { Task { @MainActor in background.end() } } }
-        if endpoint.requiresAuth, let current = tokens, JWT.isExpiring(current.accessToken, within: 60, now: now()) {
+        if endpoint.requiresAuth, let current = loadedTokens(), JWT.isExpiring(current.accessToken, within: 60, now: now()) {
             // Refresh proactively instead of spending a round trip on a guaranteed 401.
             // Connectivity failures fall through: the request itself will report them.
             do { _ = try await refreshedTokens(replacing: current.accessToken) } catch let error as APIError {
@@ -233,7 +242,14 @@ actor APIClient {
             throw APIError.unauthorized(ServerError(status: 401, message: "Not signed in", fieldErrors: [:], rawBody: ""))
         }
 
-        let task = Task { try await self.performRefresh(refreshToken: refreshToken) }
+        // No `await` between the in-flight check above and storing the task: that keeps refreshing single-flight.
+        let task = Task {
+            // The server replaces the refresh token as soon as it answers: leaving the app mid-refresh mustn't cut
+            // the reply off, or the next refresh would send the replaced one.
+            let background = await BackgroundWrite("POST /auth/refresh")
+            defer { Task { @MainActor in background.end() } }
+            return try await self.performRefresh(refreshToken: refreshToken)
+        }
         refreshTask = task
         // Signing out cleared it already, and a newer refresh may be running by now.
         defer { if epoch == sessionEpoch { refreshTask = nil } }
@@ -248,15 +264,12 @@ actor APIClient {
             return newTokens
         } catch let error as APIError {
             guard epoch == sessionEpoch else { throw APIError.cancelled }
-            switch error {
-            case .offline, .transport, .cancelled, .server, .rateLimited:
-                // Can't reach the server or it is failing: keep the session, surface the error.
-                throw error
-            default:
-                endSession()
-                throw APIError.unauthorized(error.serverError
-                    ?? ServerError(status: 401, message: "Session expired", fieldErrors: [:], rawBody: ""))
-            }
+            // Only the server saying no to the refresh token (401) ends the session. Anything else (no connection,
+            // a failing server, a proxy's 404 or HTML page while a release rolls out, a reply that doesn't decode)
+            // keeps it: the next request tries again.
+            guard case .unauthorized = error else { throw error }
+            endSession()
+            throw error
         }
     }
 

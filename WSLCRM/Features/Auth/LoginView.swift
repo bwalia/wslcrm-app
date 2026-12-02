@@ -112,7 +112,12 @@ struct LoginView: View {
         .sheet(isPresented: $showingEndpoint) {
             APIEndpointSheet()
         }
-        .onAppear { focused = identifier.isEmpty ? .identifier : .password }
+        .onAppear {
+            // Signing in again: the email is already there, so it's the password, which Passwords fills with
+            // Face ID / Touch ID.
+            if identifier.isEmpty { identifier = session.lastIdentifier }
+            focused = identifier.isEmpty ? .identifier : .password
+        }
     }
 
     private var canSubmit: Bool {

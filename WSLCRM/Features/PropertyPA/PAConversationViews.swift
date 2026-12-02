@@ -367,7 +367,7 @@ struct PAHandoffView: View {
             } else if handoff.isOpen {
                 Section {
                     Button { Task { await decide(handoff, .agree) } } label: {
-                        Label("Agree", systemImage: session.biometrics.availableKind == .touchID ? "touchid" : "faceid").frame(maxWidth: .infinity)
+                        Label("Agree", systemImage: session.biometrics.symbolName).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.large(.success))
                     .listRowSeparator(.hidden)

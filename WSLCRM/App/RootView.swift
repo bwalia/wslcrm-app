@@ -81,7 +81,7 @@ struct LockedView: View {
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
-            Image(systemName: session.biometrics.availableKind == .touchID ? "touchid" : "faceid")
+            Image(systemName: session.biometrics.symbolName)
                 .font(.system(size: 64))
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)

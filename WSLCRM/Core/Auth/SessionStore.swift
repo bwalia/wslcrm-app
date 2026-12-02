@@ -63,6 +63,7 @@ final class SessionStore {
     @ObservationIgnored var willSignOut: (() async -> Void)?
 
     private static let selectedWorkspaceKey = "selectedWorkspaceUuid"
+    private static let lastIdentifierKey = "lastSignInIdentifier"
     private static let sessionCacheNamespace = "_session"
 
     init(auth: AuthAPI, client: APIClient, cache: ResponseCache, environmentName: String,
@@ -166,9 +167,13 @@ final class SessionStore {
 
     // MARK: - Sign in
 
+    /// The email or username of the last sign-in whose password was right, to fill in next time.
+    var lastIdentifier: String { defaults.string(forKey: Self.lastIdentifierKey) ?? "" }
+
     func signIn(identifier: String, password: String) async throws {
         signedOutReason = nil
         let response = try await auth.login(identifier: identifier, password: password)
+        defaults.set(identifier, forKey: Self.lastIdentifierKey)
         if let sessionToken = response.sessionToken, response.requires2Fa ?? true {
             phase = .twoFactor(TwoFactorChallenge(sessionToken: sessionToken, email: response.email, startedAt: Date()))
         } else if let token = response.token, let refresh = response.refreshToken {

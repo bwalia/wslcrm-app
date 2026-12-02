@@ -1,24 +1,38 @@
 import Foundation
 import LocalAuthentication
 
-/// Face ID / Touch ID unlock for a stored session.
+/// Face ID / Touch ID unlock for a stored session, else the device's own passcode (on a Mac without Touch ID,
+/// the Mac's password).
 ///
 /// The Keychain tokens stay readable after first unlock (so offline writes can replay);
 /// this gate controls whether the UI reveals the signed-in session.
 struct BiometricGate: Sendable {
-    enum Kind: Sendable { case none, faceID, touchID, opticID }
+    enum Kind: Sendable { case none, faceID, touchID, opticID, passcode }
 
     private static let enabledKey = "biometricUnlockEnabled"
 
     var availableKind: Kind {
         let context = LAContext()
         var error: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else { return .none }
-        switch context.biometryType {
-        case .faceID: return .faceID
-        case .touchID: return .touchID
-        case .opticID: return .opticID
-        default: return .none
+        if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
+            switch context.biometryType {
+            case .faceID: return .faceID
+            case .touchID: return .touchID
+            case .opticID: return .opticID
+            default: break
+            }
+        }
+        // No biometrics (none fitted, or none enrolled): the passcode / Mac password, when one is set.
+        return context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) ? .passcode : .none
+    }
+
+    /// The SF Symbol for the unlock button and the lock screen.
+    var symbolName: String {
+        switch availableKind {
+        case .faceID: "faceid"
+        case .touchID: "touchid"
+        case .opticID: "opticid"
+        case .passcode, .none: MacSupport.isMac ? "lock.laptopcomputer" : "lock.fill"
         }
     }
 
@@ -32,7 +46,7 @@ struct BiometricGate: Sendable {
         case .faceID: "Face ID"
         case .touchID: "Touch ID"
         case .opticID: "Optic ID"
-        case .none: "Passcode"
+        case .passcode, .none: MacSupport.isMac ? "your Mac password" : "your passcode"
         }
     }
 
