@@ -6,6 +6,11 @@ struct Coordinates: Sendable, Equatable, Codable {
     let longitude: Double
 }
 
+struct LocationFix: Sendable, Equatable {
+    let coordinates: Coordinates
+    let accuracy: Double?
+}
+
 /// One-shot location fix, requested only at the moment of check-in/check-out.
 /// Never blocks the action: denial, restriction or timeout return `nil`.
 @MainActor
@@ -21,6 +26,11 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     func currentCoordinates(timeout: Duration = .seconds(8)) async -> Coordinates? {
+        await currentFix(timeout: timeout)?.coordinates
+    }
+
+    /// The fix with its accuracy in metres (a shift punch sends both: the server allows for poor GPS).
+    func currentFix(timeout: Duration = .seconds(8)) async -> LocationFix? {
         #if DEBUG
         // UI tests run against the stub server, where a system permission alert would block the
         // flow being tested. Check-in and check-out are designed to work without a fix anyway.
@@ -46,7 +56,10 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
                 self?.resumeLocation(nil)
             }
         }
-        return location.map { Coordinates(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude) }
+        return location.map {
+            LocationFix(coordinates: Coordinates(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude),
+                        accuracy: $0.horizontalAccuracy >= 0 ? $0.horizontalAccuracy : nil)
+        }
     }
 
     private func resumeLocation(_ location: CLLocation?) {

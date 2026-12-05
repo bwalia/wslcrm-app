@@ -473,7 +473,9 @@
 		B009A06FACC985ECB99675DF /* ReliabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FE30866D9334250F27C2B44 /* ReliabilityTests.swift */; };
 		B00C469B1AE616B4740D6D4A /* TaskAgenda.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53E23AD0A5E508C226B2B7D4 /* TaskAgenda.swift */; };
 		B13123FE7AD01F97551138DA /* ShortLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B519CE8623DB807614B5B7E /* ShortLinks.swift */; };
+		B1C62CBA9BB0E70EDBAF5C1B /* ModuleGroup+Workforce.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E4E2A2074AE64EB0277A8AD /* ModuleGroup+Workforce.swift */; };
 		B1D1F4F711E4C86DAEF48CB3 /* VisitDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6046749EB8F36C75D72F9D22 /* VisitDetailView.swift */; };
+		B239D344DBCC2228C50157EE /* WorkforceAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CDF3ABC6AB36531E26C3244 /* WorkforceAPI.swift */; };
 		B25E881C76AC31D332B23550 /* ShopAnalyticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91DE29638078CD6928CB226D /* ShopAnalyticsView.swift */; };
 		B36620B1704C7AC33F1DC5A7 /* WorkHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA47B5A76CAD8F15F7541D1B /* WorkHub.swift */; };
 		B36E5B3B7517AB3E992B7BD6 /* ChatAssistantView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7F9E62DC991ADCD74DF8EB5 /* ChatAssistantView.swift */; };
@@ -538,6 +540,7 @@
 		C90843425453C8783D59F19F /* shop_deal_detail.json in Resources */ = {isa = PBXBuildFile; fileRef = FCFF93B9A681FDC4D34BE5A6 /* shop_deal_detail.json */; };
 		C9B011CB2828D3641F9DABAD /* ResponseCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0548E0091F09BD0FA7BA34D4 /* ResponseCache.swift */; };
 		CA08C1504EF1B0CF3D4C1FE2 /* WorkspaceFirstRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC51EAEE49083ECCC864363 /* WorkspaceFirstRunTests.swift */; };
+		CA2A86E23149EFD3AC516B11 /* WorkforceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F511483DF240ECC1EFD02EBA /* WorkforceViews.swift */; };
 		CB0445DCFF41139D5E6431F1 /* ModuleGroup+Industry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F506FCD5813EE628CC01B2C6 /* ModuleGroup+Industry.swift */; };
 		CB25E6332C86DB855D8A7A8B /* WebFormLiveFillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941088A69271B0DA293C1094 /* WebFormLiveFillView.swift */; };
 		CB50E4FF08C795017A312529 /* PDRaw.swift in Sources */ = {isa = PBXBuildFile; fileRef = 093B37371BD6A067B2FC1562 /* PDRaw.swift */; };
@@ -645,6 +648,7 @@
 		ED12B1A1342712B59AF1863E /* WorkspaceAIProvidersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E675CFF0ED925B318397FD0 /* WorkspaceAIProvidersView.swift */; };
 		EE02B066A169E2D5A9711459 /* MktEmailDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CFF1058051564D4A18B3FC7 /* MktEmailDocument.swift */; };
 		EE4BEBDDDFA0F3B8C4BC0352 /* MktInlineText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 387C64E707A02F8B02B10AD1 /* MktInlineText.swift */; };
+		EF75D8450FDF57BE5C4C822C /* WorkforceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B86DAF12EBD1CF9A812F29EF /* WorkforceTests.swift */; };
 		F087237B14964B51536D8791 /* PropertyPAUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB80730BFBEC2643D2BA2A8E /* PropertyPAUITests.swift */; };
 		F0AC2BCB0A2A64AABAEE5A04 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 549B70CE068D1B9FAC34B586 /* RootView.swift */; };
 		F0AD8C21E2D8D9F4DA875570 /* HealthModuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7187E8AA7FBD85889329D3BD /* HealthModuleTests.swift */; };
@@ -804,6 +808,7 @@
 		1D93FE4A9E20414B58A119C4 /* MutationQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MutationQueue.swift; sourceTree = "<group>"; };
 		1DD05E7B93089428028A16BE /* UITestPropertyDealsStub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestPropertyDealsStub.swift; sourceTree = "<group>"; };
 		1E07F58A4CEB2C15EFF44CB1 /* CoreDeepAuditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreDeepAuditTests.swift; sourceTree = "<group>"; };
+		1E4E2A2074AE64EB0277A8AD /* ModuleGroup+Workforce.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModuleGroup+Workforce.swift"; sourceTree = "<group>"; };
 		1E7834FCE5D5AB496B60C91F /* PurchaseInvoicesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseInvoicesView.swift; sourceTree = "<group>"; };
 		1FF0C3F7211BAA712C7F76E9 /* PhotosSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotosSection.swift; sourceTree = "<group>"; };
 		1FF1910B8839841ABBD4D0B4 /* WebFormResponsesPDF.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebFormResponsesPDF.swift; sourceTree = "<group>"; };
@@ -923,6 +928,7 @@
 		4BAA59A1ADEF49D4727A01ED /* ModuleGroup+Shop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModuleGroup+Shop.swift"; sourceTree = "<group>"; };
 		4C00AE57BFC9B9BA59DDF59B /* PAFactViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PAFactViews.swift; sourceTree = "<group>"; };
 		4C9CA730958B9F676B41784F /* ResourceFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceFormView.swift; sourceTree = "<group>"; };
+		4CDF3ABC6AB36531E26C3244 /* WorkforceAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkforceAPI.swift; sourceTree = "<group>"; };
 		4D2F8A82859836A663E01226 /* PayrollHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayrollHomeView.swift; sourceTree = "<group>"; };
 		4D59E29C57B895AA3A1B0812 /* JobFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobFormView.swift; sourceTree = "<group>"; };
 		4D98E3467561FD355F6D1FBF /* NativeSVG.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSVG.swift; sourceTree = "<group>"; };
@@ -1225,6 +1231,7 @@
 		B62C909AF3C7B94A848EF694 /* SimproSyncViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimproSyncViews.swift; sourceTree = "<group>"; };
 		B6D716105CC1B2F537526E2C /* PAPagesModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PAPagesModels.swift; sourceTree = "<group>"; };
 		B7E0103E592E7A6FE407E0BA /* CMSAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CMSAPI.swift; sourceTree = "<group>"; };
+		B86DAF12EBD1CF9A812F29EF /* WorkforceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkforceTests.swift; sourceTree = "<group>"; };
 		B8BC377D2D99B30D724DEEFF /* AcademyCourseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcademyCourseDetailView.swift; sourceTree = "<group>"; };
 		B8F69F50783847EE3A6F2830 /* MktPixels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MktPixels.swift; sourceTree = "<group>"; };
 		B937B57DFF0A30CD222ACE8E /* ChatHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHomeView.swift; sourceTree = "<group>"; };
@@ -1385,6 +1392,7 @@
 		F3BE9910A009EBBB1F6C2033 /* ModuleGroup+Chat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModuleGroup+Chat.swift"; sourceTree = "<group>"; };
 		F4A594376A217E167D02837E /* ModuleGroup+EngageATS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModuleGroup+EngageATS.swift"; sourceTree = "<group>"; };
 		F506FCD5813EE628CC01B2C6 /* ModuleGroup+Industry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModuleGroup+Industry.swift"; sourceTree = "<group>"; };
+		F511483DF240ECC1EFD02EBA /* WorkforceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkforceViews.swift; sourceTree = "<group>"; };
 		F5299ED8488A562E2E6DC4A9 /* PurchaseOrderPortal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseOrderPortal.swift; sourceTree = "<group>"; };
 		F5A2E3BBE71D8D64182CF4AD /* VisitsScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisitsScheduleView.swift; sourceTree = "<group>"; };
 		F5D33118E936BAE0A09ACCBF /* PAModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PAModels.swift; sourceTree = "<group>"; };
@@ -1819,6 +1827,7 @@
 				67BEB155AA348823859334A1 /* TokenRefreshTests.swift */,
 				36D2FEA890B769DC5E69E204 /* WorkDeepAuditTests.swift */,
 				D07044F75A9DA1A2623FBA10 /* WorkEasyTests.swift */,
+				B86DAF12EBD1CF9A812F29EF /* WorkforceTests.swift */,
 				79E8CCBFD3C16167C05552EC /* WorkManagementTests.swift */,
 				13500ADF686FBF5FE5055F74 /* WorkModuleTests.swift */,
 				0624645DD3040CE6A890805C /* WorkspaceAdminTests.swift */,
@@ -1998,6 +2007,15 @@
 				BF8CF6A7A9A1DDE24BB104D4 /* WebFormWorkspaceViews.swift */,
 			);
 			path = Forms;
+			sourceTree = "<group>";
+		};
+		66E315A4D1570B1C564D1729 /* Workforce */ = {
+			isa = PBXGroup;
+			children = (
+				4CDF3ABC6AB36531E26C3244 /* WorkforceAPI.swift */,
+				F511483DF240ECC1EFD02EBA /* WorkforceViews.swift */,
+			);
+			path = Workforce;
 			sourceTree = "<group>";
 		};
 		68C3F30DB6D34BFCD81CA481 /* Marketing */ = {
@@ -2377,6 +2395,7 @@
 				F672DD040BD2C8D01971EE5F /* Tax */,
 				754D436B4FCF353BAA7136C9 /* Timesheets */,
 				9587FFC9A9D7D27DE68DBBD9 /* Visits */,
+				66E315A4D1570B1C564D1729 /* Workforce */,
 				4675CC9E789F3BEE41B70B0E /* Workspace */,
 			);
 			path = Features;
@@ -2403,6 +2422,7 @@
 				7AE00C89BE96809F85219D8D /* ModuleGroup+ShortLinks.swift */,
 				97AFFD13C7E34CCBF1948C61 /* ModuleGroup+Tax.swift */,
 				D29474E6D2185E8F79857DAE /* ModuleGroup+Work.swift */,
+				1E4E2A2074AE64EB0277A8AD /* ModuleGroup+Workforce.swift */,
 				D02443DB45358C2A9FEC454C /* ModuleGroup+Workspace.swift */,
 			);
 			path = Catalog;
@@ -3186,6 +3206,7 @@
 				9B2FF9CFD9EDF02620B1672A /* ModuleGroup+ShortLinks.swift in Sources */,
 				F754AE1EDB285D89AD349799 /* ModuleGroup+Tax.swift in Sources */,
 				167E0A364902B32EE6B08416 /* ModuleGroup+Work.swift in Sources */,
+				B1C62CBA9BB0E70EDBAF5C1B /* ModuleGroup+Workforce.swift in Sources */,
 				8E81A93471C05DB10A6A2CF6 /* ModuleGroup+Workspace.swift in Sources */,
 				4AACED68F1059C1FB65B740C /* MutationQueue.swift in Sources */,
 				290920F12F87D4876DF9FA5B /* MyDeliveriesViews.swift in Sources */,
@@ -3437,6 +3458,8 @@
 				76E3509C7474BAE9DA721730 /* WorkAssist.swift in Sources */,
 				B36620B1704C7AC33F1DC5A7 /* WorkHub.swift in Sources */,
 				CCF14F35E42900685EC84802 /* WorkKit.swift in Sources */,
+				B239D344DBCC2228C50157EE /* WorkforceAPI.swift in Sources */,
+				CA2A86E23149EFD3AC516B11 /* WorkforceViews.swift in Sources */,
 				ED12B1A1342712B59AF1863E /* WorkspaceAIProvidersView.swift in Sources */,
 				A19BA26486C5CA54CEA128AE /* WorkspaceAPI.swift in Sources */,
 				7BC12C436E678640C7BD13D1 /* WorkspaceBrand.swift in Sources */,
@@ -3534,6 +3557,7 @@
 				B569C892E10C968869CF79DB /* WorkEasyTests.swift in Sources */,
 				E973B73A229FAAF94FC69A78 /* WorkManagementTests.swift in Sources */,
 				F5617FEEEB2A35633AADAE85 /* WorkModuleTests.swift in Sources */,
+				EF75D8450FDF57BE5C4C822C /* WorkforceTests.swift in Sources */,
 				2A9A3635FAC9861A48D8C68F /* WorkspaceAdminTests.swift in Sources */,
 				BA73DD38F18E8BDFDE046935 /* WorkspaceBillingTests.swift in Sources */,
 				DC9E2D22B0301D95BD775790 /* WorkspaceBrandTests.swift in Sources */,
@@ -3623,7 +3647,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take fault and site photos for a job, photos of a property you're capturing, scan a bank statement for your tax, or scan product barcodes at the till.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Use Face ID to unlock your saved $(BRAND_NAME) session.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you check in to or out of a site visit, as proof of attendance, or when you capture a property's address.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you punch in or out of a shift or check in to a site visit, as proof of attendance, or when you capture a property's address. It is never tracked in between.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record a voice note for your PA, or dictate a note about a lead or property. PA voice notes go to Workstation's private speech service, never a public AI; dictated notes stay on this device.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach existing photos to a job or a property.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turn a dictated note into text on this device. That audio isn't uploaded.";
@@ -3753,7 +3777,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take fault and site photos for a job, photos of a property you're capturing, scan a bank statement for your tax, or scan product barcodes at the till.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Use Face ID to unlock your saved $(BRAND_NAME) session.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you check in to or out of a site visit, as proof of attendance, or when you capture a property's address.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you punch in or out of a shift or check in to a site visit, as proof of attendance, or when you capture a property's address. It is never tracked in between.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record a voice note for your PA, or dictate a note about a lead or property. PA voice notes go to Workstation's private speech service, never a public AI; dictated notes stay on this device.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach existing photos to a job or a property.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turn a dictated note into text on this device. That audio isn't uploaded.";
@@ -4009,7 +4033,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take fault and site photos for a job, photos of a property you're capturing, scan a bank statement for your tax, or scan product barcodes at the till.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Use Face ID to unlock your saved $(BRAND_NAME) session.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you check in to or out of a site visit, as proof of attendance, or when you capture a property's address.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you punch in or out of a shift or check in to a site visit, as proof of attendance, or when you capture a property's address. It is never tracked in between.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record a voice note for your PA, or dictate a note about a lead or property. PA voice notes go to Workstation's private speech service, never a public AI; dictated notes stay on this device.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach existing photos to a job or a property.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turn a dictated note into text on this device. That audio isn't uploaded.";
@@ -4228,7 +4252,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take fault and site photos for a job, photos of a property you're capturing, scan a bank statement for your tax, or scan product barcodes at the till.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Use Face ID to unlock your saved $(BRAND_NAME) session.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you check in to or out of a site visit, as proof of attendance, or when you capture a property's address.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you punch in or out of a shift or check in to a site visit, as proof of attendance, or when you capture a property's address. It is never tracked in between.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record a voice note for your PA, or dictate a note about a lead or property. PA voice notes go to Workstation's private speech service, never a public AI; dictated notes stay on this device.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach existing photos to a job or a property.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turn a dictated note into text on this device. That audio isn't uploaded.";
@@ -4269,7 +4293,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take fault and site photos for a job, photos of a property you're capturing, scan a bank statement for your tax, or scan product barcodes at the till.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Use Face ID to unlock your saved $(BRAND_NAME) session.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you check in to or out of a site visit, as proof of attendance, or when you capture a property's address.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you punch in or out of a shift or check in to a site visit, as proof of attendance, or when you capture a property's address. It is never tracked in between.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record a voice note for your PA, or dictate a note about a lead or property. PA voice notes go to Workstation's private speech service, never a public AI; dictated notes stay on this device.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach existing photos to a job or a property.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turn a dictated note into text on this device. That audio isn't uploaded.";
