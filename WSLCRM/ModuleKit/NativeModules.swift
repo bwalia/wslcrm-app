@@ -102,6 +102,8 @@ enum NativeModules {
         "corporation_tax", "tax_agent_modes",
         // Added on the server 2026-11-26 to 11-30: Dev Pods (#1064, #1066) and short links (#1068).
         "devpods", "devpods_sessions", "devpods_time", "short_links",
+        // Added on the server 2026-12-05: Workforce (rotas, shifts, punches, cover; bwalia/opsapi#1105).
+        "workforce",
     ]
 }
 
