@@ -9,6 +9,8 @@ import Observation
 /// Lead alerts (new lead, a reply, back again: opsapi lib/crm/lead-notify.lua) carry `route: lead`, new
 /// shop orders `route: order`, accepted quotes `route: quote` and recorded payments `route: invoice`;
 /// they also open from `wslcrm://lead/<uuid>`, `wslcrm://order/<uuid>` (and quote, invoice).
+/// Workforce alerts (cover offers, swaps, leave, no-shows: opsapi WorkforceQueries notify_staff) carry
+/// `route: workforce` and no uuid: they open the Workforce screen, where the item is waiting.
 struct AppDeepLink: Equatable, Sendable, Identifiable {
     enum Target: Equatable, Sendable {
         case task(String)
@@ -37,6 +39,8 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         case quote(String)
         /// An invoice someone recorded a payment on.
         case invoice(String)
+        /// Workforce: a shift offered to you, a swap, leave, a no-show. Opens the Workforce screen.
+        case workforce
 
         var isPA: Bool {
             switch self {
@@ -109,6 +113,7 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         case ("order", let id?): return .order(id)
         case ("quote", let id?): return .quote(id)
         case ("invoice", let id?): return .invoice(id)
+        case ("workforce", _): return .workforce
         default: return nil
         }
     }

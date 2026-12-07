@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import WSLCRM
 
@@ -56,5 +57,51 @@ final class WorkforceTests: XCTestCase {
         XCTAssertEqual(today.object("current")?.records("tasks").first?.string("task"), "Clean washrooms")
         XCTAssertEqual(today.records("upcoming").count, 0, "lua-cjson sends {} for an empty list")
         XCTAssertEqual(today.object("balance")?.int("left_h"), 68)
+    }
+
+    // MARK: Alerts and pushes (opsapi notify_people: route "workforce", the workspace uuid, no record uuid)
+
+    func testAWorkforcePushOpensWorkforceInItsWorkspace() {
+        XCTAssertEqual(AppDeepLink.target(route: "workforce", uuid: nil), .workforce)
+        let link = AppDeepLink(userInfo: ["route": "workforce", "namespace_id": "ns-1"])
+        XCTAssertEqual(link?.target, .workforce)
+        XCTAssertEqual(link?.namespaceId, "ns-1", "a push from another workspace switches there first")
+    }
+
+    func testAWorkforceAlertInTheListOpensWorkforce() throws {
+        let json = #"{"success":true,"data":{"uuid":"n1","type":"workforce","title":"Can you take a shift?","#
+            + #""data":"{\"link\":\"/workforce\",\"route\":\"workforce\",\"namespace_id\":\"ns-1\"}"}}"#
+        let row = try JSONDecoder().decode(JSONValue.self, from: Data(json.utf8)).payload.record
+        let alert = try XCTUnwrap(InboxNotification(alert: row))
+        XCTAssertEqual(alert.record, .workforce)
+        XCTAssertEqual(alert.systemImage, "calendar.badge.clock")
+    }
+
+    @MainActor
+    func testItOpensForSomeoneWithWorkforceAndSaysWhyOtherwise() {
+        XCTAssertTrue(RecordLinks.handles(.workforce))
+        let worker = PermissionSet(isAdmin: false, isOwner: false, grants: ["wf_shifts": ["read"]], menuKeys: ["workforce"])
+        var path = NavigationPath()
+        XCTAssertTrue(RecordLinks.append(.workforce, to: &path, permissions: worker))
+        XCTAssertEqual(path.count, 1)
+        let other = PermissionSet(isAdmin: false, isOwner: false, grants: ["crm_leads": ["read"]], menuKeys: ["crm"])
+        var none = NavigationPath()
+        XCTAssertFalse(RecordLinks.append(.workforce, to: &none, permissions: other))
+        XCTAssertEqual(RecordLinks.blockedMessage(.workforce),
+                       "Your role doesn't include Workforce. Ask your manager if you need it.")
+    }
+
+    // MARK: Location
+
+    func testEveryLocationProblemSaysWhereToFixIt() {
+        for problem in [LocationProblem.servicesOff, .denied, .approximate] {
+            XCTAssertTrue(problem.message.contains("Settings"), problem.message)
+        }
+    }
+
+    /// Without this key iOS never asks for Precise Location, and every punch with it off goes to review.
+    func testTheAppGivesItsReasonForPreciseLocation() {
+        let reasons = Bundle.main.object(forInfoDictionaryKey: "NSLocationTemporaryUsageDescriptionDictionary") as? [String: String]
+        XCTAssertFalse((reasons?[MyShiftView.precisePurpose] ?? "").isEmpty)
     }
 }

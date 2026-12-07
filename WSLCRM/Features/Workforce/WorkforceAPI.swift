@@ -9,6 +9,9 @@ import SwiftUI
 /// shows what `/me` and the permissions allow and never decides who may work a shift.
 struct WorkforceAPI: Sendable {
     static let base = "/api/v2/workforce"
+    /// The server's menu key, and the screen it opens (`ModuleGroup.workforce`).
+    static let menuKey = "workforce"
+    static let screen = "workforce.home"
     let api: TaxAPI
 
     init(client: APIClient) { api = TaxAPI(client: client) }

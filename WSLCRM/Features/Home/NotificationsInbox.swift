@@ -78,6 +78,8 @@ struct InboxNotification: Identifiable, Equatable, Sendable {
             // An invoice email that wasn't sent, or bounced (InvoiceEmailQueries.notify): opens the invoice.
             case "invoices.email_failed", "invoices.email_bounced": return "envelope.badge"
             case let t where t.hasPrefix("invoices."): return "sterlingsign.circle"
+            // Shifts offered, swaps, leave, no-shows, a rota published (opsapi WorkforceQueries.notify_people).
+            case "workforce": return "calendar.badge.clock"
             default: return "bell"
             }
         }

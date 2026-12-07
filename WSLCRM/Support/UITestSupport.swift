@@ -155,6 +155,8 @@ final class UITestStubServer: @unchecked Sendable {
         case paManager = "pamanager"
         /// The shop's back office (`-UITestRole shop`): Maya runs the shop, its products, customers and invoices.
         case shopkeeper = "shop"
+        /// Workforce (`-UITestRole workforce`): Wes, on a day shift and supervising swaps at Northgate House.
+        case workforce
 
         var hasPropertyDeals: Bool { [.propertyOperator, .propertyManager, .paAgent, .paManager].contains(self) }
         var hasPropertyPA: Bool { self == .paAgent || self == .paManager }
@@ -177,6 +179,7 @@ final class UITestStubServer: @unchecked Sendable {
             case .paManager: ["projects": ["manage"], "crm_accounts": ["manage"]]
             case .shopkeeper: ["shop": ["manage"], "products": ["manage"], "customers": ["manage"],
                                "orders": ["manage"], "invoices": ["manage"], "crm_leads": ["manage"]]
+            case .workforce: ["wf_shifts": ["read"], "wf_attendance": ["create", "update"], "wf_swaps": ["update"]]
             }
         }
 
@@ -191,6 +194,7 @@ final class UITestStubServer: @unchecked Sendable {
             case .paAgent: ("Sophie", "Turner", "sophie@demo-buyers.example")
             case .paManager: ("Ashley", "Brooks", "ashley@demo-buyers.example")
             case .shopkeeper: ("Maya", "Collins", "maya.collins@dbs-limited.example")
+            case .workforce: ("Wes", "Ward", "wes.ward@dbs-limited.example")
             }
         }
 
@@ -206,6 +210,7 @@ final class UITestStubServer: @unchecked Sendable {
             case .propertyManager: ["crm_leads", "projects", "timesheets", "invoices", "purchase_orders"]
             case .paAgent, .paManager: ["crm_leads", "projects", "timesheets"]
             case .shopkeeper: ["shop", "crm_leads", "products", "customers", "invoices"]
+            case .workforce: ["workforce"]
             }
         }
     }
@@ -311,6 +316,7 @@ final class UITestStubServer: @unchecked Sendable {
     private var propertyDeals = UITestPropertyDealsStub()
     private var purchaseOrders = UITestPurchaseOrdersStub()
     private var propertyPA = UITestPropertyPAStub()
+    private var workforce = UITestWorkforceStub()
     private var query = ""
 
     /// Writes the Property Deals stub received (for UI tests that check what reached the server).
@@ -340,6 +346,7 @@ final class UITestStubServer: @unchecked Sendable {
             propertyDeals.reset()
             purchaseOrders.reset()
             propertyPA.reset()
+            workforce.reset()
         }
     }
 
@@ -363,6 +370,9 @@ final class UITestStubServer: @unchecked Sendable {
             return handled
         }
         if role.grants["purchase_orders"] != nil, let handled = purchaseOrders.route(method: method, path: path, json: json) {
+            return handled
+        }
+        if role == .workforce, let handled = workforce.route(method: method, path: path, json: json) {
             return handled
         }
         switch (method, path) {

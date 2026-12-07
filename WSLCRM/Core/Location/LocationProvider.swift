@@ -11,6 +11,27 @@ struct LocationFix: Sendable, Equatable {
     let accuracy: Double?
 }
 
+/// Why there was no usable fix, in words a person can act on (with a Settings button).
+enum LocationProblem: Equatable, Sendable {
+    /// Location Services are off for the whole phone.
+    case servicesOff
+    /// This app may not use location (denied, or restricted by a profile).
+    case denied
+    /// Precise Location is off for this app: the fix is kilometres out, so a site can't be confirmed.
+    case approximate
+
+    var message: String {
+        switch self {
+        case .servicesOff:
+            "Location Services are off on this phone. Turn them on in Settings › Privacy & Security › Location Services."
+        case .denied:
+            "This app isn't allowed to use your location. In Settings, set Location to “While Using the App”."
+        case .approximate:
+            "Precise Location is off for this app, so it can't tell you're at the site. In Settings › Location, turn on Precise Location."
+        }
+    }
+}
+
 /// One-shot location fix, requested only at the moment of check-in/check-out.
 /// Never blocks the action: denial, restriction or timeout return `nil`.
 @MainActor
@@ -18,6 +39,8 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var authorizationContinuation: CheckedContinuation<CLAuthorizationStatus, Never>?
     private var locationContinuation: CheckedContinuation<CLLocation?, Never>?
+    /// Why the last `currentFix` had no usable location (nil when it was fine, or simply timed out).
+    private(set) var problem: LocationProblem?
 
     override init() {
         super.init()
@@ -30,13 +53,16 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     /// The fix with its accuracy in metres (a shift punch sends both: the server allows for poor GPS).
-    func currentFix(timeout: Duration = .seconds(8)) async -> LocationFix? {
+    /// `precisePurpose`: a key of `NSLocationTemporaryUsageDescriptionDictionary`. With Precise Location off,
+    /// iOS asks the person once for an exact fix, giving that reason; if they say no, `problem` is `.approximate`.
+    func currentFix(timeout: Duration = .seconds(8), precisePurpose: String? = nil) async -> LocationFix? {
+        problem = nil
         #if DEBUG
         // UI tests run against the stub server, where a system permission alert would block the
         // flow being tested. Check-in and check-out are designed to work without a fix anyway.
         if ProcessInfo.processInfo.arguments.contains(UITestSupport.launchArgument) { return nil }
         #endif
-        guard CLLocationManager.locationServicesEnabled() else { return nil }
+        guard CLLocationManager.locationServicesEnabled() else { problem = .servicesOff; return nil }
 
         var status = manager.authorizationStatus
         if status == .notDetermined {
@@ -45,7 +71,14 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
                 manager.requestWhenInUseAuthorization()
             }
         }
-        guard status == .authorizedWhenInUse || status == .authorizedAlways else { return nil }
+        guard status == .authorizedWhenInUse || status == .authorizedAlways else { problem = .denied; return nil }
+        if manager.accuracyAuthorization == .reducedAccuracy, let precisePurpose {
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                // @Sendable: Core Location may call back off the main thread.
+                manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: precisePurpose) { @Sendable _ in done.resume() }
+            }
+        }
+        if manager.accuracyAuthorization == .reducedAccuracy { problem = .approximate }
 
         let location: CLLocation? = await withCheckedContinuation { continuation in
             locationContinuation = continuation
