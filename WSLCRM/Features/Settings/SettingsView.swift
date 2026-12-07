@@ -86,6 +86,12 @@ struct SettingsView: View {
                 if let workspace = session.workspace {
                     LabeledContent("Workspace", value: workspace.name)
                 }
+                NavigationLink {
+                    PrivacyView()
+                } label: {
+                    Label("Privacy policy", systemImage: "hand.raised")
+                }
+                .accessibilityIdentifier("settings.privacy")
             }
 
             Section {

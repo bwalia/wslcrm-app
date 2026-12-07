@@ -17,7 +17,10 @@ extension InvoicesAPI {
 
     /// The exact checks, the posted PDF and the AI review (which stops itself after about 22 s; reading the PDF takes
     /// 10 s at most), so it gets a minute.
+    /// With AI not allowed (`AIConsent`) only the exact checks run (`ai: false`), so sending never waits on that choice.
     func emailCheck(_ uuid: String, _ body: InvoiceEmailRequest) async throws -> InvoiceEmailCheck {
+        var body = body
+        if !AIConsent.isAllowed { body.ai = false }
         var endpoint = Endpoint.post("\(Self.base)/\(uuid)/email/check", json: body)
         endpoint.timeout = 60
         return try await envelope(endpoint)

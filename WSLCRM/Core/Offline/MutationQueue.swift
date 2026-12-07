@@ -201,7 +201,7 @@ actor MutationQueue {
                 guard let current = items.firstIndex(where: { $0.id == id }) else { continue }
                 items[current].lastError = error.localizedDescription
                 switch error {
-                case .offline, .cancelled, .unauthorized, .missingNamespace:
+                case .offline, .cancelled, .unauthorized, .missingNamespace, .aiNotAllowed:
                     persist()
                     log.info("Replay interrupted: \(error.localizedDescription, privacy: .public)")
                     return .interrupted(sent: sent)

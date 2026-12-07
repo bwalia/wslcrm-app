@@ -156,6 +156,7 @@ actor APIClient {
         if endpoint.requiresNamespace && (endpoint.namespaceOverride ?? namespaceId) == nil {
             throw APIError.missingNamespace
         }
+        if AIConsent.isAIRequest(endpoint), !AIConsent.isAllowed { throw APIError.aiNotAllowed }
         // A save the person started keeps going if they leave the app straight away.
         var background: BackgroundWrite?
         if endpoint.method != .get { background = await BackgroundWrite(endpoint.summary) }

@@ -158,7 +158,7 @@ enum FormCoding {
     static func answered(_ error: APIError) -> Bool {
         switch error {
         case .validation, .forbidden, .notFound, .unauthorized, .decoding, .missingNamespace: true
-        case .offline, .transport, .server, .rateLimited, .cancelled: false
+        case .offline, .transport, .server, .rateLimited, .cancelled, .aiNotAllowed: false
         }
     }
 

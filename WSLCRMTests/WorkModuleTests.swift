@@ -479,6 +479,8 @@ final class WorkModuleTests: XCTestCase {
     }
 
     func testStartingARunCarriesItsIdempotencyKey() async throws {
+        AIConsent.isAllowed = true // an AI feature: the person has allowed AI (PrivacyTests covers asking)
+        defer { AIConsent.isAllowed = false }
         let log = RequestLog()
         let client = APIClient(baseURL: URL(string: "https://api.test")!, session: StubURLProtocol.session { request in
             log.add(request)

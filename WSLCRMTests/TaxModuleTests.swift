@@ -136,6 +136,8 @@ final class TaxModuleTests: XCTestCase {
     }
 
     func testFilingRequestAndAssistantSendJSON() async throws {
+        AIConsent.isAllowed = true // an AI feature: the person has allowed AI (PrivacyTests covers asking)
+        defer { AIConsent.isAllowed = false }
         let (client, _) = await client { request in
             XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
             let body = try XCTUnwrap(request.jsonBody)

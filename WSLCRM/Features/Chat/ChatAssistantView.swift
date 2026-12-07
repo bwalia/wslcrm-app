@@ -257,6 +257,7 @@ private struct ChatAssistantScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
+                    AIConsentCard()
                     if !model.loaded {
                         ProgressView("Loading the conversation…").frame(maxWidth: .infinity).padding(.top, 40)
                     } else if model.turns.isEmpty {
