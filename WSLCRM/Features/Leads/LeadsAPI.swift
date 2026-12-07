@@ -195,6 +195,68 @@ struct LeadsAPI: Sendable {
                                                   json: Body(outcome: held ? "held" : "no_show", notes: notes?.trimmedOrNil)))
     }
 
+    // MARK: From the lead to the money
+
+    /// The email ready to read and change: to the customer or a supplier, a template filled in, the signatures.
+    /// `step` (ordered|shipped|delivered) picks the template that tells the customer about it.
+    func compose(_ uuid: String, audience: LeadAudience, supplierUuid: String? = nil, template: String? = nil,
+                 step: String? = nil) async throws -> LeadCompose {
+        var q = QueryBuilder()
+        q.add("audience", audience.rawValue)
+        q.add("supplier_uuid", supplierUuid)
+        q.add("template", template)
+        q.add("step", step)
+        return try await data(.get("\(Self.base)/\(uuid)/compose", query: q.items))
+    }
+
+    /// Won → ordered → on its way → delivered (or `undo` one). Winning makes the lead a deal.
+    func progress(_ uuid: String, _ body: LeadProgressBody) async throws -> Lead {
+        try await data(.post("\(Self.base)/\(uuid)/progress", json: body))
+    }
+
+    /// A draft invoice from the lead's items (the same one again on a second tap).
+    func invoice(_ uuid: String, taxRate: Decimal) async throws -> LeadInvoiceResult {
+        try await data(.post("\(Self.base)/\(uuid)/invoice", json: LeadInvoiceBody(taxRate: taxRate)))
+    }
+
+    /// Replaces the lead's items with this list ([] clears them).
+    func saveItems(_ uuid: String, _ items: [LeadItemBody]) async throws {
+        struct Body: Encodable, Sendable { let items: [LeadItemBody] }
+        try await client.sendDiscardingBody(.put("\(Self.base)/\(uuid)/items", json: Body(items: items)))
+    }
+
+    static let templatesBase = "/api/v2/crm/email-templates"
+
+    func templates() async throws -> LeadTemplatesBundle { try await data(.get(Self.templatesBase)) }
+
+    /// A new template (nil uuid) or a change to one of the workspace's. Lead managers only.
+    func saveTemplate(_ uuid: String?, _ body: LeadTemplateBody) async throws {
+        if let uuid {
+            try await client.sendDiscardingBody(.put("\(Self.templatesBase)/\(uuid)", json: body))
+        } else {
+            try await client.sendDiscardingBody(.post(Self.templatesBase, json: body))
+        }
+    }
+
+    func deleteTemplate(_ uuid: String) async throws {
+        try await client.sendDiscardingBody(.delete("\(Self.templatesBase)/\(uuid)"))
+    }
+
+    func signatures() async throws -> LeadSignatureList { try await data(.get("/api/v2/email-signatures")) }
+
+    /// A new signature (nil uuid; `scope` mine|company) or a change to a saved one.
+    func saveSignature(_ uuid: String?, _ body: LeadSignatureBody) async throws {
+        if let uuid {
+            try await client.sendDiscardingBody(.put("/api/v2/email-signatures/saved/\(uuid)", json: body))
+        } else {
+            try await client.sendDiscardingBody(.post("/api/v2/email-signatures", json: body))
+        }
+    }
+
+    func deleteSignature(_ uuid: String) async throws {
+        try await client.sendDiscardingBody(.delete("/api/v2/email-signatures/saved/\(uuid)"))
+    }
+
     private func data<T: Decodable & Sendable>(_ endpoint: Endpoint) async throws -> T {
         let envelope: Envelope.Standard<T> = try await client.send(endpoint)
         return envelope.data

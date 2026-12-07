@@ -129,12 +129,31 @@ struct LeadPermissions: Decodable, Sendable, Hashable {
     var isManager: Bool = false
     var canAssignAny: Bool = false
     var canConvert: Bool = false
+    /// invoices.create: "Create the invoice" on the order.
+    var canInvoice: Bool = false
+    /// payments.create: "Mark as paid" on the order.
+    var canMarkPaid: Bool = false
+
+    enum CodingKeys: String, CodingKey { case canWork, isManager, canAssignAny, canConvert, canInvoice, canMarkPaid }
 
     /// "Convert to a deal" (POST /crm/leads/:uuid/convert): a lead they may work, crm_leads.update (the lead's
     /// `can_convert`), and crm_deals.create, which the route checks as well but `can_convert` leaves out.
     static func showsConvert(_ lead: LeadPermissions?, _ permissions: PermissionSet) -> Bool {
         (lead?.canConvert ?? permissions.can(.update, .crmLeads)) && (lead?.canWork ?? true)
             && permissions.can(.create, .crmDeals)
+    }
+}
+
+extension LeadPermissions {
+    // Each one optional: a server from before a flag existed still gives the others.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        canWork = c.decodeFlexibleBool(forKey: .canWork) ?? false
+        isManager = c.decodeFlexibleBool(forKey: .isManager) ?? false
+        canAssignAny = c.decodeFlexibleBool(forKey: .canAssignAny) ?? false
+        canConvert = c.decodeFlexibleBool(forKey: .canConvert) ?? false
+        canInvoice = c.decodeFlexibleBool(forKey: .canInvoice) ?? false
+        canMarkPaid = c.decodeFlexibleBool(forKey: .canMarkPaid) ?? false
     }
 }
 
@@ -189,6 +208,12 @@ struct Lead: Identifiable, Hashable, Sendable {
     var callOutcomes: [String: String]
     /// Free-form extras: `duplicate_of`, `value_from`, what the shop and website forms saved (`shop`, `consent`).
     var metadata: [String: JSONValue]
+    /// Once it's a deal: the order through to the money (nil before, or without the CRM).
+    var order: LeadOrder?
+    /// The suppliers it was emailed to, and whether they answered.
+    var suppliersContacted: [LeadSupplierContact] = []
+    /// What they want, item by item (`commission`; nil before its migration).
+    var items: LeadItems?
 
     /// Another open lead with the same email or phone.
     var duplicateOf: String? { metadata["duplicate_of"]?.stringValue }
@@ -211,7 +236,7 @@ extension Lead: Decodable {
         case firstContactedAt, contactAttempts, estimatedValue, currency, expectedCloseDate, nurtureUntil, lostReason
         case qualification, aiStatus, aiScore, aiSummary, createdAt, convertedDealUuid, convertedDealName
         case analysis, meetings, permissions, channel, campaign, ownerEmail, lastContactedAt, convertedDealValue
-        case referrals, callOutcomes, lastReplyAt, replyDraft
+        case referrals, callOutcomes, lastReplyAt, replyDraft, order, suppliersContacted, commission
     }
 
     init(from decoder: Decoder) throws {
@@ -261,6 +286,9 @@ extension Lead: Decodable {
         convertedDealValue = c.decodeFlexibleDecimal(forKey: .convertedDealValue)
         referrals = (try? c.decodeIfPresent(LossyArray<Referral>.self, forKey: .referrals))?.elements ?? []
         callOutcomes = c.lenientStringMap(forKey: .callOutcomes)
+        order = try? c.decodeIfPresent(LeadOrder.self, forKey: .order)
+        suppliersContacted = c.decodeLossyArray(LeadSupplierContact.self, forKey: .suppliersContacted)
+        items = try? c.decodeIfPresent(LeadItems.self, forKey: .commission)
         // Maps keyed by the server's own names (`metadata`, `qualification`, `call_outcomes`) are read from the raw
         // JSON by `LeadsAPI.lead` (`withRawMaps`): the snake_case key strategy would rename their keys.
         metadata = [:]

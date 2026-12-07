@@ -539,42 +539,6 @@ struct AssignSheet: View {
     }
 }
 
-// MARK: - Email
-
-/// Emails the lead from the workspace's "Questions and follow-up" account; it goes on the timeline.
-struct EmailLeadSheet: View {
-    let lead: Lead
-    let send: (LeadEmailBody) async throws -> Void
-    @State private var subject: String
-    @State private var message: String
-    @State private var ccMe = false
-
-    init(lead: Lead, subject: String?, message: String?, send: @escaping (LeadEmailBody) async throws -> Void) {
-        self.lead = lead
-        self.send = send
-        _subject = State(initialValue: subject ?? "")
-        _message = State(initialValue: message ?? "Hi \(lead.firstName.nonEmpty ?? "there"),\n\n")
-    }
-
-    var body: some View {
-        LeadSheet(title: "Email \(lead.displayName)", action: "Send",
-                  canSave: !subject.trimmingCharacters(in: .whitespaces).isEmpty
-                      && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-            try await send(LeadEmailBody(subject: subject.trimmingCharacters(in: .whitespaces), message: message, ccMe: ccMe))
-        } content: {
-            Section {
-                LabeledContent("To", value: lead.email ?? "")
-                TextField("Subject", text: $subject).accessibilityIdentifier("leadEmail.subject")
-                TextField("Message", text: $message, axis: .vertical).lineLimit(6...16)
-                Toggle("Send me a copy", isOn: $ccMe)
-            } footer: {
-                Text("Sent from the workspace's questions and follow-up email account and saved on the lead's timeline. "
-                     + "Replies go to that account's reply-to address, or to you.")
-            }
-        }
-    }
-}
-
 // MARK: - Qualify
 
 /// The workspace's qualification questions, the value and the close date (they carry over to the deal).

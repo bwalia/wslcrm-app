@@ -287,6 +287,8 @@ struct InvoiceDetailView: View {
     var onChange: (Invoice?) -> Void = { _ in }
     /// What just happened before this screen opened ("Invoice created").
     var opening: String?
+    /// Opened from a lead's "Check and send": the email window opens once the invoice is in.
+    var opensEmail = false
     @Environment(\.services) private var services
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(SessionStore.self) private var session
@@ -318,6 +320,7 @@ struct InvoiceDetailView: View {
     @State private var confirmNewLink = false
     /// History shows an email that reached the customer: the button says "Email again".
     @State private var emailedBefore = false
+    @State private var emailedOnOpen = false
 
     var body: some View {
         Group {
@@ -339,6 +342,10 @@ struct InvoiceDetailView: View {
             if !shownOpening { notice = opening; shownOpening = true }
             if let shown = state.value, shown.id != invoiceUuid { forgetShownInvoice() }
             await load()
+            if opensEmail, !emailedOnOpen, state.value?.canEmail == true, session.permissions.can(.update, .invoices) {
+                emailedOnOpen = true
+                emailing = true
+            }
         }
         .wsRefreshable { await load() }
         .toolbar {

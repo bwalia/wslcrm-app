@@ -463,6 +463,13 @@ struct LeadEmailBody: Encodable, Sendable, Equatable {
     var subject: String
     var message: String
     var ccMe: Bool
+    var audience: String?
+    var supplierUuid: String?
+    var signature: String?
+    var ccCustomer: Bool?
+    /// The customer agreed to their details going to the supplier (the server refuses without it when they do).
+    var consentConfirmed: Bool?
+    var templateUuid: String?
 }
 
 extension String {

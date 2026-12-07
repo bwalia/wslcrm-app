@@ -1,0 +1,98 @@
+{
+ "data": {
+  "templates": [
+   {
+    "is_default": true,
+    "uuid": "e81b226d-2197-43e3-ba6d-eeb37d8ce3a0",
+    "updated_at": "2026-12-07 16:16:50.472391+00",
+    "audience": "supplier",
+    "body": "Dear {{supplier.contact}},\n\nPlease look after {{customer.first_name}}:\n\n{{items}}\n\nThanks,",
+    "subject": "Lead for {{supplier.name}}: {{customer.company}}",
+    "builtin": false,
+    "name": "Our hand-over",
+    "step": null
+   },
+   {
+    "subject": "New enquiry for you: {{customer.company}}",
+    "uuid": "builtin:supplier:introduce",
+    "is_default": false,
+    "builtin": true,
+    "name": "Pass on the lead (introduce the customer)",
+    "body": "Hi {{supplier.first_name}},\n\nI'd like to introduce {{customer.name}} of {{customer.company}}, who is looking for:\n\n{{items}}\n\n{{need}}\n\nTheir details:\n{{customer.contact}}\n\nCould you please get in touch with them with your availability, price and delivery time? Please keep me copied in your replies.\n\nKind regards,",
+    "audience": "supplier",
+    "step": null
+   },
+   {
+    "subject": "Price request",
+    "uuid": "builtin:supplier:price_request",
+    "is_default": false,
+    "builtin": true,
+    "name": "Ask for a price (customer kept private)",
+    "body": "Hi {{supplier.first_name}},\n\nPlease could you quote for the following:\n\n{{items}}\n\nFor each item, please let us know: whether it's in stock (or the lead time), your price ex VAT, when you could deliver, and how long the price is valid.\n\nKind regards,",
+    "audience": "supplier",
+    "step": null
+   },
+   {
+    "subject": "Order: {{customer.company}}",
+    "uuid": "builtin:supplier:place_order",
+    "is_default": false,
+    "builtin": true,
+    "name": "Place the order",
+    "body": "Hi {{supplier.first_name}},\n\nPlease go ahead with this order:\n\n{{items}}\n\nPlease confirm the delivery date and send us the tracking reference once it's on its way.\n\nKind regards,",
+    "audience": "supplier",
+    "step": "ordered"
+   }
+  ],
+  "to": null,
+  "audience": "supplier",
+  "signature_uuid": "a94257a3-f788-4609-8084-241fa67838fb",
+  "supplier": null,
+  "subject": "Lead for: Bob Other",
+  "signatures": [
+   {
+    "scope": "company",
+    "uuid": "a94257a3-f788-4609-8084-241fa67838fb",
+    "name": "Company",
+    "body": "The Harbour Studio team",
+    "is_default": true
+   }
+  ],
+  "shares_customer": true,
+  "template": {
+   "name": "Our hand-over",
+   "uuid": "e81b226d-2197-43e3-ba6d-eeb37d8ce3a0",
+   "builtin": false
+  },
+  "customer": {
+   "name": "Bob Other",
+   "email": "bob@else.e2e.invalid",
+   "phone": null
+  },
+  "suppliers": [
+   {
+    "uuid": "08df851c-b7c3-4bb4-8866-bc4e95b17ea8",
+    "email": "sam@supplier-two.e2e.invalid",
+    "name": "Boston Ltd",
+    "contact_name": "Sam Hughes",
+    "on_lead": false
+   },
+   {
+    "uuid": "79ce2121-ac28-473e-b145-f60bdbd57226",
+    "email": "orders@supplier-one.e2e.invalid",
+    "name": "Dell Partners",
+    "contact_name": null,
+    "on_lead": false
+   },
+   {
+    "uuid": "375d3325-d567-4889-9163-70cee967ed1a",
+    "email": null,
+    "name": "No Mail Ltd",
+    "contact_name": "Nina",
+    "on_lead": false
+   }
+  ],
+  "message": "Dear ,\n\nPlease look after Bob:\n\nThanks,",
+  "fallback_signature": "Olivia Owner\nHarbour Studio Ltd"
+ },
+ "success": true
+}
