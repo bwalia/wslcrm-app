@@ -173,6 +173,13 @@ struct ProfileSheet: View {
                         Label("App settings", systemImage: "gearshape")
                     }
                     .accessibilityIdentifier("more.settings")
+                    // Everyone, whatever their role: the policy, the AI choice and deleting the account.
+                    NavigationLink {
+                        PrivacyView()
+                    } label: {
+                        Label("Privacy policy", systemImage: "hand.raised")
+                    }
+                    .accessibilityIdentifier("more.privacy")
                 }
                 Section {
                     Button("Sign out", role: .destructive) { confirmingSignOut = true }

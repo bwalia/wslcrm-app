@@ -18,6 +18,8 @@ final class TaxEaseTests: XCTestCase {
     // MARK: Upload → read → sort
 
     func testUploadedStatementsAreReadAndSortedInOneGo() async throws {
+        AIConsent.isAllowed = true // an AI feature: the person has allowed AI (PrivacyTests covers asking)
+        defer { AIConsent.isAllowed = false }
         let client = await client { request in
             XCTAssertEqual(request.httpMethod, "POST")
             XCTAssertEqual(request.url?.path, "/api/v2/tax/statements/process")

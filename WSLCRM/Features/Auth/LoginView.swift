@@ -9,6 +9,7 @@ struct LoginView: View {
     @State private var error: APIError?
     @State private var showingForgotPassword = false
     @State private var showingEndpoint = false
+    @State private var showingPrivacy = false
     @FocusState private var focused: Field?
 
     private enum Field { case identifier, password }
@@ -95,6 +96,11 @@ struct LoginView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("login.newHere")
+
+                    Button("Privacy policy") { showingPrivacy = true }
+                        .font(.brandFootnote)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .accessibilityIdentifier("login.privacy")
                 }
                 .brandCard(padding: 22, radius: 26)
                 .padding(.horizontal, 16)
@@ -111,6 +117,14 @@ struct LoginView: View {
         }
         .sheet(isPresented: $showingEndpoint) {
             APIEndpointSheet()
+        }
+        .sheet(isPresented: $showingPrivacy) {
+            NavigationStack {
+                PrivacyView(signedIn: false)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showingPrivacy = false } }
+                    }
+            }
         }
         .onAppear {
             // Signing in again: the email is already there, so it's the password, which Passwords fills with

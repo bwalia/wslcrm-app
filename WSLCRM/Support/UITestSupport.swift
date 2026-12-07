@@ -9,7 +9,7 @@ import UIKit
 /// the checklist 422 that suggests `force`) so UI tests run deterministically without credentials.
 @MainActor
 enum UITestSupport {
-    static let launchArgument = "-UITestStubServer"
+    nonisolated static let launchArgument = "-UITestStubServer"
     /// `-UITestSamplePhoto` offers a generated fault photo where a flow requires one. A simulator
     /// has no camera, and driving the photo library from a UI test tests the library, not us.
     static let samplePhotoArgument = "-UITestSamplePhoto"

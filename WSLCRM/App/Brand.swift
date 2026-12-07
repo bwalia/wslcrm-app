@@ -14,6 +14,10 @@ struct Brand: Sendable, Equatable {
     var company: ReportCompany
     /// The accent colour set; `<name>-Fill` and `<name>-Text` sit beside it (Tone.brand).
     var accentColorName: String = "AccentColor"
+    /// The publisher's privacy policy address without "https://" (`BRAND_PRIVACY_POLICY`) and privacy contact.
+    /// Read from `Brand.house`: the app's policy is the publisher's, not the signed-in workspace's.
+    var privacyPolicy: String?
+    var privacyEmail: String?
 
     /// The house brand compiled into the app: what everyone sees before signing in for the first time.
     static let house = Brand.fromBundle()
@@ -51,7 +55,9 @@ struct Brand: Sendable, Equatable {
                 email: value("WSLBrandEmail"),
                 companyNumber: value("WSLBrandCompanyNumber"),
                 vatNumber: value("WSLBrandVATNumber")),
-            accentColorName: value("WSLBrandAccentColor") ?? "AccentColor")
+            accentColorName: value("WSLBrandAccentColor") ?? "AccentColor",
+            privacyPolicy: value("WSLBrandPrivacyPolicy"),
+            privacyEmail: value("WSLBrandPrivacyEmail"))
     }
 }
 

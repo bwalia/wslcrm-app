@@ -15,3 +15,6 @@ BRAND_PHONE =
 BRAND_EMAIL =
 BRAND_COMPANY_NUMBER =
 BRAND_VAT_NUMBER =
+// Shown on the app's Privacy screen (App Review 5.1.1). No "https://": "//" starts a comment in an xcconfig.
+BRAND_PRIVACY_POLICY = workstation.co.uk/en/privacy-policy
+BRAND_PRIVACY_EMAIL = privacy@workstation.co.uk

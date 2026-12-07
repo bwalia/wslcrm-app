@@ -73,6 +73,7 @@ struct TaxAgentChatView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
+                        AIConsentCard().padding(.horizontal)
                         if starting { HStack { ProgressView(); Text("Starting your tax assistant…") }.padding() }
                         if let startError { InlineErrorRow(error: startError) { Task { await start() } }.padding() }
                         ForEach(messages) { message in bubble(message).id(message.id) }

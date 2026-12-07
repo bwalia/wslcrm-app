@@ -22,6 +22,10 @@
 	<string>$(BRAND_COMPANY_NUMBER)</string>
 	<key>WSLBrandVATNumber</key>
 	<string>$(BRAND_VAT_NUMBER)</string>
+	<key>WSLBrandPrivacyPolicy</key>
+	<string>$(BRAND_PRIVACY_POLICY)</string>
+	<key>WSLBrandPrivacyEmail</key>
+	<string>$(BRAND_PRIVACY_EMAIL)</string>
 	<key>WSLAPNSEnvironment</key>
 	<string>$(APS_ENVIRONMENT)</string>
 	<key>CFBundleURLTypes</key>

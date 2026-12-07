@@ -167,6 +167,8 @@ enum APIError: Error, Sendable {
     /// No namespace selected for a tenant-scoped request.
     case missingNamespace
     case cancelled
+    /// An AI request the person hasn't allowed yet (`AIConsent`); nothing was sent.
+    case aiNotAllowed
 
     var serverError: ServerError? {
         switch self {
@@ -255,6 +257,8 @@ extension APIError: LocalizedError {
             "Choose a workspace first."
         case .cancelled:
             "The request was cancelled."
+        case .aiNotAllowed:
+            "AI features are off, so nothing was sent. Allow them in Profile › Privacy policy, then try again."
         }
     }
 

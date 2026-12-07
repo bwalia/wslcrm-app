@@ -290,6 +290,7 @@ struct InlineErrorRow: View {
     let error: APIError
     var retry: (() -> Void)?
     @State private var showingDetails = false
+    @State private var aiAllowedNow = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -300,6 +301,22 @@ struct InlineErrorRow: View {
             } icon: {
                 Image(systemName: error.isConnectivityProblem ? "wifi.slash" : "exclamationmark.triangle.fill")
                     .foregroundStyle(Tone.danger.textColor)
+            }
+            if case .aiNotAllowed = error {
+                // Any AI screen: decide here, without hunting for the setting.
+                Text(AIConsent.explanation)
+                    .font(.wsSubheadline)
+                    .foregroundStyle(.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(aiAllowedNow ? "Allowed. Try again." : "Allow AI features", systemImage: "sparkles") {
+                    AIConsent.isAllowed = true
+                    aiAllowedNow = true
+                    retry?()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(aiAllowedNow)
+                .accessibilityIdentifier("aiConsent.allowFromError")
             }
             HStack(spacing: 12) {
                 if let retry {

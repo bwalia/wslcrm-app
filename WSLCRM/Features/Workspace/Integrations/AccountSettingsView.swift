@@ -312,10 +312,17 @@ struct AccountDeleteView: View {
     @State private var working = false
     @State private var doneMessage: String?
 
+    /// The server closes the account; erasing the personal data is a request to the publisher (records an
+    /// organisation must keep by law, such as payroll and invoices, stay with that organisation).
+    static var eraseAdvice: String {
+        let email = Brand.house.privacyEmail.map { " email \($0)" } ?? " contact us"
+        return "To have your personal data erased as well,\(email) from the address you signed in with."
+    }
+
     var body: some View {
         Form {
             Section {
-                Label("Your account is deactivated: you can’t sign in to any workspace, and every device is signed out. Contact support to have your data deleted for good.",
+                Label("Deleting closes your account: you can’t sign in to any workspace again, and every device is signed out. " + Self.eraseAdvice,
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.wsSubheadline)
                     .foregroundStyle(Tone.warning.textColor)
@@ -355,10 +362,9 @@ struct AccountDeleteView: View {
         do {
             var body: [String: JSONValue] = [:]
             if !password.isEmpty { body["password"] = .string(password) }
-            let json = try await services.workspace().send(.post, "/auth/delete-account", body: .object(body), namespace: false)
+            _ = try await services.workspace().send(.post, "/auth/delete-account", body: .object(body), namespace: false)
             error = nil
-            doneMessage = WorkspaceAPI.object(json).string("message")
-                ?? "Your account has been deactivated. Contact support to permanently delete your data."
+            doneMessage = "Your account is closed and every device is signed out. " + Self.eraseAdvice
         } catch {
             let apiError = error.asAPIError
             switch apiError.serverError?.code {

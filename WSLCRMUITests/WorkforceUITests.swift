@@ -15,15 +15,17 @@ final class WorkforceUITests: XCTestCase {
         let identifier = app.textFields["login.identifier"]
         XCTAssertTrue(identifier.waitForExistence(timeout: 10))
         identifier.tap()
-        identifier.typeText("wes@example.com")
-        let password = app.secureTextFields["login.password"]
-        password.tap()
-        password.typeText("correct-horse")
-        app.buttons["login.submit"].tap()
+        // Return moves the focus to the password (LoginView's onSubmit), and Return there signs in. Tapping the
+        // secure field instead often leaves it without keyboard focus on the simulator, and typing then fails.
+        identifier.typeText("wes@example.com\n")
+        app.typeText("correct-horse\n")
         let code = app.textFields["twofactor.code"]
         XCTAssertTrue(code.waitForExistence(timeout: 10))
         code.tap()
         code.typeText("123456")
+        // The code usually sends itself once six digits are in; if the screen is still there, send it.
+        let verify = app.buttons["twofactor.submit"]
+        if verify.waitForExistence(timeout: 3), verify.isHittable { verify.tap() }
         app.openApp("workforce")
     }
 
