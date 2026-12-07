@@ -196,6 +196,7 @@
 		46EBFD40994B921F0612E31C /* ShopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F107A1C3DC8B24F27F4545F /* ShopTests.swift */; };
 		4700F320757D95598584074D /* AcademyProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDC8A036B0902C70DE4C1A68 /* AcademyProfileView.swift */; };
 		480E26A5AD966590B87F7398 /* AIRunsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34104B4BD40FABA6ADF3A362 /* AIRunsViews.swift */; };
+		4833948A4443173C2729B1AD /* UITestWorkforceStub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C44B1BE9695B022B300B201 /* UITestWorkforceStub.swift */; };
 		4899BCB5CA1CED2FC744A0C5 /* UITestPropertyDealsStub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD05E7B93089428028A16BE /* UITestPropertyDealsStub.swift */; };
 		48B0B2D045CD88F79291DACF /* MyPayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D86B39B0349C1ABCF483AE /* MyPayView.swift */; };
 		4907AEF9DF2B98C6F1E8EA3C /* AccountingBooksViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8359A4EAB5776C8DD3C88C57 /* AccountingBooksViews.swift */; };
@@ -541,6 +542,7 @@
 		C9B011CB2828D3641F9DABAD /* ResponseCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0548E0091F09BD0FA7BA34D4 /* ResponseCache.swift */; };
 		CA08C1504EF1B0CF3D4C1FE2 /* WorkspaceFirstRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC51EAEE49083ECCC864363 /* WorkspaceFirstRunTests.swift */; };
 		CA2A86E23149EFD3AC516B11 /* WorkforceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F511483DF240ECC1EFD02EBA /* WorkforceViews.swift */; };
+		CA547DF936FDC4BED5215C35 /* WorkforceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C15E1A049DAFC72F5BAC1A08 /* WorkforceUITests.swift */; };
 		CB0445DCFF41139D5E6431F1 /* ModuleGroup+Industry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F506FCD5813EE628CC01B2C6 /* ModuleGroup+Industry.swift */; };
 		CB25E6332C86DB855D8A7A8B /* WebFormLiveFillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941088A69271B0DA293C1094 /* WebFormLiveFillView.swift */; };
 		CB50E4FF08C795017A312529 /* PDRaw.swift in Sources */ = {isa = PBXBuildFile; fileRef = 093B37371BD6A067B2FC1562 /* PDRaw.swift */; };
@@ -1017,6 +1019,7 @@
 		6ABF3C23382C09AD407446D3 /* PAConversationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PAConversationViews.swift; sourceTree = "<group>"; };
 		6AC083287EA3BD10787651D4 /* JobManageViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobManageViews.swift; sourceTree = "<group>"; };
 		6BC01BE811F01F405439B0B1 /* LeadDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeadDetailView.swift; sourceTree = "<group>"; };
+		6C44B1BE9695B022B300B201 /* UITestWorkforceStub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestWorkforceStub.swift; sourceTree = "<group>"; };
 		6C8B76E9FAB3865EF96C577C /* PDPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDPresentation.swift; sourceTree = "<group>"; };
 		6CFEE68BE4F4193715CFB070 /* PDQuickCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDQuickCaptureView.swift; sourceTree = "<group>"; };
 		6D39EB7A15326436A5BD27EC /* FieldServicePR610Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldServicePR610Tests.swift; sourceTree = "<group>"; };
@@ -1257,6 +1260,7 @@
 		BF95BCF8A861A09175547B19 /* ModuleGroup+PropertyPA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModuleGroup+PropertyPA.swift"; sourceTree = "<group>"; };
 		BFAAF22C38F72D712C1C4211 /* ShopQuoteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopQuoteModels.swift; sourceTree = "<group>"; };
 		C14A59D2D28FF74DDBDC58AF /* SalesOrdersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalesOrdersView.swift; sourceTree = "<group>"; };
+		C15E1A049DAFC72F5BAC1A08 /* WorkforceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkforceUITests.swift; sourceTree = "<group>"; };
 		C1AC394E0695B39B2343F6FB /* ShopAnalyticsParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopAnalyticsParts.swift; sourceTree = "<group>"; };
 		C1AD955B0F4D53D6C60BF29A /* ShopCatalogViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopCatalogViews.swift; sourceTree = "<group>"; };
 		C278EC0411379ADAA8C6503D /* CMSContentDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CMSContentDocument.swift; sourceTree = "<group>"; };
@@ -1592,6 +1596,7 @@
 				C82FD4AC4741F73426A2EE86 /* RedesignTourUITests.swift */,
 				A63A69BBADAFD24F37A56667 /* RoleAccessUITests.swift */,
 				500EBFF4A369D510024D085B /* UITestNavigation.swift */,
+				C15E1A049DAFC72F5BAC1A08 /* WorkforceUITests.swift */,
 				7DA3F1AEC543935D65747205 /* WorkManagementUITests.swift */,
 				A9956C93340F4A9EABD13699 /* WorkspaceBrandUITests.swift */,
 			);
@@ -2341,6 +2346,7 @@
 				6F63372EEA9F98D7770D6BC6 /* UITestPropertyPAStub.swift */,
 				24BDE4BC91E0E2EA634744B9 /* UITestPurchaseOrdersStub.swift */,
 				15C75B0AD3C33227C840B315 /* UITestSupport.swift */,
+				6C44B1BE9695B022B300B201 /* UITestWorkforceStub.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -3431,6 +3437,7 @@
 				59494EEF696B24AB47DD1EF5 /* UITestPropertyPAStub.swift in Sources */,
 				2380EA0A1CCFDE3919BC60DF /* UITestPurchaseOrdersStub.swift in Sources */,
 				C8B66698F4D011F313B9A378 /* UITestSupport.swift in Sources */,
+				4833948A4443173C2729B1AD /* UITestWorkforceStub.swift in Sources */,
 				84A13DBF98AE385912193B04 /* VATSchemesView.swift in Sources */,
 				66F483A38A7A2E4BCF78C89E /* VATView.swift in Sources */,
 				8F858CE6BF280F3183A1962A /* VaultViews.swift in Sources */,
@@ -3590,6 +3597,7 @@
 				8EAB66965D1FDCC5D1CB64A6 /* RoleAccessUITests.swift in Sources */,
 				BEE03CD5FA8A485A80997803 /* UITestNavigation.swift in Sources */,
 				30ECD74C0586974267975B40 /* WorkManagementUITests.swift in Sources */,
+				CA547DF936FDC4BED5215C35 /* WorkforceUITests.swift in Sources */,
 				134B763A07BAC2DCCD666E44 /* WorkspaceBrandUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

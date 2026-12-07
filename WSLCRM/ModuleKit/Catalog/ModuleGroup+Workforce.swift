@@ -6,10 +6,10 @@ import SwiftUI
 extension ModuleGroup {
     static let workforce = ModuleGroup(
         id: "workforce",
-        screens: ["workforce": "workforce.home"],
+        screens: [WorkforceAPI.menuKey: WorkforceAPI.screen],
         screen: { id in
             switch id {
-            case "workforce.home": AnyView(WorkforceHomeView())
+            case WorkforceAPI.screen: AnyView(WorkforceHomeView())
             default: nil
             }
         })

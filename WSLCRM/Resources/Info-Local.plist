@@ -53,6 +53,11 @@
 	<array>
 		<string>fetch</string>
 	</array>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>WorkforcePunch</key>
+		<string>Your exact location confirms you're at the site when you punch in or out. It's read once, at that moment.</string>
+	</dict>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>comgooglemaps</string>

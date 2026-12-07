@@ -363,7 +363,7 @@ struct MainTabView: View {
         case .task(let uuid): path.append(PDTaskRoute(uuid: uuid))
         case .approval(let uuid): path.append(PDApprovalRoute(uuid: uuid))
         case .deal(let uuid): path.append(PDDealRoute(uuid: uuid))
-        case .today, .paCard, .paBrief, .chat, .lead, .customer, .order, .quote, .invoice: break
+        case .today, .paCard, .paBrief, .chat, .lead, .customer, .order, .quote, .invoice, .workforce: break
         }
         return path
     }
@@ -382,12 +382,13 @@ struct MainTabView: View {
     }
 }
 
-/// The records a push or an in-app alert opens: a lead, a customer, a shop order, a shop quote, an invoice.
+/// The records a push or an in-app alert opens: a lead, a customer, a shop order, a shop quote, an invoice, and
+/// the Workforce screen (its alerts name no single record).
 @MainActor
 enum RecordLinks {
     static func handles(_ target: AppDeepLink.Target) -> Bool {
         switch target {
-        case .lead, .customer, .order, .quote, .invoice: true
+        case .lead, .customer, .order, .quote, .invoice, .workforce: true
         default: false
         }
     }
@@ -400,6 +401,8 @@ enum RecordLinks {
         case .order(let uuid) where permissions.can(.read, .shop): path.append(ShopOrderRoute(uuid: uuid))
         case .quote(let uuid) where permissions.can(.read, .shop): path.append(ShopQuoteRoute(uuid: uuid))
         case .invoice(let uuid) where permissions.can(.read, .invoices): path.append(InvoiceRoute(uuid: uuid))
+        case .workforce where permissions.menuKeys.contains(WorkforceAPI.menuKey):
+            path.append(NativeScreenRoute(WorkforceAPI.screen))
         default: return false
         }
         return true
@@ -407,6 +410,7 @@ enum RecordLinks {
 
     /// What to say when `append` refused a link: the role doesn't include that area, and who can change that.
     static func blockedMessage(_ target: AppDeepLink.Target) -> String {
+        if target == .workforce { return "Your role doesn't include Workforce. Ask your manager if you need it." }
         let area: String? = switch target {
         case .lead: "leads"
         case .customer: "customers"

@@ -69,11 +69,16 @@ struct MyShiftView: View {
     @State private var code = ""
     @State private var swapping: Record?
     @State private var requestingLeave = false
+    /// Why the last punch had no usable location, with a way to fix it.
+    @State private var locationProblem: LocationProblem?
     private let location = LocationProvider()
+    /// The reason iOS shows when it asks for Precise Location just for a punch (Info.plist).
+    static let precisePurpose = "WorkforcePunch"
 
     var body: some View {
         List {
             if let notice { Section { TaxNoticeView(notice: notice) { self.notice = nil } } }
+            if let locationProblem { Section { locationHelp(locationProblem) } }
             switch today {
             case .loaded(let t): content(t)
             case .failed(let error): Section { InlineErrorRow(error: error) { Task { await load() } } }
@@ -143,6 +148,8 @@ struct MyShiftView: View {
                     }
                 }
                 .padding(.vertical, 6)
+                // Several buttons in one List row: without a style, a tap anywhere fires them all.
+                .buttonStyle(.borderless)
             } else {
                 Text("No shift right now.").foregroundStyle(.secondaryText)
             }
@@ -172,6 +179,12 @@ struct MyShiftView: View {
                 ForEach(offers) { o in
                     VStack(alignment: .leading, spacing: 8) {
                         Text("\(o.string("site_name") ?? "") · \(o.string("day") ?? "") \(o.string("start_time") ?? "")–\(o.string("end_time") ?? "")")
+                        // A swap: a colleague asked for you by name ("Sam asked to swap").
+                        if o.object("offer")?.string("reason") == "swap" {
+                            Label(o.object("offer")?.string("note") ?? "A colleague asked you to take this shift",
+                                  systemImage: "arrow.left.arrow.right")
+                                .font(.wsSubheadline).foregroundStyle(.secondaryText)
+                        }
                         HStack {
                             Button("Accept") { Task { await answer(o, accept: true) } }.buttonStyle(.borderedProminent)
                             Button("Can't do it") { Task { await answer(o, accept: false) } }.buttonStyle(.bordered)
@@ -218,6 +231,23 @@ struct MyShiftView: View {
         } header: { Text("Holiday") }
     }
 
+    /// What went wrong with the location, and the two ways out: fix it in Settings, or use the site code.
+    private func locationHelp(_ problem: LocationProblem) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(problem.message, systemImage: "location.slash")
+                .font(.wsSubheadline)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Open Settings", systemImage: "gear") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            .accessibilityIdentifier("workforce.openSettings")
+            Button("Or use the site code") { code = ""; askingCode = true }
+                .font(.wsSubheadline)
+        }
+        .padding(.vertical, 4)
+        .buttonStyle(.borderless)
+    }
+
     private func punchWord(_ kind: String?, verb: Bool = false) -> String {
         switch kind {
         case "in": verb ? "Punch in" : "Punched in"
@@ -243,11 +273,12 @@ struct MyShiftView: View {
         var body: [String: JSONValue] = ["kind": .string(kind), "method": .string(method), "device": .string(Self.deviceID)]
         if method == "code" {
             body["code"] = .string(code.trimmingCharacters(in: .whitespaces))
-        } else if let fix = await location.currentFix() {
+        } else if let fix = await location.currentFix(precisePurpose: Self.precisePurpose) {
             body["lat"] = .number(fix.coordinates.latitude)
             body["lng"] = .number(fix.coordinates.longitude)
             if let accuracy = fix.accuracy { body["accuracy"] = .number(accuracy) }
         }
+        locationProblem = method == "code" ? nil : location.problem
         do {
             let r = try await services.workforceAPI().punch(body)
             let text = r.string("text") ?? "Done."
@@ -568,6 +599,8 @@ struct WorkforceInboxView: View {
                             }
                         }
                     }
+                    // Several buttons in one List row: without a style, one tap gave it away AND turned it down.
+                    .buttonStyle(.borderless)
                 }
             }
         }
