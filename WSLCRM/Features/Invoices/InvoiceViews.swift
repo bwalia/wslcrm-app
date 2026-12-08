@@ -287,10 +287,15 @@ struct InvoiceDetailView: View {
     var onChange: (Invoice?) -> Void = { _ in }
     /// What just happened before this screen opened ("Invoice created").
     var opening: String?
+    /// Opened from a lead's "Check and send": the email window opens once the invoice is in.
+    var opensEmail = false
+    /// From a lead: what was sent, for the lead page's banner (this screen closes once it's sent).
+    var onEmailed: (String) -> Void = { _ in }
     @Environment(\.services) private var services
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @State private var sentFromLead = false
     @State private var state: LoadState<Invoice> = .idle
     @State private var busy = false
     @State private var actionError: APIError?
@@ -318,6 +323,7 @@ struct InvoiceDetailView: View {
     @State private var confirmNewLink = false
     /// History shows an email that reached the customer: the button says "Email again".
     @State private var emailedBefore = false
+    @State private var emailedOnOpen = false
 
     var body: some View {
         Group {
@@ -339,6 +345,10 @@ struct InvoiceDetailView: View {
             if !shownOpening { notice = opening; shownOpening = true }
             if let shown = state.value, shown.id != invoiceUuid { forgetShownInvoice() }
             await load()
+            if opensEmail, !emailedOnOpen, state.value?.canEmail == true, session.permissions.can(.update, .invoices) {
+                emailedOnOpen = true
+                emailing = true
+            }
         }
         .wsRefreshable { await load() }
         .toolbar {
@@ -383,12 +393,18 @@ struct InvoiceDetailView: View {
             } onDelete: { false }
             .moneySheetError(actionError)
         }
-        .sheet(isPresented: $emailing) {
+        // From a lead: once it's sent, back to the lead, where the next step (paid) is waiting.
+        .sheet(isPresented: $emailing, onDismiss: { if sentFromLead { dismiss() } }) {
             if let invoice = state.value {
-                InvoiceEmailSheet(invoice: invoice, api: services.invoices, made: madePDF) { sent in
+                InvoiceEmailSheet(invoice: invoice, api: services.invoices, made: madePDF, quickSend: opensEmail) { sent in
                     notice = sent
                     emailedBefore = true
                     actionError = nil
+                    if opensEmail {
+                        sentFromLead = true
+                        onEmailed(sent)
+                    }
+                    onChange(state.value)
                     Task { await load() }
                 }
                 // As the preview sheet above: on the Mac this sheet is hosted without the app's environment, and the

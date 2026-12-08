@@ -1,0 +1,184 @@
+{
+ "data": {
+  "first_name": "Jane",
+  "last_name": "Doe",
+  "stage_label": "Converted",
+  "status": "converted",
+  "source": "website",
+  "created_at": "2026-12-07 16:16:50.593476",
+  "uuid": "cb453f9a-8c46-4327-8322-aba7fe848822",
+  "is_open": false,
+  "email": "jane@acme.e2e.invalid",
+  "id": 1,
+  "owner_email": "sales@e2e.invalid",
+  "converted_contact_uuid": "f80d1f75-bbdf-4372-be55-3410efea434e",
+  "estimated_value": 8248,
+  "converted_deal_name": "Acme Robotics",
+  "converted_deal_value": 8248,
+  "analysis": {
+   "trigger": "created",
+   "uuid": "1326e753-2e91-4bfe-81c1-0b937a882681",
+   "created_at": "2026-12-07 16:16:52.687026+00",
+   "finished_at": "2026-12-07 16:17:18.714456+00",
+   "error": "No AI model is set up for this workspace. A workspace admin can add one under Workspace → AI models.",
+   "status": "skipped",
+   "result": null
+  },
+  "meetings": [],
+  "referrals": [],
+  "stage_changed_at": "2026-12-07 16:17:09.535093+00",
+  "converted_deal_id": 1,
+  "first_contacted_at": "2026-12-07 16:16:51.838402+00",
+  "last_contacted_at": "2026-12-07 16:16:51.930131+00",
+  "phone": "07700 900123",
+  "company_name": "Acme Robotics",
+  "reply_draft": null,
+  "score": 0,
+  "suppliers_contacted": [
+   {
+    "last_reply_at": "2026-12-07 16:16:53.474752+00",
+    "sent": 1,
+    "email": "sam@supplier-two.e2e.invalid",
+    "name": "Boston Ltd",
+    "supplier_uuid": "08df851c-b7c3-4bb4-8866-bc4e95b17ea8",
+    "replies": 1,
+    "last_sent_at": "2026-12-07 16:16:51.583028+00"
+   },
+   {
+    "last_reply_at": null,
+    "sent": 1,
+    "email": "orders@supplier-one.e2e.invalid",
+    "name": "Dell Partners",
+    "supplier_uuid": "79ce2121-ac28-473e-b145-f60bdbd57226",
+    "replies": 0,
+    "last_sent_at": "2026-12-07 16:16:51.384603+00"
+   }
+  ],
+  "call_outcomes": {
+   "voicemail": "Left a message",
+   "wrong_number": "Wrong number",
+   "connected": "Spoke to them",
+   "callback": "Call back later",
+   "no_answer": "No answer",
+   "not_interested": "Not interested"
+  },
+  "commission": {
+   "total_value": 8248,
+   "shop": true,
+   "lines": [
+    {
+     "uuid": "31550bbf-7cfb-45a8-89da-6667852b5396",
+     "commission": null,
+     "supplier_uuid": "08df851c-b7c3-4bb4-8866-bc4e95b17ea8",
+     "quantity": 2,
+     "unit_price": 3999,
+     "source": "person",
+     "supplier_name": "Boston Ltd",
+     "name": "NVIDIA DGX Spark",
+     "commission_pct": null,
+     "price_source": "person",
+     "price_note": null,
+     "line_total": 7998
+    },
+    {
+     "uuid": "870ec466-7023-4b76-9b91-87383e23e1af",
+     "commission": null,
+     "supplier_uuid": "08df851c-b7c3-4bb4-8866-bc4e95b17ea8",
+     "quantity": 1,
+     "unit_price": 250,
+     "source": "person",
+     "supplier_name": "Boston Ltd",
+     "name": "Rack kit",
+     "commission_pct": null,
+     "price_source": "person",
+     "price_note": null,
+     "line_total": 250
+    }
+   ],
+   "total_commission": 0,
+   "suppliers": [
+    {
+     "name": "Boston Ltd",
+     "uuid": "08df851c-b7c3-4bb4-8866-bc4e95b17ea8",
+     "commission_pct": null,
+     "is_active": true
+    },
+    {
+     "name": "Dell Partners",
+     "uuid": "79ce2121-ac28-473e-b145-f60bdbd57226",
+     "commission_pct": null,
+     "is_active": true
+    },
+    {
+     "name": "No Mail Ltd",
+     "uuid": "375d3325-d567-4889-9163-70cee967ed1a",
+     "commission_pct": null,
+     "is_active": true
+    }
+   ],
+   "missing": {
+    "supplier": 0,
+    "rate": [
+     "Boston Ltd"
+    ],
+    "price": 0
+   },
+   "complete": false,
+   "edited_by_person": true
+  },
+  "updated_at": "2026-12-07 16:17:09.535093",
+  "assigned_at": "2026-12-07 16:16:50.593476+00",
+  "converted_deal_uuid": "608830ec-1658-4682-8045-06308fb5000a",
+  "qualification": [],
+  "deal_code": "WS-3573-6MBE",
+  "owner_user_uuid": "672177c2-bc00-47fa-943c-e4d0cd67daf7",
+  "ai_status": "skipped",
+  "converted_contact_id": 1,
+  "priority": "medium",
+  "converted_at": "2026-12-07 16:17:09.535093",
+  "owner_name": "Balinder Walia",
+  "permissions": {
+   "can_mark_paid": true,
+   "can_work": true,
+   "can_convert": true,
+   "can_assign_any": true,
+   "is_manager": true,
+   "can_invoice": true
+  },
+  "converted_deal_currency": "GBP",
+  "namespace_id": 3,
+  "metadata": {
+   "pipeline_started": true,
+   "value_from": "items"
+  },
+  "order": {
+   "ordered_at": "2026-12-07 16:17:09.62633+00",
+   "invoices": [
+    {
+     "uuid": "f3382d5f-63d6-4a52-9afd-4ff1df642cdc",
+     "currency": "GBP",
+     "sent_at": "2026-12-07 16:17:12.204134+00",
+     "amount_paid": 9897.6,
+     "status": "paid",
+     "number": "INV-0001",
+     "paid_at": "2026-12-07 16:17:12.284099+00",
+     "total": 9897.6,
+     "balance_due": 0
+    }
+   ],
+   "currency": "GBP",
+   "deal_name": "Acme Robotics",
+   "delivered_at": "2026-12-07 16:17:10.233447+00",
+   "tracking_ref": "DPD 1234 5678",
+   "value": 8248,
+   "won_at": "2026-12-07 16:17:09.61152+00",
+   "deal_uuid": "608830ec-1658-4682-8045-06308fb5000a",
+   "next": "done",
+   "shipped_at": "2026-12-07 16:17:09.62633+00",
+   "won": true
+  },
+  "contact_attempts": 0,
+  "stage": "converted"
+ },
+ "success": true
+}

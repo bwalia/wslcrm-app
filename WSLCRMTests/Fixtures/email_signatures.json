@@ -1,0 +1,20 @@
+{
+ "data": {
+  "namespace": "The Harbour Studio team",
+  "effective": {
+   "source": "namespace",
+   "body": "The Harbour Studio team"
+  },
+  "list": [
+   {
+    "scope": "company",
+    "uuid": "a94257a3-f788-4609-8084-241fa67838fb",
+    "name": "Company",
+    "body": "The Harbour Studio team",
+    "is_default": true
+   }
+  ],
+  "can_edit_namespace": true
+ },
+ "success": true
+}

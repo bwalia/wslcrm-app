@@ -1,0 +1,201 @@
+{
+ "data": {
+  "customer": [
+   {
+    "subject": "Your enquiry: {{need}}",
+    "uuid": "builtin:customer:follow_up",
+    "is_default": false,
+    "builtin": true,
+    "name": "Follow up on their enquiry",
+    "body": "Hi {{customer.first_name}},\n\nThank you for your enquiry. We're looking into it now:\n\n{{items}}\n\nI'll come back to you shortly with availability and price. If anything has changed, just reply to this email.\n\nKind regards,",
+    "audience": "customer",
+    "step": null
+   },
+   {
+    "subject": "Your order is confirmed",
+    "uuid": "builtin:customer:order_confirmed",
+    "is_default": false,
+    "builtin": true,
+    "name": "Order confirmed",
+    "body": "Hi {{customer.first_name}},\n\nGood news: your order is confirmed.\n\n{{items}}\n\nWe'll let you know as soon as it's on its way.\n\nKind regards,",
+    "audience": "customer",
+    "step": "ordered"
+   },
+   {
+    "subject": "Your order is on its way",
+    "uuid": "builtin:customer:on_its_way",
+    "is_default": false,
+    "builtin": true,
+    "name": "Order on its way",
+    "body": "Hi {{customer.first_name}},\n\nYour order is on its way.\n\n{{items}}\n\nTracking reference: {{tracking}}\n\nIf you have any questions about the delivery, just reply to this email.\n\nKind regards,",
+    "audience": "customer",
+    "step": "shipped"
+   },
+   {
+    "subject": "Your order has been delivered",
+    "uuid": "builtin:customer:delivered",
+    "is_default": false,
+    "builtin": true,
+    "name": "Order delivered",
+    "body": "Hi {{customer.first_name}},\n\nYour order has been delivered. We hope everything is just as you expected.\n\nIf anything isn't right, reply to this email and we'll sort it out.\n\nThank you for your business.\n\nKind regards,",
+    "audience": "customer",
+    "step": "delivered"
+   }
+  ],
+  "placeholders": {
+   "customer": [
+    {
+     "name": "company",
+     "description": "Your company's name"
+    },
+    {
+     "name": "customer.company",
+     "description": "The customer's company"
+    },
+    {
+     "name": "customer.first_name",
+     "description": "The customer's first name"
+    },
+    {
+     "name": "customer.name",
+     "description": "The customer's full name"
+    },
+    {
+     "name": "date",
+     "description": "Today's date"
+    },
+    {
+     "name": "items",
+     "description": "What they want, one numbered line per item with how many"
+    },
+    {
+     "name": "need",
+     "description": "What they're looking for (from the enquiry or the AI's summary)"
+    },
+    {
+     "name": "sender.email",
+     "description": "Your email address"
+    },
+    {
+     "name": "sender.name",
+     "description": "Your name"
+    },
+    {
+     "name": "tracking",
+     "description": "The order's tracking reference, once you've added it"
+    }
+   ],
+   "supplier": [
+    {
+     "name": "company",
+     "description": "Your company's name"
+    },
+    {
+     "name": "customer.company",
+     "description": "The customer's company"
+    },
+    {
+     "name": "customer.contact",
+     "description": "The customer's name, email and phone on one line (needs the customer's agreement)"
+    },
+    {
+     "name": "customer.email",
+     "description": "The customer's email address (needs the customer's agreement)"
+    },
+    {
+     "name": "customer.first_name",
+     "description": "The customer's first name"
+    },
+    {
+     "name": "customer.name",
+     "description": "The customer's full name"
+    },
+    {
+     "name": "customer.phone",
+     "description": "The customer's phone number (needs the customer's agreement)"
+    },
+    {
+     "name": "date",
+     "description": "Today's date"
+    },
+    {
+     "name": "items",
+     "description": "What they want, one numbered line per item with how many"
+    },
+    {
+     "name": "need",
+     "description": "What they're looking for (from the enquiry or the AI's summary)"
+    },
+    {
+     "name": "sender.email",
+     "description": "Your email address"
+    },
+    {
+     "name": "sender.name",
+     "description": "Your name"
+    },
+    {
+     "name": "supplier.contact",
+     "description": "The supplier's contact name (or the supplier's name)"
+    },
+    {
+     "name": "supplier.first_name",
+     "description": "The supplier contact's first name (or the supplier's name)"
+    },
+    {
+     "name": "supplier.name",
+     "description": "The supplier's name"
+    },
+    {
+     "name": "tracking",
+     "description": "The order's tracking reference, once you've added it"
+    }
+   ]
+  },
+  "can_edit": true,
+  "supplier": [
+   {
+    "is_default": true,
+    "uuid": "e81b226d-2197-43e3-ba6d-eeb37d8ce3a0",
+    "updated_at": "2026-12-07 16:16:50.472391+00",
+    "audience": "supplier",
+    "body": "Dear {{supplier.contact}},\n\nPlease look after {{customer.first_name}}:\n\n{{items}}\n\nThanks,",
+    "subject": "Lead for {{supplier.name}}: {{customer.company}}",
+    "builtin": false,
+    "name": "Our hand-over",
+    "step": null
+   },
+   {
+    "subject": "New enquiry for you: {{customer.company}}",
+    "uuid": "builtin:supplier:introduce",
+    "is_default": false,
+    "builtin": true,
+    "name": "Pass on the lead (introduce the customer)",
+    "body": "Hi {{supplier.first_name}},\n\nI'd like to introduce {{customer.name}} of {{customer.company}}, who is looking for:\n\n{{items}}\n\n{{need}}\n\nTheir details:\n{{customer.contact}}\n\nCould you please get in touch with them with your availability, price and delivery time? Please keep me copied in your replies.\n\nKind regards,",
+    "audience": "supplier",
+    "step": null
+   },
+   {
+    "subject": "Price request",
+    "uuid": "builtin:supplier:price_request",
+    "is_default": false,
+    "builtin": true,
+    "name": "Ask for a price (customer kept private)",
+    "body": "Hi {{supplier.first_name}},\n\nPlease could you quote for the following:\n\n{{items}}\n\nFor each item, please let us know: whether it's in stock (or the lead time), your price ex VAT, when you could deliver, and how long the price is valid.\n\nKind regards,",
+    "audience": "supplier",
+    "step": null
+   },
+   {
+    "subject": "Order: {{customer.company}}",
+    "uuid": "builtin:supplier:place_order",
+    "is_default": false,
+    "builtin": true,
+    "name": "Place the order",
+    "body": "Hi {{supplier.first_name}},\n\nPlease go ahead with this order:\n\n{{items}}\n\nPlease confirm the delivery date and send us the tracking reference once it's on its way.\n\nKind regards,",
+    "audience": "supplier",
+    "step": "ordered"
+   }
+  ]
+ },
+ "success": true
+}

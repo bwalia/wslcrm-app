@@ -89,9 +89,13 @@ final class InvoiceEmailModel {
     /// A real send went: the sheet closes.
     private(set) var finished = false
 
-    init(invoice: Invoice, api: InvoicesAPI, onSent: @escaping @MainActor (String) -> Void = { _ in }) {
+    /// Opened from a lead's "Check and send": no "send yourself a test first?" (the check and the last "Send it?" stay).
+    let quickSend: Bool
+
+    init(invoice: Invoice, api: InvoicesAPI, quickSend: Bool = false, onSent: @escaping @MainActor (String) -> Void = { _ in }) {
         self.invoice = invoice
         self.api = api
+        self.quickSend = quickSend
         self.onSent = onSent
     }
 
@@ -288,7 +292,7 @@ final class InvoiceEmailModel {
         notice = nil
         if test {
             await deliver(test: true)
-        } else if !tested {
+        } else if !tested && !quickSend {
             prompt = .testFirst
         } else {
             await checkThenConfirm()

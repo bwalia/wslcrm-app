@@ -6,6 +6,8 @@ struct LeadSheet<Content: View>: View {
     let title: String
     let action: String
     var canSave = true
+    /// false: the button leads to a next step (it closes the sheet itself when done).
+    var closes = true
     let save: () async throws -> Void
     @ViewBuilder let content: Content
     @Environment(\.dismiss) private var dismiss
@@ -30,7 +32,7 @@ struct LeadSheet<Content: View>: View {
                             defer { saving = false }
                             do {
                                 try await save()
-                                dismiss()
+                                if closes { dismiss() }
                             } catch {
                                 self.error = error.asAPIError
                             }
@@ -536,42 +538,6 @@ struct AssignSheet: View {
     private func load() async {
         if team.value == nil { team = .loading }
         do { team = .loaded(try await services.leads.team()) } catch { team = .failed(error.asAPIError) }
-    }
-}
-
-// MARK: - Email
-
-/// Emails the lead from the workspace's "Questions and follow-up" account; it goes on the timeline.
-struct EmailLeadSheet: View {
-    let lead: Lead
-    let send: (LeadEmailBody) async throws -> Void
-    @State private var subject: String
-    @State private var message: String
-    @State private var ccMe = false
-
-    init(lead: Lead, subject: String?, message: String?, send: @escaping (LeadEmailBody) async throws -> Void) {
-        self.lead = lead
-        self.send = send
-        _subject = State(initialValue: subject ?? "")
-        _message = State(initialValue: message ?? "Hi \(lead.firstName.nonEmpty ?? "there"),\n\n")
-    }
-
-    var body: some View {
-        LeadSheet(title: "Email \(lead.displayName)", action: "Send",
-                  canSave: !subject.trimmingCharacters(in: .whitespaces).isEmpty
-                      && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-            try await send(LeadEmailBody(subject: subject.trimmingCharacters(in: .whitespaces), message: message, ccMe: ccMe))
-        } content: {
-            Section {
-                LabeledContent("To", value: lead.email ?? "")
-                TextField("Subject", text: $subject).accessibilityIdentifier("leadEmail.subject")
-                TextField("Message", text: $message, axis: .vertical).lineLimit(6...16)
-                Toggle("Send me a copy", isOn: $ccMe)
-            } footer: {
-                Text("Sent from the workspace's questions and follow-up email account and saved on the lead's timeline. "
-                     + "Replies go to that account's reply-to address, or to you.")
-            }
-        }
     }
 }
 

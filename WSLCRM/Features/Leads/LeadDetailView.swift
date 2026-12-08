@@ -20,9 +20,24 @@ struct LeadDetailView: View {
     /// The Property Deals side of the lead (`GET /api/v2/property-deals/leads/:uuid`), for property businesses.
     @State private var propertyLead: Record?
     @State private var sheet: Sheet?
+    @State private var openInvoice: LeadInvoiceOpen?
     @State private var busy = false
     @State private var actionError: APIError?
     @State private var notice: String?
+    /// The notice again, for a few seconds above the tab bar: "Email sent" is seen where they are, not only at the top.
+    @State private var banner: String?
+    /// A banner held back while a window covers this page.
+    @State private var waiting: String?
+    private var covered: Bool { sheet != nil || openInvoice != nil }
+
+    private func showBanner(_ text: String) {
+        banner = text
+        AccessibilityNotification.Announcement(text).post()
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            if banner == text { banner = nil }
+        }
+    }
     @State private var reportURL: URL?
     @State private var loadingReport = false
     @State private var cancellingMeeting: LeadMeeting?
@@ -33,7 +48,7 @@ struct LeadDetailView: View {
 
     enum Sheet: Identifiable {
         case edit, call, step, meeting(LeadMeeting?), outcome(LeadMeeting), park(LeadStage), convert, assign
-        case email(subject: String?, body: String?), qualify, refer(partner: String?), property(Record)
+        case compose(LeadComposeStart), items, qualify, refer(partner: String?), property(Record)
 
         var id: String {
             switch self {
@@ -46,7 +61,8 @@ struct LeadDetailView: View {
             case .park(let stage): "park-\(stage.rawValue)"
             case .convert: "convert"
             case .assign: "assign"
-            case .email: "email"
+            case .compose: "compose"
+            case .items: "items"
             case .qualify: "qualify"
             case .refer: "refer"
             }
@@ -69,6 +85,33 @@ struct LeadDetailView: View {
         }
         .navigationTitle("Lead")
         .navigationBarTitleDisplayMode(.inline)
+        // An inset, not an overlay: the list runs under the tab bar, and an overlay's bottom was hidden behind it.
+        .safeAreaInset(edge: .bottom) {
+            if let banner {
+                Label(banner, systemImage: "checkmark.circle.fill")
+                    .font(.wsSubheadline.weight(.semibold))
+                    .foregroundStyle(Tone.success.textColor)
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .shadow(radius: 6, y: 2)
+                    .padding(.horizontal, 16).padding(.bottom, 12)
+                    .onTapGesture { self.banner = nil }
+                    .transition(.opacity)
+                    .accessibilityIdentifier("lead.banner")
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: banner)
+        // Sent from a window (the email, its preview, the invoice): the banner waits until they're closed, so its
+        // few seconds are spent where it can be seen.
+        .onChange(of: notice) { _, text in
+            guard let text else { return }
+            if covered { waiting = text } else { showBanner(text) }
+        }
+        .onChange(of: covered) { _, isCovered in
+            guard !isCovered, let text = waiting else { return }
+            waiting = nil
+            showBanner(text)
+        }
         .shortLinkAction("/dashboard/leads/\(leadUuid)", title: "Lead")
         .task { await load() }
         .task { bundle = try? await services.leads.settings() }
@@ -93,6 +136,10 @@ struct LeadDetailView: View {
         }
         .sheet(item: $sheet) { sheet in
             if let lead = state.value { sheetView(sheet, lead) }
+        }
+        .navigationDestination(item: $openInvoice) { open in
+            InvoiceDetailView(invoiceUuid: open.uuid, onChange: { _ in Task { await load() } }, opensEmail: open.send,
+                              onEmailed: { notice = $0 })
         }
         .quickLookPreview($reportURL)
         .alert("Cancel the meeting?", isPresented: Binding(get: { cancellingMeeting != nil },
@@ -144,6 +191,20 @@ struct LeadDetailView: View {
             if lead.isOpen, canWork(lead) { nextStep(lead) }
             // What the team wrote about this prospect: right under the next step, not at the bottom.
             if let notes { RecordNotesSection(model: notes) }
+            // From the win to the money, then what they want and the suppliers it went to.
+            if lead.order != nil || (LeadPermissions.showsConvert(lead.permissions, session.permissions)
+                                     && lead.stage != .lost && lead.stage != .nurture) {
+                LeadOrderSection(lead: lead, canWork: canWork(lead), compose: { sheet = .compose($0) },
+                                 editItems: { sheet = .items }, openInvoice: { openInvoice = $0 },
+                                 onLead: { await reload($0) })
+            }
+            if let items = lead.items {
+                LeadItemsSection(items: items, currency: lead.order?.currency ?? lead.currency ?? Formatters.defaultCurrency,
+                                 canWork: canWork(lead)) { sheet = .items }
+            }
+            if canWork(lead) || !lead.suppliersContacted.isEmpty {
+                LeadSuppliersSection(lead: lead, canWork: canWork(lead)) { sheet = .compose($0) }
+            }
             theirMessage(lead)
             ai(lead)
             meetings(lead)
@@ -349,7 +410,7 @@ struct LeadDetailView: View {
     @ViewBuilder
     private func emailButton(_ lead: Lead, _ title: String, _ subject: String?, _ body: String?) -> some View {
         if lead.email != nil {
-            let button = Button { sheet = .email(subject: subject, body: body) } label: {
+            let button = Button { sheet = .compose(LeadComposeStart(subject: subject, body: body)) } label: {
                 Label(title, systemImage: "envelope.fill")
                     .frame(maxWidth: sizeClass == .regular ? nil : .infinity, minHeight: sizeClass == .regular ? nil : 44)
                     .padding(.horizontal, sizeClass == .regular ? 0 : 6)
@@ -392,14 +453,14 @@ struct LeadDetailView: View {
     private func quickActions(_ lead: Lead) -> some View {
         let whatsApp = LeadContact.whatsAppURL(phone: lead.phone, text: nil)
         let canRefer = session.permissions.can(.update, .crmDeals)
-        return RecordActionBar(showsMore: whatsApp != nil || canRefer || lead.isOpen) {
+        return RecordActionBar(showsMore: true) {
             if lead.stage != .converted {
                 Button { sheet = .call } label: { Label("Log a call", systemImage: "phone.badge.checkmark") }
                     .buttonStyle(.action(prominent: true))
                     .accessibilityIdentifier("lead.action.call")
             }
             if lead.email != nil {
-                Button { sheet = .email(subject: nil, body: nil) } label: { Label("Email", systemImage: "envelope") }
+                Button { sheet = .compose(LeadComposeStart()) } label: { Label("Email", systemImage: "envelope") }
                     .accessibilityIdentifier("lead.action.email")
             }
             if lead.isOpen {
@@ -413,6 +474,8 @@ struct LeadDetailView: View {
                 Button("WhatsApp", systemImage: "message") { openWhatsApp(whatsApp) }
                     .accessibilityIdentifier("lead.action.whatsapp")
             }
+            Button("Send to a supplier", systemImage: "paperplane") { sheet = .compose(LeadComposeStart(audience: .supplier)) }
+                .accessibilityIdentifier("lead.action.supplier")
             if canRefer {
                 Button("Pass to a partner", systemImage: "arrowshape.turn.up.right") { sheet = .refer(partner: nil) }
                     .accessibilityIdentifier("lead.action.refer")
@@ -430,7 +493,7 @@ struct LeadDetailView: View {
                 NavigationLink { CRMDealDetailView(dealUuid: deal) } label: {
                     Label("Converted to the deal \(lead.convertedDealName ?? "")"
                           + (lead.convertedDealValue.flatMap { Formatters.money($0, currency: lead.currency ?? Formatters.defaultCurrency) }
-                             .map { " (\($0))" } ?? "") + ". Work continues there.",
+                             .map { " (\($0))" } ?? "") + ". Keep working it here: the order, the invoice and the payment are below.",
                           systemImage: "briefcase.fill")
                 }
             }
@@ -607,7 +670,7 @@ struct LeadDetailView: View {
                             }
                             Spacer()
                             if lead.email != nil, canWork(lead) {
-                                Button("Email it", systemImage: "envelope") { sheet = .email(subject: reply.subject, body: body) }
+                                Button("Email it", systemImage: "envelope") { sheet = .compose(LeadComposeStart(subject: reply.subject, body: body)) }
                             }
                             if let whatsApp = LeadContact.whatsAppURL(phone: lead.phone, text: body) {
                                 Button("WhatsApp", systemImage: "message") { openWhatsApp(whatsApp) }
@@ -910,11 +973,26 @@ struct LeadDetailView: View {
                 notice = owner == nil ? "Back in the queue." : "Owner changed."
                 await reload(updated)
             }
-        case .email(let subject, let body):
-            EmailLeadSheet(lead: lead, subject: subject, message: body) { email in
+        case .compose(let start):
+            LeadComposeSheet(lead: lead, start: start) { email in
                 let to = try await services.leads.email(lead.uuid, email)
-                notice = "Email sent\(to.map { " to \($0)" } ?? ""). It's on the timeline."
-                await reload(try await services.leads.lead(lead.uuid))
+                var fresh = try await services.leads.lead(lead.uuid)
+                var marked = ""
+                if let step = start.markOnSend, fresh.order?.next == step,
+                   let updated = try? await services.leads.progress(lead.uuid, LeadProgressBody(step: step)) {
+                    fresh = updated
+                    marked = " and marked as \(step)"
+                }
+                notice = "Email sent\(to.map { " to \($0)" } ?? "")\(marked). It's on the timeline."
+                await reload(fresh)
+            }
+        case .items:
+            if let items = lead.items {
+                LeadItemsSheet(items: items, currency: lead.order?.currency ?? lead.currency ?? Formatters.defaultCurrency) { list in
+                    try await services.leads.saveItems(lead.uuid, list)
+                    notice = "Items saved."
+                    await reload(try await services.leads.lead(lead.uuid))
+                }
             }
         case .qualify:
             QualifySheet(lead: lead, questions: bundle?.settings.qualificationQuestions ?? [],
@@ -1005,7 +1083,7 @@ struct LeadDetailView: View {
             if lead.phone != nil { dial(lead) } else { sheet = .call }
         case "email":
             let reply = lead.analysis?.result?.firstReply
-            if lead.email != nil { sheet = .email(subject: reply?.subject, body: reply?.body) } else {
+            if lead.email != nil { sheet = .compose(LeadComposeStart(subject: reply?.subject, body: reply?.body)) } else {
                 actionError = ResourceService.problem(422, "This lead has no email address.")
             }
         case "book_meeting": sheet = .meeting(nil)
