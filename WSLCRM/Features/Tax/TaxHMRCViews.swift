@@ -523,3 +523,87 @@ struct EstimateVsHMRCView: View {
         }
     }
 }
+
+/// HMRC's calculation laid out like HMRC's own tax calculation (SA302): income, tax-free
+/// allowances, tax by band, National Insurance and the total. Every figure is HMRC's. Shown
+/// before the final declaration, because HMRC requires the person to see what they declare.
+/// Data: `summary` and `warnings` from `POST /api/v2/tax/hmrc/final-calculation`.
+struct HMRCCalculationSummaryView: View {
+    let summary: Record
+    var warnings: [Record] = []
+    /// HMRC's test service sends a made-up grand total.
+    var hideTotal = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("HMRC’s calculation of your tax").font(.wsBody.weight(.semibold))
+            ForEach(Array(summary.records("income").enumerated()), id: \.offset) { _, line in
+                TaxAmountRow(label: line.string("label") ?? "Income", value: line.moneyOrDash("amount"))
+            }
+            TaxAmountRow(label: "Total income", value: summary.moneyOrDash("total_income"), bold: true)
+            if let allowances = summary.decimal("allowances"), allowances != 0 {
+                TaxAmountRow(label: "Tax-free allowances", value: TaxMoney.signed(-allowances))
+            }
+            TaxAmountRow(label: "Income you pay tax on", value: summary.moneyOrDash("taxable_income"), bold: true)
+            ForEach(Array(summary.records("tax_bands").enumerated()), id: \.offset) { _, band in
+                TaxAmountRow(label: Self.bandLabel(band), value: band.moneyOrDash("tax"))
+                    .foregroundStyle(.secondaryText)
+            }
+            TaxAmountRow(label: "Income tax", value: summary.moneyOrDash("income_tax_charged"))
+            if let reliefs = summary.decimal("reliefs"), reliefs != 0 {
+                TaxAmountRow(label: "Tax reliefs", value: TaxMoney.signed(-reliefs))
+            }
+            if let due = summary.decimal("income_tax_due"), due != summary.decimal("income_tax_charged") {
+                TaxAmountRow(label: "Income tax due", value: TaxMoney.text(due))
+            }
+            if summary.decimal("class4_nics") != nil {
+                ForEach(Array(summary.records("class4_bands").filter { ($0.decimal("tax") ?? 0) != 0 }.enumerated()),
+                        id: \.offset) { _, band in
+                    TaxAmountRow(label: Self.bandLabel(band), value: band.moneyOrDash("tax"))
+                        .foregroundStyle(.secondaryText)
+                }
+                TaxAmountRow(label: "Class 4 National Insurance", value: summary.moneyOrDash("class4_nics"))
+            }
+            if let class2 = summary.decimal("class2_nics"), class2 != 0 {
+                TaxAmountRow(label: "Class 2 National Insurance", value: TaxMoney.text(class2))
+            }
+            Divider()
+            TaxAmountRow(label: "Total tax and National Insurance",
+                         value: hideTotal ? "—" : summary.moneyOrDash("total_due"), bold: true)
+            if !warnings.isEmpty {
+                TaxCallout(tone: .warning, systemImage: "exclamationmark.circle") {
+                    Text("HMRC asks you to check:").bold()
+                    ForEach(Array(warnings.enumerated()), id: \.offset) { _, w in Text("• \(w.string("text") ?? "")") }
+                }
+            }
+        }
+        .accessibilityIdentifier("tax.file.hmrcSummary")
+    }
+
+    /// "Basic rate (20%) on £35,430", or "Savings: Basic rate (20%) on £1,000".
+    static func bandLabel(_ band: Record) -> String {
+        let on = band.string("on").flatMap { $0 == "Earnings" ? nil : "\($0): " } ?? ""
+        let rate = band.decimal("rate").map { " (\(NSDecimalNumber(decimal: $0).stringValue)%)" } ?? ""
+        return "\(on)\(band.string("name") ?? "Band")\(rate) on \(band.moneyOrDash("income"))"
+    }
+}
+
+/// HMRC's own wording for what stops it working out the tax (`HMRC_CALCULATION_ERRORS`).
+struct HMRCErrorsView: View {
+    let errors: [Record]
+
+    var body: some View {
+        if !errors.isEmpty {
+            TaxCallout(tone: .danger, systemImage: "exclamationmark.triangle") {
+                Text("HMRC needs these put right first:").bold()
+                ForEach(Array(errors.enumerated()), id: \.offset) { _, e in Text("• \(e.string("text") ?? "")") }
+            }
+            .accessibilityIdentifier("tax.file.hmrcErrors")
+        }
+    }
+
+    /// The list HMRC sent with a 422, or none.
+    static func from(_ error: Error) -> [Record] {
+        error.asAPIError.body?["errors"]?.recordList ?? []
+    }
+}

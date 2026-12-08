@@ -272,6 +272,23 @@ final class TaxModuleTests: XCTestCase {
         XCTAssertEqual(cached.count, 1)
     }
 
+    func testHMRCsFinalCalculationReadsForPeople() throws {
+        let earnings = Record(try json(#"{"name":"Basic rate","on":"Earnings","rate":20,"income":35430,"tax":7086}"#).objectFields)
+        XCTAssertEqual(HMRCCalculationSummaryView.bandLabel(earnings), "Basic rate (20%) on £35,430.00")
+        let savings = Record(try json(#"{"name":"Higher rate","on":"Savings","rate":40,"income":1000}"#).objectFields)
+        XCTAssertEqual(HMRCCalculationSummaryView.bandLabel(savings), "Savings: Higher rate (40%) on £1,000.00")
+        XCTAssertEqual(FileMyTaxView.hmrcDeclaration.prefix(43), "I declare that the information and tax retu")
+    }
+
+    func testHMRCsOwnErrorsComeFromThe422() {
+        let body = #"{"code":"HMRC_CALCULATION_ERRORS","error":"HMRC found something to put right before it can work out your tax.","errors":[{"id":"C55011","text":"Your total income is missing."}]}"#
+        let error = APIError.from(status: 422, data: Data(body.utf8), headers: [:])
+        let errors = HMRCErrorsView.from(error)
+        XCTAssertEqual(errors.map { $0.string("text") }, ["Your total income is missing."])
+        XCTAssertEqual(error.serverError?.message, "HMRC found something to put right before it can work out your tax.")
+        XCTAssertTrue(HMRCErrorsView.from(APIError.from(status: 500, data: Data(#"{"error":"x"}"#.utf8), headers: [:])).isEmpty)
+    }
+
     func testWhatWillBeSentToHMRCIsLabelledAndSkipsZeros() throws {
         let se = Record(try json("""
         {"periodIncome":{"turnover":1200,"other":0},"periodExpenses":{"adminCosts":40.5,"travelCosts":0}}
