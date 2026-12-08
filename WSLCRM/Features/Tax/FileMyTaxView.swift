@@ -4,7 +4,8 @@ import SwiftUI
 /// "Our accountant files it" (a request to the workspace's accountant), or directly with HMRC through
 /// Making Tax Digital in eight steps that move on by themselves wherever no decision is needed:
 /// National Insurance number → check transactions → connect to HMRC → business (fetched) → filing period
-/// (fetched) → figures (added up) → HMRC's calculation → the binding final declaration.
+/// (fetched) → figures (added up) → HMRC's calculation → HMRC's final calculation, shown, then the binding
+/// final declaration on exactly that calculation.
 /// The AI assistant (the same chat as the Assistant screen) docks beside the steps on an iPad and as a
 /// half-height sheet over them on an iPhone, pinned to the same tax year.
 struct FileMyTaxView: View {
@@ -40,6 +41,11 @@ struct FileMyTaxView: View {
     @State private var fixChoice: [String: MisfiledCreditFix] = [:]
     @State private var calc: Record?
     @State private var calculating = false
+    @State private var calcErrors: [Record] = []
+    // HMRC's final (intent-to-finalise) calculation: shown, then declared as it is.
+    @State private var finalCalc: Record?
+    @State private var loadingFinal = false
+    @State private var finalErrors: [Record] = []
     @State private var declared = false
     @State private var filing = false
     @State private var filed: Record?
@@ -600,7 +606,12 @@ struct FileMyTaxView: View {
                 HMRCFiguresView(figures: calc.object("figures") ?? Record([:]),
                                 placeholder: calc.bool("sandbox_placeholder") == true)
             }
+            // HMRC's required wording next to an in-year calculation.
+            if let disclaimer = calc.string("disclaimer") {
+                Text(disclaimer).font(.wsFootnote).foregroundStyle(.secondaryText)
+            }
         }
+        HMRCErrorsView(errors: calcErrors)
     }
 
     @ViewBuilder
@@ -619,26 +630,60 @@ struct FileMyTaxView: View {
             }
         } else {
             TaxCallout(tone: .warning, systemImage: "exclamationmark.triangle") {
-                Text("This files your tax return for tax year \(year) with HMRC. It can’t be undone here, so please check "
-                     + "your figures above first.")
+                Text("This files your tax return for tax year \(year) with HMRC. It can’t be undone here, so check "
+                     + "HMRC’s calculation of it first.")
             }
-            TaxCheckbox(isOn: $declared, text: "I declare that the information I have given is correct and complete to the "
-                        + "best of my knowledge and belief, and I want to submit this as my final declaration to HMRC.",
-                        identifier: "tax.file.declaration")
-            Button {
-                Task { await fileReturn() }
-            } label: {
-                Text(filing ? "Sending your return to HMRC…" : "File my tax return now")
-            }
-            .buttonStyle(.large(.danger))
-            .disabled(!declared || filing)
-            .accessibilityIdentifier("tax.file.submit")
-            if filing {
-                Text("Sending your figures and final declaration to HMRC — please keep the app open.")
-                    .font(.wsFootnote).foregroundStyle(.secondaryText)
+            if let finalCalc {
+                HMRCCalculationSummaryView(summary: finalCalc.object("summary") ?? Record([:]),
+                                           warnings: finalCalc.records("warnings"),
+                                           hideTotal: finalCalc.bool("sandbox_placeholder") == true)
+                if let id = finalCalc.string("calculation_id") {
+                    Text("HMRC calculation reference: \(id)").font(.wsFootnote).foregroundStyle(.secondaryText)
+                        .textSelection(.enabled)
+                }
+                TaxCheckbox(isOn: $declared, text: finalCalc.string("declaration") ?? Self.hmrcDeclaration,
+                            identifier: "tax.file.declaration")
+                Button {
+                    Task { await fileReturn() }
+                } label: {
+                    Text(filing ? "Sending your return to HMRC…" : "File my tax return now")
+                }
+                .buttonStyle(.large(.danger))
+                .disabled(!declared || filing)
+                .accessibilityIdentifier("tax.file.submit")
+                if filing {
+                    Text("Sending your final declaration to HMRC — please keep the app open.")
+                        .font(.wsFootnote).foregroundStyle(.secondaryText)
+                } else {
+                    Button("Ask HMRC again") { Task { await loadFinalCalculation() } }
+                        .font(.wsFootnote)
+                        .disabled(loadingFinal)
+                        .accessibilityIdentifier("tax.file.finalCalcAgain")
+                }
+            } else {
+                Text("First HMRC works out your tax return for the whole year from your figures. You check it, then "
+                     + "declare it.").font(.wsFootnote)
+                Button {
+                    Task { await loadFinalCalculation() }
+                } label: {
+                    Text(loadingFinal ? "HMRC is working out your tax return…" : "Show my tax return from HMRC")
+                }
+                .buttonStyle(.large())
+                .disabled(loadingFinal)
+                .accessibilityIdentifier("tax.file.finalCalc")
+                if loadingFinal {
+                    Text("Sending your figures for the whole year to HMRC — please keep the app open.")
+                        .font(.wsFootnote).foregroundStyle(.secondaryText)
+                }
+                HMRCErrorsView(errors: finalErrors)
             }
         }
     }
+
+    /// HMRC's declaration wording (the server sends it with the calculation; this is the same text).
+    static let hmrcDeclaration = "I declare that the information and tax return I have submitted are (taken together) "
+        + "correct and complete to the best of my knowledge. I understand that I may have to pay financial penalties "
+        + "and face prosecution if I give false information."
 
     // MARK: Step chrome
 
@@ -854,27 +899,63 @@ struct FileMyTaxView: View {
     private func calculate() async {
         calculating = true
         defer { calculating = false }
+        calcErrors = []
+        // The figures go to HMRC again, so a final calculation shown before is out of date.
+        finalCalc = nil
+        declared = false
         do {
             calc = try await api.form(.post, "/api/v2/tax/hmrc/calculate-preview",
                                       [("tax_year", year)] + (periodEnd.map { [("period_end", $0)] } ?? []),
                                       namespace: false, timeout: TaxAPI.hmrcTimeout).payload.record
             notice = .success("Calculation received from HMRC.")
         } catch {
+            calcErrors = HMRCErrorsView.from(error)
             notice = .error(error.asAPIError.serverError?.message ?? "The calculation didn’t work. Please try again.")
+        }
+    }
+
+    private func loadFinalCalculation() async {
+        loadingFinal = true
+        defer { loadingFinal = false }
+        finalCalc = nil
+        finalErrors = []
+        declared = false
+        do {
+            let r = try await api.form(.post, "/api/v2/tax/hmrc/final-calculation", [("tax_year", year)],
+                                       namespace: false, timeout: TaxAPI.hmrcTimeout).payload.record
+            if r.bool("already_filed") == true {
+                filed = r
+                notice = .success(r.string("message") ?? "Your return for \(year) has already been filed.")
+            } else {
+                finalCalc = r
+            }
+        } catch {
+            finalErrors = HMRCErrorsView.from(error)
+            notice = .error(error.asAPIError.serverError?.message
+                            ?? "HMRC couldn’t work out your tax return. Please try again.")
         }
     }
 
     private func fileReturn() async {
         guard declared else { notice = .warning("Please tick the declaration box first."); return }
+        guard let calculationID = finalCalc?.string("calculation_id") else { return }
         filing = true
         defer { filing = false }
         do {
+            // Declares exactly the calculation shown above.
             let r = try await api.form(.post, "/api/v2/tax/hmrc/submit-final-declaration",
-                                       [("tax_year", year), ("declaration_accepted", "true")], namespace: false,
+                                       [("tax_year", year), ("calculation_id", calculationID),
+                                        ("declaration_accepted", "true")], namespace: false,
                                        timeout: TaxAPI.hmrcTimeout).payload.record
             filed = r
             notice = .success(r.string("message") ?? "Your return has been filed with HMRC.")
         } catch {
+            let code = error.asAPIError.serverCode
+            if code == "CALCULATION_OUT_OF_DATE" || code == "CALCULATION_NOT_CONFIRMED" {
+                // HMRC holds different figures now: show its calculation again before declaring.
+                finalCalc = nil
+                declared = false
+            }
             notice = .error(error.asAPIError.serverError?.message ?? "The final declaration didn’t go through.")
         }
     }
