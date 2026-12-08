@@ -26,6 +26,18 @@ struct LeadDetailView: View {
     @State private var notice: String?
     /// The notice again, for a few seconds above the tab bar: "Email sent" is seen where they are, not only at the top.
     @State private var banner: String?
+    /// A banner held back while a window covers this page.
+    @State private var waiting: String?
+    private var covered: Bool { sheet != nil || openInvoice != nil }
+
+    private func showBanner(_ text: String) {
+        banner = text
+        AccessibilityNotification.Announcement(text).post()
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            if banner == text { banner = nil }
+        }
+    }
     @State private var reportURL: URL?
     @State private var loadingReport = false
     @State private var cancellingMeeting: LeadMeeting?
@@ -73,7 +85,8 @@ struct LeadDetailView: View {
         }
         .navigationTitle("Lead")
         .navigationBarTitleDisplayMode(.inline)
-        .overlay(alignment: .bottom) {
+        // An inset, not an overlay: the list runs under the tab bar, and an overlay's bottom was hidden behind it.
+        .safeAreaInset(edge: .bottom) {
             if let banner {
                 Label(banner, systemImage: "checkmark.circle.fill")
                     .font(.wsSubheadline.weight(.semibold))
@@ -88,14 +101,16 @@ struct LeadDetailView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: banner)
+        // Sent from a window (the email, its preview, the invoice): the banner waits until they're closed, so its
+        // few seconds are spent where it can be seen.
         .onChange(of: notice) { _, text in
             guard let text else { return }
-            banner = text
-            AccessibilityNotification.Announcement(text).post()
-            Task {
-                try? await Task.sleep(for: .seconds(5))
-                if banner == text { banner = nil }
-            }
+            if covered { waiting = text } else { showBanner(text) }
+        }
+        .onChange(of: covered) { _, isCovered in
+            guard !isCovered, let text = waiting else { return }
+            waiting = nil
+            showBanner(text)
         }
         .shortLinkAction("/dashboard/leads/\(leadUuid)", title: "Lead")
         .task { await load() }
@@ -123,7 +138,8 @@ struct LeadDetailView: View {
             if let lead = state.value { sheetView(sheet, lead) }
         }
         .navigationDestination(item: $openInvoice) { open in
-            InvoiceDetailView(invoiceUuid: open.uuid, onChange: { _ in Task { await load() } }, opensEmail: open.send)
+            InvoiceDetailView(invoiceUuid: open.uuid, onChange: { _ in Task { await load() } }, opensEmail: open.send,
+                              onEmailed: { notice = $0 })
         }
         .quickLookPreview($reportURL)
         .alert("Cancel the meeting?", isPresented: Binding(get: { cancellingMeeting != nil },

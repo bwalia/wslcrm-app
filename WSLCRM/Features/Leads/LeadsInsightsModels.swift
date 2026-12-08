@@ -470,6 +470,20 @@ struct LeadEmailBody: Encodable, Sendable, Equatable {
     /// The customer agreed to their details going to the supplier (the server refuses without it when they do).
     var consentConfirmed: Bool?
     var templateUuid: String?
+    /// true: the server's checks and the finished email back, nothing sent (`LeadEmailPreview`).
+    var preview: Bool?
+}
+
+/// The email exactly as it would go, built by the code that sends it: "This is what Dell Partners will get".
+struct LeadEmailPreview: Decodable, Sendable, Equatable, Identifiable {
+    let from: String
+    let replyTo: String?
+    let to: String
+    let toName: String?
+    let cc: [String]
+    let subject: String
+    let html: String
+    var id: String { to + subject }
 }
 
 extension String {

@@ -95,6 +95,25 @@ final class LeadToCashTests: XCTestCase {
         XCTAssertTrue(String(decoding: progress, as: UTF8.self).contains("\"tracking_ref\""))
     }
 
+    /// "Check and send": the same body with preview = true, and the finished email back as the server builds it.
+    func testThePreviewAsksForTheFinishedEmail() throws {
+        var body = LeadEmailBody(subject: "Order", message: "Hi", ccMe: true)
+        XCTAssertFalse(String(decoding: try JSONEncoder.opsAPI().encode(body), as: UTF8.self).contains("preview"),
+                       "a real send doesn't mention it")
+        body.preview = true
+        XCTAssertTrue(String(decoding: try JSONEncoder.opsAPI().encode(body), as: UTF8.self).contains("\"preview\":true"))
+        let json = """
+        {"preview": true, "from": "Harbour Studio <sales@harbour.invalid>", "reply_to": "sales@harbour.invalid",
+         "to": "orders@dell.invalid", "to_name": "Dell Partners", "cc": ["me@harbour.invalid"], "subject": "Order",
+         "text": "Hi", "html": "<p>Hi</p>", "account": "sales", "audience": "supplier"}
+        """
+        let p = try JSONDecoder.opsAPI().decode(LeadEmailPreview.self, from: Data(json.utf8))
+        XCTAssertEqual(p.toName, "Dell Partners")
+        XCTAssertEqual(p.replyTo, "sales@harbour.invalid")
+        XCTAssertEqual(p.cc, ["me@harbour.invalid"])
+        XCTAssertEqual(p.html, "<p>Hi</p>")
+    }
+
     /// The same rule as the server's (lib/crm/lead-email.lua customer_details_in).
     func testConsentIsNeededWhenTheSupplierWouldLearnWhoTheyAre() {
         func shares(_ text: String) -> Bool {

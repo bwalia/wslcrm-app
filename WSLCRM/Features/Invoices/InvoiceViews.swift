@@ -289,6 +289,8 @@ struct InvoiceDetailView: View {
     var opening: String?
     /// Opened from a lead's "Check and send": the email window opens once the invoice is in.
     var opensEmail = false
+    /// From a lead: what was sent, for the lead page's banner (this screen closes once it's sent).
+    var onEmailed: (String) -> Void = { _ in }
     @Environment(\.services) private var services
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(SessionStore.self) private var session
@@ -398,7 +400,10 @@ struct InvoiceDetailView: View {
                     notice = sent
                     emailedBefore = true
                     actionError = nil
-                    if opensEmail { sentFromLead = true }
+                    if opensEmail {
+                        sentFromLead = true
+                        onEmailed(sent)
+                    }
                     onChange(state.value)
                     Task { await load() }
                 }

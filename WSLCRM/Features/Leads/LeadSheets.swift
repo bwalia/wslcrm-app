@@ -6,6 +6,8 @@ struct LeadSheet<Content: View>: View {
     let title: String
     let action: String
     var canSave = true
+    /// false: the button leads to a next step (it closes the sheet itself when done).
+    var closes = true
     let save: () async throws -> Void
     @ViewBuilder let content: Content
     @Environment(\.dismiss) private var dismiss
@@ -30,7 +32,7 @@ struct LeadSheet<Content: View>: View {
                             defer { saving = false }
                             do {
                                 try await save()
-                                dismiss()
+                                if closes { dismiss() }
                             } catch {
                                 self.error = error.asAPIError
                             }

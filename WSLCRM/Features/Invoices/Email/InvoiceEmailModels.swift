@@ -286,8 +286,8 @@ struct InvoiceEmailHistoryItem: Decodable, Sendable, Hashable, Identifiable {
         }
         let accepted = server?.trimmedOrNil ?? (sentVia == "platform" ? "the shared mail server" : nil)
         if state == .sent || state == .bounced {
-            let when = Formatters.dateTime(sentAt.flatMap(APIDate.parse)).map { " at \($0)" } ?? ""
-            parts.append(accepted.map { "accepted by \($0)\(when)" } ?? "sent")
+            let when = Formatters.dateTime(sentAt.flatMap(APIDate.parse)).map { " \($0)" } ?? ""
+            parts.append("sent\(when)" + (accepted.map { " (via \($0))" } ?? ""))
         }
         if state == .bounced, let bounced = Formatters.dateTime(bouncedAt.flatMap(APIDate.parse)) { parts.append("bounced \(bounced)") }
         if state == .pending { parts.append("going out now") }
@@ -380,15 +380,13 @@ enum InvoiceEmailWords {
         }
     }
 
-    /// "Invoice emailed from Accounts <a@b> to x@y. It was accepted by smtp.b." (the web's `sentMessage`).
+    /// "Invoice emailed from Accounts <a@b> to x@y. It's on its way." (the web's `sentMessage`).
     static func sent(_ sent: InvoiceEmailSent, test: Bool) -> String {
         let d = sent.delivery
         let from = d?.fromEmail?.trimmedOrNil.map { email in " from " + (d?.fromName?.trimmedOrNil.map { "\($0) <\(email)>" } ?? email) } ?? ""
-        let by = d?.server?.trimmedOrNil.map { " It was accepted by \($0)." }
-            ?? (d?.via == "platform" ? " It was accepted by the shared mail server." : "")
         let to = sent.to.joined(separator: ", ")
-        return test ? "Test sent\(from) to \(to).\(by) Check your inbox, then send it to the customer."
-            : "Invoice emailed\(from) to \(to).\(by)"
+        return test ? "Test sent\(from) to \(to). Check your inbox, then send it to the customer."
+            : "Invoice emailed\(from) to \(to). It's on its way."
     }
 
     static func signatureSource(_ source: String?) -> String {

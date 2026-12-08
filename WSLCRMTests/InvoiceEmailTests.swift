@@ -167,11 +167,12 @@ final class InvoiceEmailTests: XCTestCase {
         XCTAssertEqual(list.map(\.statusLabel), ["Sending", "Bounced", "Not sent", "Sent (test)", "Sent"])
         XCTAssertEqual(list.map(\.tone), [.neutral, .danger, .danger, .neutral, .success])
         XCTAssertEqual(list[0].deliveryLine, "From Accounts <accounts@workstation.example> · going out now")
-        XCTAssertTrue(list[1].deliveryLine.hasPrefix("From accounts@workstation.example · accepted by smtp.workstation.example at "))
+        XCTAssertTrue(list[1].deliveryLine.hasPrefix("From accounts@workstation.example · sent "))
+        XCTAssertTrue(list[1].deliveryLine.contains(" (via smtp.workstation.example)"))
         XCTAssertTrue(list[1].deliveryLine.contains(" · bounced "))
         XCTAssertEqual(list[2].deliveryLine, "", "a failed one names no server (its badge says Not sent)")
         XCTAssertEqual(list[2].hasCopy, true)
-        XCTAssertEqual(list[3].deliveryLine, "From noreply@opsapi.example · accepted by the shared mail server")
+        XCTAssertEqual(list[3].deliveryLine, "From noreply@opsapi.example · sent (via the shared mail server)")
         XCTAssertEqual(list[4].deliveryLine, "sent", "an old row: just sent")
         XCTAssertNotNil(list[4].created)
     }
@@ -282,7 +283,7 @@ final class InvoiceEmailTests: XCTestCase {
         XCTAssertEqual(test["include_signature"] as? Bool, true)
         XCTAssertEqual(model.notice?.kind, .success)
         XCTAssertEqual(model.notice?.text, "Test sent from Accounts <accounts@workstation.example> to tom@workstation.example. "
-                       + "It was accepted by smtp.workstation.example. Check your inbox, then send it to the customer.")
+                       + "Check your inbox, then send it to the customer.")
         XCTAssertTrue(model.tested)
 
         await model.send(test: false)
@@ -297,7 +298,7 @@ final class InvoiceEmailTests: XCTestCase {
         XCTAssertEqual(real["to"] as? String, "pay@acme.test")
         XCTAssertTrue(model.finished)
         XCTAssertEqual(told.last, "Invoice emailed from Accounts <accounts@workstation.example> to pay@acme.test. "
-                       + "It was accepted by smtp.workstation.example.")
+                       + "It's on its way.")
 
         model.subject += " (edited)"
         XCTAssertFalse(model.tested, "an edit needs a new test")

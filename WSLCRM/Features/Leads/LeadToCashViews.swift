@@ -12,7 +12,11 @@ struct LeadComposeSheet: View {
     let start: LeadComposeStart
     let send: (LeadEmailBody) async throws -> Void
     @Environment(\.services) private var services
+    @Environment(\.dismiss) private var dismiss
     @State private var audience: LeadAudience
+    /// "This is what they'll get", shown before anything goes.
+    @State private var preview: LeadEmailPreview?
+    @State private var sent = false
     @State private var draft: LeadCompose?
     @State private var loadError: APIError?
     @State private var loading = false
@@ -59,9 +63,9 @@ struct LeadComposeSheet: View {
     /// Why Send is greyed out, in plain words, right under who it goes to (no email address: that line says so).
     private var whyNot: String? {
         guard draft != nil, !loading, !ready, toEmail != nil else { return nil }
-        if subject.trimmedOrNil == nil { return "Write a subject first, then tap Send." }
-        if message.trimmedOrNil == nil { return "Write a message first, then tap Send." }
-        return "Tick “\(lead.displayName) agreed” below, then tap Send."
+        if subject.trimmedOrNil == nil { return "Write a subject first, then tap Check and send." }
+        if message.trimmedOrNil == nil { return "Write a message first, then tap Check and send." }
+        return "Tick “\(lead.displayName) agreed” below, then tap Check and send."
     }
 
     /// Passing the lead on, their own message says enough; a price request or an order should list the items.
@@ -76,9 +80,9 @@ struct LeadComposeSheet: View {
     }
 
     var body: some View {
-        LeadSheet(title: audience == .customer ? "Email \(lead.displayName)" : "Send to a supplier", action: "Send",
-                  canSave: ready) {
-            try await send(emailBody())
+        LeadSheet(title: audience == .customer ? "Email \(lead.displayName)" : "Send to a supplier", action: "Check and send",
+                  canSave: ready, closes: false) {
+            preview = try await services.leads.previewEmail(lead.uuid, emailBody())
         } content: {
             Section {
                 Picker("Who it's for", selection: Binding(get: { audience }, set: { switchAudience($0) })) {
@@ -193,6 +197,13 @@ struct LeadComposeSheet: View {
             }
         }
         .task { if draft == nil { await load(first: true) } }
+        .sheet(item: $preview, onDismiss: { if sent { dismiss() } }) { p in
+            LeadEmailPreviewSheet(preview: p,
+                                  recipient: audience == .customer ? who : (supplier?.name ?? "the supplier")) {
+                try await send(emailBody())
+                sent = true
+            }
+        }
     }
 
     @ViewBuilder
@@ -295,6 +306,88 @@ struct LeadComposeSheet: View {
                       audience: audience.rawValue, supplierUuid: audience == .supplier ? supplierUuid : nil,
                       signature: signature.trimmedOrNil, ccCustomer: audience == .supplier ? ccCustomer : nil,
                       consentConfirmed: needsConsent ? consent : nil, templateUuid: usedReadyText ? nil : templateUuid)
+    }
+}
+
+/// The finished email before it goes: who it's from and to, the copies, the subject and the body as they'll see it
+/// (drawn natively, no web view). Send it, or go back and change something.
+struct LeadEmailPreviewSheet: View {
+    let preview: LeadEmailPreview
+    let recipient: String
+    let send: () async throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var sending = false
+    @State private var error: APIError?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("From", value: preview.from)
+                    if let replyTo = preview.replyTo, !preview.from.contains(replyTo) {
+                        LabeledContent("Replies go to", value: replyTo)
+                    }
+                    LabeledContent("To", value: preview.toName.map { "\($0) <\(preview.to)>" } ?? preview.to)
+                    if !preview.cc.isEmpty { LabeledContent("Copy to", value: preview.cc.joined(separator: ", ")) }
+                    LabeledContent("Subject", value: preview.subject)
+                } header: {
+                    Text("This is what \(recipient) will get").font(.wsHeadline).foregroundStyle(.primary).textCase(nil)
+                } footer: {
+                    Text("Nothing has been sent yet. Read it through, then send it.")
+                }
+                Section {
+                    MailHTMLText(html: preview.html)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .accessibilityIdentifier("leadPreview.body")
+                }
+                if let error { Section { InlineErrorRow(error: error) } }
+            }
+            // Always in view, however long the email: nobody has to find Send at the bottom of it.
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 8) {
+                    Button {
+                        Task { await go() }
+                    } label: {
+                        HStack {
+                            if sending { ProgressView() }
+                            Text("Send to \(recipient)").bold()
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(sending)
+                    .accessibilityIdentifier("leadPreview.send")
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("Change something").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(sending)
+                    .accessibilityIdentifier("leadPreview.change")
+                }
+                .padding()
+                .background(.bar)
+            }
+            .navigationTitle("Check before sending")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .wsCancel) { Button("Back") { dismiss() }.disabled(sending) }
+            }
+            .interactiveDismissDisabled(sending)
+        }
+    }
+
+    private func go() async {
+        sending = true
+        error = nil
+        defer { sending = false }
+        do {
+            try await send()
+            dismiss()
+        } catch {
+            self.error = error.asAPIError
+        }
     }
 }
 

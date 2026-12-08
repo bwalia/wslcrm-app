@@ -165,6 +165,13 @@ struct LeadsAPI: Sendable {
         return result.to
     }
 
+    /// What `email` would send, checked and laid out by the server; nothing is sent or saved.
+    func previewEmail(_ uuid: String, _ body: LeadEmailBody) async throws -> LeadEmailPreview {
+        var body = body
+        body.preview = true
+        return try await data(.post("\(Self.base)/\(uuid)/email", json: body))
+    }
+
     func qualify(_ uuid: String, _ body: LeadQualifyBody) async throws -> Lead {
         try await data(.post("\(Self.base)/\(uuid)/qualify", json: body))
     }
