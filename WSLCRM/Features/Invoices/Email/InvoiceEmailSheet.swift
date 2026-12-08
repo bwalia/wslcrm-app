@@ -15,8 +15,9 @@ struct InvoiceEmailSheet: View {
     @FocusState private var typingTo: Bool
 
     /// `made`: the PDF Preview already made for this version of the invoice (attached as it is).
-    init(invoice: Invoice, api: InvoicesAPI, made: WorkspacePDF.Result?, onSent: @escaping @MainActor (String) -> Void) {
-        _model = State(initialValue: InvoiceEmailModel(invoice: invoice, api: api, onSent: onSent))
+    init(invoice: Invoice, api: InvoicesAPI, made: WorkspacePDF.Result?, quickSend: Bool = false,
+         onSent: @escaping @MainActor (String) -> Void) {
+        _model = State(initialValue: InvoiceEmailModel(invoice: invoice, api: api, quickSend: quickSend, onSent: onSent))
         self.made = made
     }
 

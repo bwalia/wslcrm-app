@@ -243,13 +243,14 @@ final class InvoiceEmailTests: XCTestCase {
     /// What the sheet told the invoice page after a real send.
     private var told: [String] = []
 
-    private func model(_ server: Server, pdf: Data? = Data("%PDF-1.4 invoice".utf8), invoice: Invoice? = nil) async throws
-        -> InvoiceEmailModel {
+    private func model(_ server: Server, pdf: Data? = Data("%PDF-1.4 invoice".utf8), invoice: Invoice? = nil,
+                       quickSend: Bool = false) async throws -> InvoiceEmailModel {
         let client = APIClient(baseURL: URL(string: "https://api.test")!,
                                session: StubURLProtocol.session { try await server.respond($0) },
                                tokenStore: InMemoryTokenStore(AuthTokens(accessToken: "a", refreshToken: "r")), retryPolicy: .none)
         await client.setNamespace("ns")
-        let model = InvoiceEmailModel(invoice: try invoice ?? self.invoice(), api: InvoicesAPI(client: client)) { [unowned self] in
+        let model = InvoiceEmailModel(invoice: try invoice ?? self.invoice(), api: InvoicesAPI(client: client),
+                                      quickSend: quickSend) { [unowned self] in
             told.append($0)
         }
         await model.load()
@@ -301,6 +302,19 @@ final class InvoiceEmailTests: XCTestCase {
         model.subject += " (edited)"
         XCTAssertFalse(model.tested, "an edit needs a new test")
         XCTAssertTrue(model.checkIsStale, "and a new check")
+    }
+
+    func testFromALeadItSkipsTheTestQuestionButStillChecksAndAsks() async throws {
+        let server = Server()
+        server.sends = [{ .json(201, InvoiceEmailTests.sentToCustomer) }]
+        let model = try await model(server, quickSend: true)
+        await model.send(test: false)
+        XCTAssertEqual(server.bodies("/email/check").count, 1, "the check still runs")
+        XCTAssertEqual(model.prompt, .confirm, "no test question: straight to the last one naming who gets it")
+        await model.answer(.send)
+        XCTAssertEqual(server.bodies("/email/send").count, 1, "one email, to the customer")
+        XCTAssertEqual(server.bodies("/email/send").first?["test"] as? Bool, false)
+        XCTAssertTrue(model.finished)
     }
 
     func testWhatTheCheckFindsStopsTheSendUntilReviewedOrSentAnyway() async throws {

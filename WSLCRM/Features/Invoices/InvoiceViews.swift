@@ -293,6 +293,7 @@ struct InvoiceDetailView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @State private var sentFromLead = false
     @State private var state: LoadState<Invoice> = .idle
     @State private var busy = false
     @State private var actionError: APIError?
@@ -390,12 +391,15 @@ struct InvoiceDetailView: View {
             } onDelete: { false }
             .moneySheetError(actionError)
         }
-        .sheet(isPresented: $emailing) {
+        // From a lead: once it's sent, back to the lead, where the next step (paid) is waiting.
+        .sheet(isPresented: $emailing, onDismiss: { if sentFromLead { dismiss() } }) {
             if let invoice = state.value {
-                InvoiceEmailSheet(invoice: invoice, api: services.invoices, made: madePDF) { sent in
+                InvoiceEmailSheet(invoice: invoice, api: services.invoices, made: madePDF, quickSend: opensEmail) { sent in
                     notice = sent
                     emailedBefore = true
                     actionError = nil
+                    if opensEmail { sentFromLead = true }
+                    onChange(state.value)
                     Task { await load() }
                 }
                 // As the preview sheet above: on the Mac this sheet is hosted without the app's environment, and the

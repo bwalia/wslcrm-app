@@ -56,6 +56,20 @@ struct LeadComposeSheet: View {
             && (!needsConsent || consent)
     }
 
+    /// Why Send is greyed out, in plain words, right under who it goes to (no email address: that line says so).
+    private var whyNot: String? {
+        guard draft != nil, !loading, !ready, toEmail != nil else { return nil }
+        if subject.trimmedOrNil == nil { return "Write a subject first, then tap Send." }
+        if message.trimmedOrNil == nil { return "Write a message first, then tap Send." }
+        return "Tick “\(lead.displayName) agreed” below, then tap Send."
+    }
+
+    /// Passing the lead on, their own message says enough; a price request or an order should list the items.
+    private var noItems: Bool {
+        audience == .supplier && lead.items?.lines.isEmpty == true && !usedReadyText
+            && templateUuid != "builtin:supplier:introduce"
+    }
+
     /// Suppliers of something on this lead first, then the rest by name.
     private var suppliers: [LeadCompose.Supplier] {
         (draft?.suppliers ?? []).sorted { ($0.onLead ? 0 : 1, $0.name.lowercased()) < ($1.onLead ? 0 : 1, $1.name.lowercased()) }
@@ -96,7 +110,21 @@ struct LeadComposeSheet: View {
                 }
                 toLine
             } footer: {
-                if usedReadyText { Text("The AI's words are in the email. Pick a template to use its wording instead.") }
+                VStack(alignment: .leading, spacing: 4) {
+                    if let whyNot {
+                        Text(whyNot).foregroundStyle(Tone.warning.textColor).accessibilityIdentifier("leadCompose.whyNot")
+                    }
+                    if usedReadyText { Text("The AI's words are in the email. Pick a template to use its wording instead.") }
+                }
+            }
+
+            if noItems {
+                Section {
+                    Label("This lead has no items yet, so the email uses \(who)'s message to say what they want. To list "
+                          + "exactly what to quote or order, close this and add the items on the lead (the invoice is made "
+                          + "from them too).", systemImage: "exclamationmark.triangle")
+                        .font(.wsSubheadline).foregroundStyle(Tone.warning.textColor)
+                }
             }
 
             if let pending {
@@ -360,7 +388,7 @@ struct LeadOrderSection: View {
                     Button {
                         Task { await step(row.id, undo: true) }
                     } label: {
-                        Image(systemName: "arrow.uturn.backward").frame(minWidth: 44, minHeight: 44)
+                        Label("Undo", systemImage: "arrow.uturn.backward").font(.wsSubheadline).frame(minHeight: 44)
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Undo \(row.label)")
@@ -374,6 +402,10 @@ struct LeadOrderSection: View {
                 .padding(.leading, 34)
             }
             if canWork, now {
+                Text(hint(row.id))
+                    .font(.wsSubheadline).foregroundStyle(.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 34)
                 actions(row.id)
                     .padding(.leading, 34)
             }
@@ -398,12 +430,28 @@ struct LeadOrderSection: View {
             switch id {
             case "won":
                 stepButton("We won it", id)
-            case "ordered":
-                stepButton("Mark as ordered", id)
-                Button { compose(LeadComposeStart(audience: .supplier, template: "builtin:supplier:place_order")) } label: {
-                    Label("Email the order to the supplier", systemImage: "paperplane")
+                if lead.suppliersContacted.isEmpty {
+                    Button { compose(LeadComposeStart(audience: .supplier)) } label: {
+                        Label("Send to a supplier", systemImage: "paperplane")
+                    }
+                    .buttonStyle(.action)
+                    .accessibilityIdentifier("leadOrder.sendToSupplier")
                 }
-                .buttonStyle(.action)
+                if lead.items?.lines.isEmpty == true {
+                    Button { editItems() } label: { Label("Add the items", systemImage: "list.bullet") }
+                        .buttonStyle(.action)
+                        .accessibilityIdentifier("leadOrder.addItems")
+                }
+            case "ordered":
+                // The email lists the items and ticks "ordered" once it's sent.
+                Button {
+                    compose(LeadComposeStart(audience: .supplier, template: "builtin:supplier:place_order", markOnSend: "ordered"))
+                } label: {
+                    Label("Email the order to the supplier", systemImage: "paperplane.fill")
+                }
+                .buttonStyle(.action(prominent: true))
+                .accessibilityIdentifier("leadOrder.emailOrder")
+                stepButton("Mark as ordered", id, prominent: false)
             case "shipped":
                 TextField("Tracking reference (optional)", text: $tracking)
                     .textFieldStyle(.roundedBorder)
@@ -424,14 +472,14 @@ struct LeadOrderSection: View {
         }
     }
 
-    private func stepButton(_ title: String, _ id: String, systemImage: String = "checkmark") -> some View {
+    private func stepButton(_ title: String, _ id: String, systemImage: String = "checkmark", prominent: Bool = true) -> some View {
         Button { Task { await step(id) } } label: {
             HStack {
-                if busy == id { ProgressView().tint(.white) }
+                if busy == id { ProgressView().tint(prominent ? .white : nil) }
                 Label(title, systemImage: systemImage)
             }
         }
-        .buttonStyle(.action(prominent: true))
+        .buttonStyle(.action(prominent: prominent))
         .accessibilityIdentifier("leadOrder.do.\(id)")
     }
 
@@ -460,8 +508,6 @@ struct LeadOrderSection: View {
             }
             .buttonStyle(.action(prominent: true))
             .accessibilityIdentifier("leadOrder.createInvoice")
-            Text("Made from the lead's items and prices. You can check it before it goes.")
-                .font(.wsCaption).foregroundStyle(.secondaryText)
             if let problem, isItemsProblem {
                 Label(problem.plainMessage, systemImage: "exclamationmark.triangle")
                     .font(.wsSubheadline).foregroundStyle(Tone.danger.textColor)
@@ -503,6 +549,32 @@ struct LeadOrderSection: View {
                     .buttonStyle(.action(prominent: true))
                     .accessibilityIdentifier("leadOrder.markPaid")
             }
+        }
+    }
+
+    /// What to do now, in plain words, under the next step (the same words as the web).
+    private func hint(_ id: String) -> String {
+        switch id {
+        case "won":
+            if lead.suppliersContacted.isEmpty { return "Need a price? Ask a supplier first. When \(who) says yes, tap “We won it”." }
+            if lead.items?.lines.isEmpty == true {
+                return "Add what \(who) wants and the price: the order and the invoice are made from them. "
+                    + "When \(who) says yes, tap “We won it”."
+            }
+            return "When \(who) says yes to your price, tap “We won it”."
+        case "ordered":
+            return "Email the order to the supplier: it lists the items and ticks this step for you. Ordered by phone? "
+                + "Tap “Mark as ordered”."
+        case "shipped":
+            return "When the supplier sends it, tap “Mark as on its way”. Add the tracking number if you have one, so you can "
+                + "tell \(who)."
+        case "delivered": return "When \(who) has it, tap “Mark as delivered”."
+        case "invoice":
+            return invoice != nil
+                ? "Check the invoice, then send it to \(who). It goes from your email account with the PDF attached."
+                : "Make the invoice for \(who). It's made from the items and prices on this lead, and you check it before it goes."
+        case "paid": return "When \(who)'s money is in your account, tap “Mark as paid”."
+        default: return ""
         }
     }
 

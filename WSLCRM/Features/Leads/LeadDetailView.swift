@@ -24,6 +24,8 @@ struct LeadDetailView: View {
     @State private var busy = false
     @State private var actionError: APIError?
     @State private var notice: String?
+    /// The notice again, for a few seconds above the tab bar: "Email sent" is seen where they are, not only at the top.
+    @State private var banner: String?
     @State private var reportURL: URL?
     @State private var loadingReport = false
     @State private var cancellingMeeting: LeadMeeting?
@@ -71,6 +73,30 @@ struct LeadDetailView: View {
         }
         .navigationTitle("Lead")
         .navigationBarTitleDisplayMode(.inline)
+        .overlay(alignment: .bottom) {
+            if let banner {
+                Label(banner, systemImage: "checkmark.circle.fill")
+                    .font(.wsSubheadline.weight(.semibold))
+                    .foregroundStyle(Tone.success.textColor)
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .shadow(radius: 6, y: 2)
+                    .padding(.horizontal, 16).padding(.bottom, 12)
+                    .onTapGesture { self.banner = nil }
+                    .transition(.opacity)
+                    .accessibilityIdentifier("lead.banner")
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: banner)
+        .onChange(of: notice) { _, text in
+            guard let text else { return }
+            banner = text
+            AccessibilityNotification.Announcement(text).post()
+            Task {
+                try? await Task.sleep(for: .seconds(5))
+                if banner == text { banner = nil }
+            }
+        }
         .shortLinkAction("/dashboard/leads/\(leadUuid)", title: "Lead")
         .task { await load() }
         .task { bundle = try? await services.leads.settings() }
@@ -934,8 +960,15 @@ struct LeadDetailView: View {
         case .compose(let start):
             LeadComposeSheet(lead: lead, start: start) { email in
                 let to = try await services.leads.email(lead.uuid, email)
-                notice = "Email sent\(to.map { " to \($0)" } ?? ""). It's on the timeline."
-                await reload(try await services.leads.lead(lead.uuid))
+                var fresh = try await services.leads.lead(lead.uuid)
+                var marked = ""
+                if let step = start.markOnSend, fresh.order?.next == step,
+                   let updated = try? await services.leads.progress(lead.uuid, LeadProgressBody(step: step)) {
+                    fresh = updated
+                    marked = " and marked as \(step)"
+                }
+                notice = "Email sent\(to.map { " to \($0)" } ?? "")\(marked). It's on the timeline."
+                await reload(fresh)
             }
         case .items:
             if let items = lead.items {

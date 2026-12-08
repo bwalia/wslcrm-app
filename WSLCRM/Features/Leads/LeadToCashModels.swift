@@ -372,6 +372,8 @@ struct LeadComposeStart: Hashable, Sendable {
     var step: String?
     var subject: String?
     var body: String?
+    /// Once it's sent, tick this order step too, if it's still the next one ("Email the order" → ordered).
+    var markOnSend: String?
 }
 
 enum LeadConsent {
