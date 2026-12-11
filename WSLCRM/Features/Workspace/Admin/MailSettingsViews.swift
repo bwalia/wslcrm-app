@@ -165,9 +165,8 @@ struct MailSettingsView: View {
             }
             switch await signIn.run(url) {
             case .returned(let back):
-                switch MailRouting.microsoftOutcome(back) {
-                case .connected: feedback = .done("Microsoft 365 is connected. Send a test email to check it.")
-                case .failed(let reason): feedback = .failed(ResourceService.problem(422, reason))
+                if await finishSignIn(MailRouting.microsoftOutcome(back), provider: "microsoft") {
+                    feedback = .done("Microsoft 365 is connected. Send a test email to check it.")
                 }
                 await load()
             case .cancelled: break
@@ -198,12 +197,10 @@ struct MailSettingsView: View {
             }
             switch await signIn.run(url) {
             case .returned(let back):
-                switch MailRouting.googleOutcome(back) {
-                case .connected:
+                if await finishSignIn(MailRouting.googleOutcome(back), provider: "google") {
                     feedback = .done(account == nil
                         ? "Google Workspace is connected. New emails now show in the Inbox, sorted."
                         : "Signed in again. New emails are coming in.")
-                case .failed(let reason): feedback = .failed(ResourceService.problem(422, reason))
                 }
                 await load()
             case .cancelled: break
@@ -211,6 +208,28 @@ struct MailSettingsView: View {
             }
         } catch {
             feedback = .failed(error.asAPIError)
+        }
+    }
+
+    /// What the sign-in sheet brought back. The server connects the mailbox only when this signed-in person, in
+    /// this workspace, finishes the sign-in they started (opsapi routes/namespace-mail.lua `finish`), so a sign-in
+    /// link someone else opened can't attach their mailbox here. @return true when the mailbox is connected.
+    private func finishSignIn(_ outcome: MailRouting.SignInOutcome, provider: String) async -> Bool {
+        switch outcome {
+        case .connected:
+            return true
+        case .failed(let reason):
+            feedback = .failed(ResourceService.problem(422, reason))
+            return false
+        case .finish(let code, let state):
+            do {
+                _ = try await services.workspace().send(.post, MailRouting.finishPath(provider),
+                                                        body: MailRouting.finishBody(code: code, state: state))
+                return true
+            } catch {
+                feedback = .failed(error.asAPIError)
+                return false
+            }
         }
     }
 
@@ -353,13 +372,38 @@ extension MailRouting {
     /// Where Microsoft's sign-in sends the person back (opsapi lib/mail-microsoft.lua `MS.APP_RETURN`).
     static let microsoftReturn = "wslcrm://mail-connected"
 
-    enum MicrosoftOutcome: Equatable { case connected, failed(String) }
+    /// What Google's or Microsoft's sign-in sent back to `wslcrm://mail-connected` (opsapi routes/namespace-mail.lua
+    /// `callback_back`):
+    /// - `?<provider>=finish&code=…&state=…`: the app finishes it (`finishPath`); nothing is connected before that.
+    /// - `?<provider>=error&reason=denied|unfinished`: a fixed sentence; the text in the link is never shown.
+    /// - `?<provider>=connected`: a server from before the finish step.
+    enum SignInOutcome: Equatable { case finish(code: String, state: String), connected, failed(String) }
 
-    /// `wslcrm://mail-connected?microsoft=connected&account=…` / `?microsoft=error&reason=…`.
-    static func microsoftOutcome(_ url: URL) -> MicrosoftOutcome {
+    static func signInOutcome(_ url: URL, provider: String, name: String) -> SignInOutcome {
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        if items.contains(where: { $0.name == "microsoft" && $0.value == "connected" }) { return .connected }
-        return .failed(items.first { $0.name == "reason" }?.value?.trimmedOrNil ?? "Microsoft 365 wasn’t connected. Try again.")
+        func value(_ key: String) -> String? { items.first { $0.name == key }?.value?.trimmedOrNil }
+        switch value(provider) {
+        case "finish":
+            if let code = value("code"), let state = value("state") { return .finish(code: code, state: state) }
+        case "connected":
+            return .connected
+        default:
+            break
+        }
+        return .failed(value("reason") == "denied"
+            ? "Access wasn’t allowed, so nothing was connected."
+            : "\(name) didn’t finish the sign-in, so nothing was connected. Try again.")
+    }
+
+    /// `POST …/<provider>/finish {code, state}`: connects the mailbox for the person who started the sign-in.
+    static func finishPath(_ provider: String) -> String { "\(WorkspaceAdminCatalog.mailBase)/\(provider)/finish" }
+
+    static func finishBody(code: String, state: String) -> JSONValue {
+        .object(["code": .string(code), "state": .string(state)])
+    }
+
+    static func microsoftOutcome(_ url: URL) -> SignInOutcome {
+        signInOutcome(url, provider: "microsoft", name: "Microsoft 365")
     }
 
     /// An account Microsoft is switching off password sign-in for (Office 365 / Outlook servers).
@@ -380,13 +424,8 @@ extension MailRouting {
 // MARK: Google Workspace
 
 extension MailRouting {
-    enum GoogleOutcome: Equatable { case connected, failed(String) }
-
-    /// `wslcrm://mail-connected?google=connected&account=…` / `?google=error&reason=…` (opsapi routes/namespace-mail.lua).
-    static func googleOutcome(_ url: URL) -> GoogleOutcome {
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        if items.contains(where: { $0.name == "google" && $0.value == "connected" }) { return .connected }
-        return .failed(items.first { $0.name == "reason" }?.value?.trimmedOrNil ?? "Google Workspace wasn’t connected. Try again.")
+    static func googleOutcome(_ url: URL) -> SignInOutcome {
+        signInOutcome(url, provider: "google", name: "Google")
     }
 
     /// `GET …/google/connect`: a new mailbox is named and keeps every email for the Inbox (`capture=1`), with

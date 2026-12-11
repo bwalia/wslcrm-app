@@ -118,8 +118,12 @@ final class WorkspaceAdminTests: XCTestCase {
 
         XCTAssertEqual(MailRouting.microsoftOutcome(URL(string: "wslcrm://mail-connected?microsoft=connected&account=m1")!),
                        .connected)
-        XCTAssertEqual(MailRouting.microsoftOutcome(URL(string: "wslcrm://mail-connected?microsoft=error&reason=Access%20wasn%27t%20allowed")!),
-                       .failed("Access wasn't allowed"))
+        XCTAssertEqual(MailRouting.microsoftOutcome(URL(string: "wslcrm://mail-connected?microsoft=error&reason=denied")!),
+                       .failed("Access wasn’t allowed, so nothing was connected."))
+        XCTAssertEqual(MailRouting.microsoftOutcome(URL(string: "wslcrm://mail-connected?microsoft=finish&code=c&state=s")!),
+                       .finish(code: "c", state: "s"))
+        XCTAssertEqual(MailRouting.microsoftOutcome(URL(string: "wslcrm://mail-connected?microsoft=error&reason=unfinished")!),
+                       .failed("Microsoft 365 didn’t finish the sign-in, so nothing was connected. Try again."))
         XCTAssertEqual(MailRouting.microsoftReturn, "wslcrm://mail-connected", "must match the server's MS.APP_RETURN")
     }
 
