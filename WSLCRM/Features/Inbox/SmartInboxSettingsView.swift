@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Inbox settings: how much it does by itself, the AI and its daily budget, alerts and privacy, what it has learned,
-/// and bringing in older mail. Read-only without `inbox` manage.
+/// Inbox settings: how much it does by itself, replying (the undo time, reply deadlines, AI drafts and what they may
+/// say), the AI and its daily budget, alerts and privacy, what it has learned, and each mailbox (its signature,
+/// bringing in older mail). Read-only without `inbox` manage.
 struct SmartInboxSettingsView: View {
     let canManage: Bool
     let summary: SmartInboxSummary?
@@ -34,6 +35,7 @@ struct SmartInboxSettingsView: View {
                     }
                 }
                 modeSection
+                repliesSection
                 aiSection
                 privacySection
                 learnedSection
@@ -82,9 +84,73 @@ struct SmartInboxSettingsView: View {
         } footer: {
             Text(form.mode == "copilot"
                  ? "CoPilot: a clear enquiry from a verified sender becomes a lead by itself. Bills and anything unsure "
-                     + "still wait for you. No email is ever sent."
+                     + "still wait for you. It never sends an email by itself."
                  : "Pilot: watch only. Everything is sorted and suggested; you do every action. Start here for a week.")
         }
+    }
+
+    private var repliesSection: some View {
+        Section {
+            Stepper(value: $form.undoSeconds, in: 0...30) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(form.undoSeconds == 0 ? "Send straight away" : "Wait \(form.undoSeconds) seconds before sending")
+                    Text("Time to press Undo after Send.").font(.wsFootnote).foregroundStyle(.secondaryText)
+                }
+            }
+            .disabled(!canManage)
+            .accessibilityIdentifier("inbox.settings.undo")
+            Picker("Answer enquiries within", selection: $form.replyEnquiryMinutes) {
+                ForEach(Self.targetChoices(including: form.replyEnquiryMinutes, from: [30, 60, 120, 240, 0]), id: \.self) { minutes in
+                    Text(Self.targetLabel(minutes)).tag(minutes)
+                }
+            }
+            .disabled(!canManage)
+            Picker("Answer everyone else within", selection: $form.replyOtherMinutes) {
+                ForEach(Self.targetChoices(including: form.replyOtherMinutes, from: [120, 240, 480, 0]), id: \.self) { minutes in
+                    Text(Self.targetLabel(minutes)).tag(minutes)
+                }
+            }
+            .disabled(!canManage)
+            Toggle(isOn: $form.draftsEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Let the AI draft replies")
+                    Text("Only when someone asks, from your own records. A person always checks and sends it.")
+                        .font(.wsFootnote).foregroundStyle(.secondaryText)
+                }
+            }
+            .disabled(!canManage)
+            if form.draftsEnabled {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("What drafts may say about your business")
+                    TextField("Opening hours, delivery areas and times, payment terms", text: $form.businessFacts, axis: .vertical)
+                        .lineLimit(3...8)
+                        .disabled(!canManage)
+                        .accessibilityIdentifier("inbox.settings.facts")
+                    Text("\(form.businessFacts.count) of \(SmartInboxSettings.businessFactsLimit) characters")
+                        .font(.wsFootnote)
+                        .foregroundStyle(form.businessFacts.count > SmartInboxSettings.businessFactsLimit ? Tone.danger.textColor : .secondaryText)
+                }
+            }
+        } header: {
+            Text("Replying")
+        } footer: {
+            Text("Reply times count your working hours (Leads › Settings). Late replies show as overdue under Waiting on you.")
+        }
+    }
+
+    /// The usual choices, plus whatever is set now.
+    static func targetChoices(including current: Int, from usual: [Int]) -> [Int] {
+        usual.contains(current) ? usual : (usual.dropLast() + [current, 0]).sorted { a, b in
+            a == 0 ? false : b == 0 ? true : a < b
+        }
+    }
+
+    /// 0 → "1 working day", 30 → "30 minutes", 120 → "2 working hours".
+    static func targetLabel(_ minutes: Int) -> String {
+        if minutes <= 0 { return "1 working day" }
+        if minutes < 60 { return "\(minutes) minutes" }
+        if minutes % 60 == 0 { return minutes == 60 ? "1 working hour" : "\(minutes / 60) working hours" }
+        return "\(minutes) working minutes"
     }
 
     private var aiSection: some View {
@@ -109,8 +175,8 @@ struct SmartInboxSettingsView: View {
         } header: {
             Text("The AI")
         } footer: {
-            Text("When the day’s budget is used up, new emails wait for a person. 0 means no limit. The AI only sorts "
-                + "and summarises; it never replies to anyone.")
+            Text("When the day’s budget is used up, new emails wait for a person. 0 means no limit. The AI sorts, "
+                + "summarises and drafts a reply when you ask; it never sends anything.")
         }
     }
 
@@ -182,6 +248,17 @@ struct SmartInboxSettingsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(box.title).font(.wsSubheadline.weight(.semibold))
                         Text(mailboxStatus(box)).font(.wsFootnote).foregroundStyle(.secondaryText)
+                        if canManage {
+                            NavigationLink {
+                                SmartInboxSignatureEditor(mailbox: box) { onSaved() }
+                            } label: {
+                                Label(box.signature?.trimmedOrNil == nil ? "Add a signature" : "Signature", systemImage: "signature")
+                                    .frame(minHeight: 44)
+                            }
+                            .accessibilityIdentifier("inbox.settings.signature")
+                        } else if let signature = box.signature?.trimmedOrNil {
+                            Text("Signature: \(signature)").font(.wsFootnote).foregroundStyle(.secondaryText).lineLimit(3)
+                        }
                         if canManage, box.capture, !(box.importState?.isBusy ?? false) {
                             Button {
                                 Task { await importOlder(box) }
@@ -200,7 +277,8 @@ struct SmartInboxSettingsView: View {
             } header: {
                 Text("Mailboxes")
             } footer: {
-                Text("Older mail is sorted so you can see what was missed, but never acted on.")
+                Text("The signature goes under every email sent from OpsAPI with that mailbox. Older mail is sorted so you "
+                    + "can see what was missed, but never acted on.")
             }
         }
     }
@@ -279,6 +357,10 @@ struct SmartInboxSettingsView: View {
 
     private func save() async {
         var s = form
+        if s.businessFacts.count > SmartInboxSettings.businessFactsLimit {
+            feedback = .failed(ResourceService.problem(422, "What drafts may say can be 4,000 characters at most. Make it shorter."))
+            return
+        }
         if let problem = Self.parse(budget: budget, dailyMax: dailyMax, retention: retention, blocked: blocked, into: &s) {
             feedback = .failed(ResourceService.problem(422, problem))
             return
@@ -322,4 +404,60 @@ struct SmartInboxSettingsView: View {
 private extension String {
     /// "Everyone at acme.co.uk" → "everyone at acme.co.uk" mid-sentence.
     var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+}
+
+/// A mailbox's signature: added under every email sent from OpsAPI with it (2,000 characters). Plain text.
+struct SmartInboxSignatureEditor: View {
+    let mailbox: SmartInboxMailbox
+    var onSaved: () -> Void = {}
+    @Environment(\.services) private var services
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var saving = false
+    @State private var feedback: Feedback = .none
+
+    static let limit = 2_000
+
+    var body: some View {
+        Form {
+            if !feedback.isNone { Section { FeedbackRow(feedback: feedback) } }
+            Section {
+                TextField("Jane Smith\nSales, Acme Supplies\n01234 567890", text: $text, axis: .vertical)
+                    .lineLimit(3...10)
+                    .accessibilityIdentifier("inbox.signature.text")
+            } header: {
+                Text(mailbox.fromLine)
+            } footer: {
+                Text("\(text.count) of \(Self.limit) characters. Leave it empty for no signature.")
+            }
+        }
+        .navigationTitle("Signature")
+        .navigationBarTitleDisplayMode(.inline)
+        .disabled(saving)
+        .onAppear { text = mailbox.signature ?? "" }
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button { Task { await save() } } label: { if saving { ProgressView() } else { Text("Save") } }
+                    .disabled(saving)
+                    .accessibilityIdentifier("inbox.signature.save")
+            }
+        }
+    }
+
+    private func save() async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count <= Self.limit else {
+            feedback = .failed(ResourceService.problem(422, "A signature can be 2,000 characters at most."))
+            return
+        }
+        saving = true
+        defer { saving = false }
+        do {
+            try await services.inboxAPI().saveSignature(mailbox: mailbox.uuid, signature: trimmed)
+            onSaved()
+            dismiss()
+        } catch {
+            feedback = .failed(error.asAPIError)
+        }
+    }
 }

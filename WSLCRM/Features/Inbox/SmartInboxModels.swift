@@ -60,19 +60,22 @@ enum SmartInboxRoute: String, CaseIterable, Sendable, Identifiable, Hashable {
 
 /// The folders at the top of the Inbox (the server's `tab`).
 enum SmartInboxFolder: String, CaseIterable, Sendable, Identifiable, Hashable {
-    case needsYou = "needs_you", enquiry, customer, supplier, bill, other, spam, done
+    case needsYou = "needs_you", waiting, mine, enquiry, customer, supplier, bill, other, spam, snoozed, done
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
         case .needsYou: "Needs you"
+        case .waiting: "Waiting on you"
+        case .mine: "Mine"
         case .enquiry: "Enquiries"
         case .customer: "Customers"
         case .supplier: "Suppliers"
         case .bill: "Bills"
         case .other: "Other"
         case .spam: "Possible spam"
+        case .snoozed: "Snoozed"
         case .done: "Done"
         }
     }
@@ -80,6 +83,9 @@ enum SmartInboxFolder: String, CaseIterable, Sendable, Identifiable, Hashable {
     var systemImage: String {
         switch self {
         case .needsYou: "tray"
+        case .waiting: "clock.badge.exclamationmark"
+        case .mine: "person.crop.circle"
+        case .snoozed: "moon.zzz"
         case .done: "checkmark.circle"
         default: SmartInboxRoute(rawValue: rawValue)?.systemImage ?? "tray"
         }
@@ -88,12 +94,16 @@ enum SmartInboxFolder: String, CaseIterable, Sendable, Identifiable, Hashable {
     var empty: String {
         switch self {
         case .needsYou: "Nothing needs you right now. New emails that need a decision show here."
+        case .waiting: "Nobody is waiting for a reply from you. When someone emails and it’s your turn to answer, it shows "
+            + "here, the most overdue first."
+        case .mine: "Nothing is given to you. When someone gives you a conversation, it shows here."
         case .enquiry: "No enquiries waiting. When someone asks about buying from you, it shows here."
         case .customer: "No open emails from customers."
         case .supplier: "No open emails from suppliers."
         case .bill: "No bills waiting. Invoices you receive by email show here."
         case .other: "Nothing else here. Newsletters, notices and receipts go here."
         case .spam: "No possible spam. Anything that looks like junk or a scam goes here for you to check."
+        case .snoozed: "Nothing snoozed. Snooze a conversation to hide it until later; it comes back by itself."
         case .done: "Nothing marked done yet. Tap Done on a conversation when you have dealt with it."
         }
     }
@@ -103,12 +113,15 @@ enum SmartInboxFolder: String, CaseIterable, Sendable, Identifiable, Hashable {
         guard let counts else { return nil }
         switch self {
         case .needsYou: return counts.needsYou
+        case .waiting: return counts.waiting
+        case .mine: return counts.mine
         case .enquiry: return counts.enquiry
         case .customer: return counts.customer
         case .supplier: return counts.supplier
         case .bill: return counts.bill
         case .other: return counts.other
         case .spam: return counts.spam
+        case .snoozed: return counts.snoozed
         case .done: return nil
         }
     }
@@ -282,9 +295,22 @@ struct SmartInboxThread: Decodable, Sendable, Identifiable, Equatable {
     var sorting: Bool
     var mailbox: SmartInboxMailboxRef?
     var createdAt: Date?
+    /// When a reply is due (working hours); only while it waits on you.
+    var replyDueAt: Date?
+    /// The reply is late.
+    var overdue: Bool
+    var assignee: SmartInboxPerson?
+    /// While snoozed: when it comes back.
+    var snoozedUntil: Date?
+    /// You have replied since their last email.
+    var answered: Bool
+    /// The AI's reply draft: queued | running | ready | failed (nil: none asked for).
+    var draftStatus: String?
 
     var id: String { uuid }
     var isDone: Bool { state == "done" }
+    var isSnoozed: Bool { state == "snoozed" }
+    var waitingOnUs: Bool { state == "waiting_us" }
 
     /// "Sarah Jones", else the address.
     var senderName: String {
@@ -324,28 +350,46 @@ struct SmartInboxThread: Decodable, Sendable, Identifiable, Equatable {
         sorting = c.decodeFlexibleBool(forKey: .sorting) ?? false
         mailbox = try? c.decodeIfPresent(SmartInboxMailboxRef.self, forKey: .mailbox)
         createdAt = try? c.decodeIfPresent(Date.self, forKey: .createdAt)
+        replyDueAt = try? c.decodeIfPresent(Date.self, forKey: .replyDueAt)
+        overdue = c.decodeFlexibleBool(forKey: .overdue) ?? false
+        assignee = try? c.decodeIfPresent(SmartInboxPerson.self, forKey: .assignee)
+        snoozedUntil = try? c.decodeIfPresent(Date.self, forKey: .snoozedUntil)
+        answered = c.decodeFlexibleBool(forKey: .answered) ?? false
+        draftStatus = c.decodeFlexibleString(forKey: .draftStatus)
     }
 
     enum CodingKeys: String, CodingKey {
         case uuid, subject, contactEmail, contactName, route, routeReason, routeConfidence, decidedBy, state, needsReview
         case priority, summary, nextStep, details, flags, mode, modeReasons, messageCount, unread, imported, lastInAt
-        case snippet, lead, sorting, mailbox, createdAt
+        case snippet, lead, sorting, mailbox, createdAt, replyDueAt, overdue, assignee, snoozedUntil, answered, draftStatus
     }
 }
 
 struct SmartInboxAttachment: Decodable, Sendable, Equatable {
+    /// Its place in the email (0-based): `GET /api/v2/inbox/messages/:uuid/attachments/:index`.
+    var index: Int?
     var name: String?
     var type: String?
     var size: Int?
 
+    init(index: Int? = nil, name: String? = nil, type: String? = nil, size: Int? = nil) {
+        self.index = index
+        self.name = name
+        self.type = type
+        self.size = size
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        index = c.decodeFlexibleInt(forKey: .index)
         name = c.decodeFlexibleString(forKey: .name)
         type = c.decodeFlexibleString(forKey: .type)
         size = c.decodeFlexibleInt(forKey: .size)
     }
 
-    enum CodingKeys: String, CodingKey { case name, type, size }
+    enum CodingKeys: String, CodingKey { case index, name, type, size }
+
+    var title: String { name?.trimmedOrNil ?? "Attachment" }
 }
 
 /// One email. The text is plain text: the app never shows an email's HTML.
@@ -368,6 +412,8 @@ struct SmartInboxMessage: Decodable, Sendable, Identifiable, Equatable {
     /// Already in plain words (lib/ai-error-text).
     var aiError: String?
     var imported: Bool
+    /// Who sent it from OpsAPI (outgoing mail only).
+    var sentBy: SmartInboxPerson?
 
     var id: String { uuid }
     var isOutgoing: Bool { direction == "out" }
@@ -391,11 +437,17 @@ struct SmartInboxMessage: Decodable, Sendable, Identifiable, Equatable {
         aiStatus = c.decodeFlexibleString(forKey: .aiStatus)
         aiError = c.decodeFlexibleString(forKey: .aiError)
         imported = c.decodeFlexibleBool(forKey: .imported) ?? false
+        // An object ({uuid, name}), or (older answers) just a name.
+        if let person = try? c.decodeIfPresent(SmartInboxPerson.self, forKey: .sentBy) {
+            sentBy = person
+        } else if let name = c.decodeFlexibleString(forKey: .sentBy) {
+            sentBy = SmartInboxPerson(uuid: "", name: name)
+        }
     }
 
     enum CodingKeys: String, CodingKey {
         case uuid, direction, fromAddress, fromName, replyTo, to, cc, subject, receivedAt, bodyText, bodyRemoved
-        case attachments, senderVerified, aiStatus, aiError, imported
+        case attachments, senderVerified, aiStatus, aiError, imported, sentBy
     }
 }
 
@@ -453,6 +505,14 @@ struct SmartInboxThreadDetail: Decodable, Sendable, Equatable {
     var decisions: [SmartInboxDecision]
     /// Only on the "make a lead" answer.
     var leadUuid: String?
+    /// Internal notes for the team (never sent).
+    var notes: [SmartInboxNote]
+    /// Emails waiting out the undo time, going, or failed (sent ones are in `messages`).
+    var outbox: [SmartInboxOutboxItem]
+    /// The AI's reply draft, when one was asked for.
+    var draft: SmartInboxDraft?
+    /// How a reply would go (from which mailbox, to whom), or why it can't.
+    var reply: SmartInboxReplyInfo?
 
     init(from decoder: Decoder) throws {
         thread = try SmartInboxThread(from: decoder)
@@ -462,9 +522,16 @@ struct SmartInboxThreadDetail: Decodable, Sendable, Equatable {
         links = c.decodeLossyArray(SmartInboxLink.self, forKey: .links)
         decisions = c.decodeLossyArray(SmartInboxDecision.self, forKey: .decisions)
         leadUuid = c.decodeFlexibleString(forKey: .leadUuid)
+        notes = c.decodeLossyArray(SmartInboxNote.self, forKey: .notes)
+        outbox = c.decodeLossyArray(SmartInboxOutboxItem.self, forKey: .outbox)
+        draft = try? c.decodeIfPresent(SmartInboxDraft.self, forKey: .draft)
+        reply = try? c.decodeIfPresent(SmartInboxReplyInfo.self, forKey: .reply)
     }
 
-    enum CodingKeys: String, CodingKey { case messages, links, decisions, leadUuid }
+    enum CodingKeys: String, CodingKey { case messages, links, decisions, leadUuid, notes, outbox, draft, reply }
+
+    /// The email a reply answers or a forward sends on: the newest from them, else the newest.
+    var answeredMessage: SmartInboxMessage? { messages.last { !$0.isOutgoing } ?? messages.last }
 
     /// CoPilot made the lead by itself (the newest "make a lead" decision is `auto`), so it can be undone while
     /// nobody has worked on it (the server checks that part).
@@ -475,6 +542,8 @@ struct SmartInboxThreadDetail: Decodable, Sendable, Equatable {
 
 struct SmartInboxCounts: Decodable, Sendable, Equatable {
     var needsYou = 0, enquiry = 0, customer = 0, supplier = 0, bill = 0, other = 0, spam = 0, unread = 0
+    /// Waiting on you; of those, past their reply deadline; given to me; snoozed.
+    var waiting = 0, overdue = 0, mine = 0, snoozed = 0
 
     init() {}
 
@@ -488,9 +557,15 @@ struct SmartInboxCounts: Decodable, Sendable, Equatable {
         other = c.decodeFlexibleInt(forKey: .other) ?? 0
         spam = c.decodeFlexibleInt(forKey: .spam) ?? 0
         unread = c.decodeFlexibleInt(forKey: .unread) ?? 0
+        waiting = c.decodeFlexibleInt(forKey: .waiting) ?? 0
+        overdue = c.decodeFlexibleInt(forKey: .overdue) ?? 0
+        mine = c.decodeFlexibleInt(forKey: .mine) ?? 0
+        snoozed = c.decodeFlexibleInt(forKey: .snoozed) ?? 0
     }
 
-    enum CodingKeys: String, CodingKey { case needsYou, enquiry, customer, supplier, bill, other, spam, unread }
+    enum CodingKeys: String, CodingKey {
+        case needsYou, enquiry, customer, supplier, bill, other, spam, unread, waiting, overdue, mine, snoozed
+    }
 
     var anyMail: Bool { needsYou + enquiry + customer + supplier + bill + other + spam > 0 }
 }
@@ -589,9 +664,19 @@ struct SmartInboxMailbox: Decodable, Sendable, Identifiable, Equatable {
     /// New mail arrives in seconds (Gmail push).
     var push: Bool
     var importState: SmartInboxImport?
+    /// Added under every email sent from OpsAPI with this mailbox.
+    var signature: String?
+    /// Replies sent straight from Gmail or Outlook are noticed (IMAP mailboxes: not).
+    var seesSent: Bool
 
     var id: String { uuid }
     var title: String { name?.trimmedOrNil ?? email ?? "Mailbox" }
+    /// "Sales <sales@acme.co.uk>".
+    var fromLine: String {
+        guard let email = email?.trimmedOrNil else { return title }
+        guard let name = name?.trimmedOrNil, name != email else { return email }
+        return "\(name) <\(email)>"
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -607,11 +692,14 @@ struct SmartInboxMailbox: Decodable, Sendable, Identifiable, Equatable {
         needsReconnect = c.decodeFlexibleBool(forKey: .needsReconnect) ?? false
         push = c.decodeFlexibleBool(forKey: .push) ?? false
         importState = try? c.decodeIfPresent(SmartInboxImport.self, forKey: .importState)
+        signature = c.decodeFlexibleString(forKey: .signature)
+        seesSent = c.decodeFlexibleBool(forKey: .seesSent) ?? false
     }
 
     enum CodingKeys: String, CodingKey {
         case uuid, name, email, provider, capture, addresses, reading, lastReadAt, problem, needsReconnect, push
         case importState = "import"
+        case signature, seesSent
     }
 }
 
@@ -619,15 +707,18 @@ struct SmartInboxSummary: Decodable, Sendable, Equatable {
     var counts: SmartInboxCounts
     var scorecard: SmartInboxScorecard?
     var mailboxes: [SmartInboxMailbox]
+    /// Enquiries brought in from before the mailbox was connected that still have no reply.
+    var unansweredImported: Int
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         counts = (try? c.decodeIfPresent(SmartInboxCounts.self, forKey: .counts)) ?? SmartInboxCounts()
         scorecard = try? c.decodeIfPresent(SmartInboxScorecard.self, forKey: .scorecard)
         mailboxes = c.decodeLossyArray(SmartInboxMailbox.self, forKey: .mailboxes)
+        unansweredImported = c.decodeFlexibleInt(forKey: .unansweredImported) ?? 0
     }
 
-    enum CodingKeys: String, CodingKey { case counts, scorecard, mailboxes }
+    enum CodingKeys: String, CodingKey { case counts, scorecard, mailboxes, unansweredImported }
 
     /// Some mailbox keeps every email for the Inbox.
     var capturing: Bool { mailboxes.contains { $0.capture } }
@@ -648,6 +739,17 @@ struct SmartInboxSettings: Codable, Sendable, Equatable {
     var notifyEnquiries = true
     var blockSenders: [String] = []
     var retentionDays = 90
+    /// 0–30: how long an email waits before it goes, so it can be undone.
+    var undoSeconds = 10
+    /// Reply deadlines in working minutes (the workspace's working hours); 0 = one working day.
+    var replyEnquiryMinutes = 120
+    var replyOtherMinutes = 0
+    /// The AI may draft replies.
+    var draftsEnabled = true
+    /// What drafts may use: opening hours, delivery areas, terms (4,000 characters).
+    var businessFacts = ""
+
+    static let businessFactsLimit = 4_000
 
     init() {}
 
@@ -663,6 +765,17 @@ struct SmartInboxSettings: Codable, Sendable, Equatable {
         notifyEnquiries = c.decodeFlexibleBool(forKey: .notifyEnquiries) ?? true
         blockSenders = c.decodeLossyArray(String.self, forKey: .blockSenders)
         retentionDays = c.decodeFlexibleInt(forKey: .retentionDays) ?? 90
+        undoSeconds = c.decodeFlexibleInt(forKey: .undoSeconds) ?? 10
+        if let targets = try? c.decodeIfPresent([String: JSONValue].self, forKey: .replyTargets) {
+            // Map keys may or may not go through the snake_case strategy: read either spelling.
+            func minutes(_ keys: String...) -> Int? {
+                keys.lazy.compactMap { targets[$0]?.stringValue.flatMap(Int.init) }.first
+            }
+            replyEnquiryMinutes = minutes("enquiry_minutes", "enquiryMinutes") ?? 120
+            replyOtherMinutes = minutes("other_minutes", "otherMinutes") ?? 0
+        }
+        draftsEnabled = c.decodeFlexibleBool(forKey: .draftsEnabled) ?? true
+        businessFacts = c.decodeFlexibleString(forKey: .businessFacts) ?? ""
     }
 
     func encode(to encoder: Encoder) throws {
@@ -678,11 +791,21 @@ struct SmartInboxSettings: Codable, Sendable, Equatable {
         try c.encode(notifyEnquiries, forKey: .notifyEnquiries)
         try c.encode(blockSenders, forKey: .blockSenders)
         try c.encode(retentionDays, forKey: .retentionDays)
+        try c.encode(undoSeconds, forKey: .undoSeconds)
+        try c.encode(ReplyTargets(enquiryMinutes: replyEnquiryMinutes, otherMinutes: replyOtherMinutes), forKey: .replyTargets)
+        try c.encode(draftsEnabled, forKey: .draftsEnabled)
+        try c.encode(businessFacts, forKey: .businessFacts)
+    }
+
+    /// Encoded through the snake_case strategy: `enquiry_minutes`, `other_minutes`.
+    private struct ReplyTargets: Encodable {
+        let enquiryMinutes: Int
+        let otherMinutes: Int
     }
 
     enum CodingKeys: String, CodingKey {
         case mode, allowedModes, aiEnabled, aiProviderUuid, aiDailyCostUsd, aiDailyMax, notifyEnquiries, blockSenders
-        case retentionDays
+        case retentionDays, undoSeconds, replyTargets, draftsEnabled, businessFacts
     }
 }
 

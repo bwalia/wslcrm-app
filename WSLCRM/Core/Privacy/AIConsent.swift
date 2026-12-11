@@ -49,6 +49,7 @@ enum AIConsent {
             "^/api/v2/accounting/(ai/(categorize|suggest-vat|vat-suggest|query)|bank-transactions/import)$",
             "^/api/v2/vat/transactions/(classify|\(segment)/receipt)$",
             "^/api/v2/crm/leads/\(segment)/(analyse|reply-draft)$",
+            "^/api/v2/inbox/threads/\(segment)/draft$",
             "^/api/v2/forms/(generate|\(segment)/summary)$",
             "^/api/v2/ats/(kits/generate|interviews/\(segment)/evaluate)$",
             "^/api/v2/corporation-tax/periods/\(segment)/adjustments/suggest$",
