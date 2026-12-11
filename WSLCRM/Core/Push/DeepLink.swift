@@ -11,6 +11,9 @@ import Observation
 /// they also open from `wslcrm://lead/<uuid>`, `wslcrm://order/<uuid>` (and quote, invoice).
 /// Workforce alerts (cover offers, swaps, leave, no-shows: opsapi WorkforceQueries notify_staff) carry
 /// `route: workforce` and no uuid: they open the Workforce screen, where the item is waiting.
+/// Smart Inbox alerts (opsapi lib/inbox/actions.lua) carry `route: inbox`, `event: new_enquiry` and the
+/// conversation's uuid, and open from `wslcrm://inbox/<uuid>`. "An inbox stopped connecting"
+/// (lib/crm/lead-replies.lua) also says `route: inbox`, but `event: inbox_stopped` and the mailbox's uuid.
 struct AppDeepLink: Equatable, Sendable, Identifiable {
     enum Target: Equatable, Sendable {
         case task(String)
@@ -41,6 +44,10 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         case invoice(String)
         /// Workforce: a shift offered to you, a swap, leave, a no-show. Opens the Workforce screen.
         case workforce
+        /// Smart Inbox: one conversation (a new enquiry).
+        case inbox(String)
+        /// A mailbox stopped connecting: Workspace › Email, where its sign-in is fixed.
+        case mailStopped
 
         var isPA: Bool {
             switch self {
@@ -73,7 +80,7 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         }
         let route = userInfo["route"] as? String
         let uuid = userInfo["uuid"] as? String
-        guard let target = Self.target(route: route, uuid: uuid) else { return nil }
+        guard let target = Self.target(route: route, uuid: uuid, event: userInfo["event"] as? String) else { return nil }
         self.init(namespaceId: userInfo["namespace_id"] as? String, target: target)
     }
 
@@ -85,7 +92,7 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
             self.init(namespaceId: namespace, target: .chat(channel))
             return
         }
-        let records = ["lead", "customer", "order", "quote", "invoice"]
+        let records = ["lead", "customer", "order", "quote", "invoice", "inbox"]
         guard url.scheme == "wslcrm", let host = url.host, (["pd", "pa"] + records).contains(host) else { return nil }
         let parts = url.pathComponents.filter { $0 != "/" }
         let route = records.contains(host) ? host : parts.first
@@ -96,9 +103,11 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         self.init(namespaceId: namespace, target: target)
     }
 
-    /// A route and uuid (a push's `userInfo`, an in-app alert's `data`) → what to open.
-    static func target(route: String?, uuid: String?) -> Target? {
+    /// A route and uuid (a push's `userInfo`, an in-app alert's `data`) → what to open. `event` tells the two
+    /// kinds of Inbox alert apart.
+    static func target(route: String?, uuid: String?, event: String? = nil) -> Target? {
         let uuid = uuid.flatMap { $0.isEmpty ? nil : $0 }
+        if route == "inbox", event == "inbox_stopped" { return .mailStopped }
         switch (route, uuid) {
         case ("task", let id?): return .task(id)
         case ("approval", let id?): return .approval(id)
@@ -114,6 +123,7 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         case ("quote", let id?): return .quote(id)
         case ("invoice", let id?): return .invoice(id)
         case ("workforce", _): return .workforce
+        case ("inbox", let id?): return .inbox(id)
         default: return nil
         }
     }

@@ -14,8 +14,9 @@ and no "do this on the web dashboard" wording. This is the owner's firm decision
   native screen. A new OpsAPI module means a new native screen, in the same PR as the server change
   or the next one.
 - Allowed, because they are not our pages: HMRC's own sign-in in Apple's sign-in sheet
-  (`Features/Tax/HMRCSignIn.swift`, that one step only), and links to other sites (a customer's
-  website, YouTube, maps, phone, email) opening in their own apps.
+  (`Features/Tax/HMRCSignIn.swift`, that one step only), Microsoft's and Google's own sign-in for
+  connecting a mailbox (`SystemSignInSheet` in `MailSettingsViews.swift`, that one step only), and
+  links to other sites (a customer's website, YouTube, maps, phone, email) opening in their own apps.
 - Payments for our own plans are never taken in the app ("like Netflix"): say they're managed on
   our website, with no button or link (App Store rules).
 

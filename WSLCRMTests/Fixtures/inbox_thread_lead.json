@@ -1,0 +1,129 @@
+{
+  "success": true,
+  "data": {
+    "sorting": false,
+    "state": "open",
+    "decisions": [
+      {
+        "final": "enquiry",
+        "decided_by": "human",
+        "action": "create_lead",
+        "suggested_by": "human",
+        "suggested": "enquiry",
+        "outcome": "accept",
+        "at": "2026-12-11T10:06:20Z"
+      },
+      {
+        "final": "enquiry",
+        "decided_by": "human",
+        "action": "create_lead",
+        "suggested_by": "human",
+        "suggested": "enquiry",
+        "outcome": "accept",
+        "at": "2026-12-11T10:06:20Z"
+      },
+      {
+        "final": "enquiry",
+        "decided_by": "human",
+        "action": "route",
+        "suggested_by": "ai",
+        "suggested": "enquiry",
+        "outcome": "accept",
+        "at": "2026-12-11T10:06:20Z"
+      }
+    ],
+    "decided_by": "human",
+    "contact_email": "sarah@newco.test",
+    "flags": {
+      "lead_made": false
+    },
+    "snippet": "Also 20 small ones please.",
+    "mailbox": {
+      "name": "Sales",
+      "email": "sales@ws.test"
+    },
+    "next_step": {
+      "text": "Send a quote",
+      "action": "quote",
+      "why": "could you quote 50 double-wall boxes by Friday"
+    },
+    "messages": [
+      {
+        "imported": false,
+        "uuid": "00000000-0000-4000-8000-000000000002",
+        "attachments": [],
+        "ai_status": "done",
+        "received_at": "2026-12-11T09:56:18Z",
+        "to": "sales@ws.test",
+        "direction": "in",
+        "from_address": "sarah@newco.test",
+        "body_text": "Hi, could you quote 50 double-wall boxes by Friday? Call me on 07700 900123. Sarah, NewCo",
+        "sender_verified": true,
+        "body_removed": false,
+        "subject": "Price for 50 boxes",
+        "from_name": "Sarah Jones"
+      },
+      {
+        "imported": false,
+        "uuid": "00000000-0000-4000-8000-000000000016",
+        "attachments": [],
+        "ai_status": "skipped",
+        "received_at": "2026-12-11T09:56:18Z",
+        "to": "sales@ws.test",
+        "direction": "in",
+        "from_address": "sarah@newco.test",
+        "body_text": "Also 20 small ones please.",
+        "sender_verified": true,
+        "body_removed": false,
+        "subject": "Re: Price for 50 boxes",
+        "from_name": "Sarah Jones"
+      }
+    ],
+    "created_at": "2026-12-11T10:06:20Z",
+    "route_reason": "Filed by a person.",
+    "contact_name": "Sarah Jones",
+    "mode": "pilot",
+    "lead": {
+      "status": "new",
+      "uuid": "00000000-0000-4000-8000-000000000021",
+      "name": "Sarah Jones"
+    },
+    "last_in_at": "2026-12-11T09:56:18Z",
+    "uuid": "00000000-0000-4000-8000-000000000011",
+    "route": "enquiry",
+    "mode_reasons": [],
+    "route_confidence": 1,
+    "imported": false,
+    "message_count": 2,
+    "unread": true,
+    "rule_key": "ai",
+    "needs_review": false,
+    "priority": 2,
+    "summary": "Sarah at NewCo wants a quote for 50 double-wall boxes by Friday.",
+    "subject": "Price for 50 boxes",
+    "links": [
+      {
+        "label": "Sarah Jones",
+        "type": "lead",
+        "uuid": "00000000-0000-4000-8000-000000000021"
+      }
+    ],
+    "details": {
+      "urgency": "high",
+      "sentiment": "positive",
+      "wants": {
+        "products": [
+          "double-wall boxes"
+        ],
+        "date": "Friday",
+        "quantity": "50"
+      },
+      "intent": "price for boxes",
+      "contact": {
+        "company": "NewCo",
+        "name": "Sarah Jones",
+        "phone": "07700 900123"
+      }
+    }
+  }
+}

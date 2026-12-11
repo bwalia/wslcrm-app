@@ -1,0 +1,57 @@
+{
+  "success": true,
+  "data": {
+    "counts": {
+      "unread": 11,
+      "customer": 0,
+      "needs_you": 6,
+      "supplier": 2,
+      "bill": 2,
+      "other": 1,
+      "spam": 0,
+      "enquiry": 6
+    },
+    "mailboxes": [
+      {
+        "last_read_at": "2026-12-11T10:06:21Z",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "email": "sales@ws.test",
+        "capture": true,
+        "needs_reconnect": false,
+        "provider": "google",
+        "addresses": [],
+        "push": false,
+        "import": {
+          "done_at": "2026-12-11T10:06:18Z",
+          "days": 30,
+          "seen": 2,
+          "count": 1,
+          "status": "done"
+        },
+        "name": "Sales",
+        "reading": true
+      }
+    ],
+    "scorecard": {
+      "leads_made": 3,
+      "enquiries_waiting": 4,
+      "sorted_free": 2,
+      "agreed": 3,
+      "changed": 1,
+      "accuracy": 0.75,
+      "ai_cost_today": 0.012,
+      "ai_calls_today": 6,
+      "autopilot": {
+        "earned": false,
+        "checked": 7,
+        "needed": 50,
+        "rate": 0.71428571428571
+      },
+      "sorted_ai": 5,
+      "failed": 0,
+      "learned": 2,
+      "emails": 14,
+      "enquiries": 6
+    }
+  }
+}

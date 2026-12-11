@@ -15,6 +15,7 @@ struct MailSettingsView: View {
     @State private var hasAppeared = false
     @State private var signIn = SystemSignInSheet()
     @State private var connecting: String?
+    @State private var askingGoogle = false
 
     private var canEdit: Bool { session.permissions.can(.update, moduleName: "namespace") }
 
@@ -46,12 +47,20 @@ struct MailSettingsView: View {
         .toolbar {
             if canEdit, tab == .accounts {
                 ToolbarItem(placement: .primaryAction) {
-                    if microsoftAvailable {
+                    if microsoftAvailable || googleAvailable {
                         Menu {
-                            Button { Task { await connectMicrosoft(nil) } } label: {
-                                Label("Connect Microsoft 365", systemImage: "envelope.badge.shield.half.filled")
+                            if googleAvailable {
+                                Button { askingGoogle = true } label: {
+                                    Label("Connect Google Workspace", systemImage: "envelope.badge.shield.half.filled")
+                                }
+                                .accessibilityIdentifier("mail.connectGoogle")
                             }
-                            .accessibilityIdentifier("mail.connectMicrosoft")
+                            if microsoftAvailable {
+                                Button { Task { await connectMicrosoft(nil) } } label: {
+                                    Label("Connect Microsoft 365", systemImage: "envelope.badge.shield.half.filled")
+                                }
+                                .accessibilityIdentifier("mail.connectMicrosoft")
+                            }
                             Button { adding = true } label: { Label("Add an email account (SMTP)", systemImage: "server.rack") }
                                 .accessibilityIdentifier("mail.addAccount")
                         } label: {
@@ -63,6 +72,12 @@ struct MailSettingsView: View {
                             .accessibilityIdentifier("mail.addAccount")
                     }
                 }
+            }
+        }
+        .sheet(isPresented: $askingGoogle) {
+            GoogleConnectSheet { importDays in
+                askingGoogle = false
+                Task { await connectGoogle(nil, importDays: importDays) }
             }
         }
         .sheet(isPresented: $adding) {
@@ -92,6 +107,13 @@ struct MailSettingsView: View {
                     MailAccountRow(account: account)
                 }
                 .accessibilityIdentifier("mail.account.\(account.id)")
+                if canEdit, googleAvailable, MailRouting.googleNeedsSignIn(account) {
+                    Button { Task { await connectGoogle(account, importDays: nil) } } label: {
+                        Label("Sign in again with Google", systemImage: "envelope.badge.shield.half.filled").frame(minHeight: 44)
+                    }
+                    .disabled(connecting != nil)
+                    .accessibilityIdentifier("mail.account.\(account.id).google")
+                }
                 if canEdit, microsoftAvailable, let action = MailRouting.microsoftAction(account) {
                     Button { Task { await connectMicrosoft(account) } } label: {
                         Label(action, systemImage: "envelope.badge.shield.half.filled").frame(minHeight: 44)
@@ -150,6 +172,42 @@ struct MailSettingsView: View {
                 await load()
             case .cancelled: break
             case .failed: feedback = .failed(ResourceService.problem(422, "Microsoft’s sign-in didn’t open. Try again."))
+            }
+        } catch {
+            feedback = .failed(error.asAPIError)
+        }
+    }
+
+    // MARK: Google Workspace
+
+    /// "Connect Google Workspace" is offered when the server's Google app is set up (opsapi lib/mail-google.lua).
+    private var googleAvailable: Bool { overview?.bool("google.available") == true }
+
+    /// Google's own sign-in in Apple's sign-in sheet, like Microsoft's. A new mailbox keeps every email for the
+    /// Inbox and can bring in older mail (`importDays`); signing an account in again keeps its Inbox settings.
+    private func connectGoogle(_ account: Record?, importDays: Int?) async {
+        connecting = account?.id ?? "google"
+        defer { connecting = nil }
+        do {
+            let response = try await services.workspace().get("\(WorkspaceAdminCatalog.mailBase)/google/connect",
+                                                              query: MailRouting.googleConnectQuery(account: account?.id,
+                                                                                                    importDays: importDays))
+            guard let raw = WorkspaceAPI.object(response).string("data.auth_url"), let url = URL(string: raw) else {
+                feedback = .failed(ResourceService.problem(422, "Google’s sign-in page couldn’t be opened. Try again."))
+                return
+            }
+            switch await signIn.run(url) {
+            case .returned(let back):
+                switch MailRouting.googleOutcome(back) {
+                case .connected:
+                    feedback = .done(account == nil
+                        ? "Google Workspace is connected. New emails now show in the Inbox, sorted."
+                        : "Signed in again. New emails are coming in.")
+                case .failed(let reason): feedback = .failed(ResourceService.problem(422, reason))
+                }
+                await load()
+            case .cancelled: break
+            case .failed: feedback = .failed(ResourceService.problem(422, "Google’s sign-in didn’t open. Try again."))
             }
         } catch {
             feedback = .failed(error.asAPIError)
@@ -312,9 +370,90 @@ extension MailRouting {
 
     /// The Microsoft button under an account, if it needs one.
     static func microsoftAction(_ account: Record) -> String? {
+        if account.string("provider") == "google" { return nil }
         if account.bool("needs_reconnect") == true { return "Sign in again with Microsoft" }
         if isMicrosoftPasswordAccount(account) { return "Switch to the Microsoft sign-in" }
         return nil
+    }
+}
+
+// MARK: Google Workspace
+
+extension MailRouting {
+    enum GoogleOutcome: Equatable { case connected, failed(String) }
+
+    /// `wslcrm://mail-connected?google=connected&account=…` / `?google=error&reason=…` (opsapi routes/namespace-mail.lua).
+    static func googleOutcome(_ url: URL) -> GoogleOutcome {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        if items.contains(where: { $0.name == "google" && $0.value == "connected" }) { return .connected }
+        return .failed(items.first { $0.name == "reason" }?.value?.trimmedOrNil ?? "Google Workspace wasn’t connected. Try again.")
+    }
+
+    /// `GET …/google/connect`: a new mailbox is named and keeps every email for the Inbox (`capture=1`), with
+    /// `import_days` of older mail; signing an account in again sends only its id, so its Inbox settings stay.
+    static func googleConnectQuery(account: String?, importDays: Int?) -> [String: String?] {
+        guard account == nil else { return ["return_url": microsoftReturn, "account": account] }
+        return ["return_url": microsoftReturn, "name": "Google Workspace", "capture": "1",
+                "import_days": importDays.map(String.init)]
+    }
+
+    /// A Google account whose sign-in stopped working (Google said no to the stored sign-in).
+    static func googleNeedsSignIn(_ account: Record) -> Bool {
+        account.string("provider") == "google" && account.bool("needs_reconnect") == true
+    }
+
+    /// "Bringing in the last 30 days of email for the Inbox: 120 so far…" while an import runs.
+    static func importProgress(_ account: Record) -> String? {
+        guard account.bool("inbox_capture") == true,
+              let status = account.string("import_state.status"), status == "queued" || status == "running" else { return nil }
+        let days = account.int("import_state.days") ?? 30
+        let count = account.int("import_state.count") ?? 0
+        return "Bringing in the last \(days) days of email for the Inbox" + (count > 0 ? ": \(count) so far…" : "…")
+    }
+}
+
+/// Before Google's sign-in: what connecting does, and whether to bring in the last 30 days too.
+private struct GoogleConnectSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var bringInOlder = true
+    let onContinue: (Int?) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text("You’ll sign in with Google and allow OpsAPI to read and send email for this mailbox. Every "
+                        + "email it receives is kept and sorted in your Inbox, so enquiries never get lost. Nothing is "
+                        + "sent without you, and nothing is marked read or moved in Gmail.")
+                        .font(.wsSubheadline)
+                }
+                Section {
+                    Toggle(isOn: $bringInOlder) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Also bring in the last 30 days of email")
+                            Text("So enquiries from the past month show in your Inbox too.")
+                                .font(.wsFootnote).foregroundStyle(.secondaryText)
+                        }
+                    }
+                    .accessibilityIdentifier("mail.google.import")
+                }
+                Section {
+                    Button { onContinue(bringInOlder ? 30 : nil) } label: {
+                        Text("Continue to Google").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("mail.google.continue")
+                }
+            }
+            .navigationTitle("Connect Google Workspace")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .wsCancel) { Button("Cancel") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
@@ -336,12 +475,22 @@ private struct MailAccountRow: View {
             if account.string("provider") == "microsoft" {
                 Label("Microsoft 365 · signed in with Microsoft", systemImage: "checkmark.shield")
                     .font(.wsFootnote).foregroundStyle(.secondaryText)
+            } else if account.string("provider") == "google" {
+                Label("Google Workspace · signed in with Google", systemImage: "checkmark.shield")
+                    .font(.wsFootnote).foregroundStyle(.secondaryText)
             } else if let host = account.string("host") {
                 Text("\(host):\(account.int("port") ?? 587)").font(.wsFootnote.monospaced()).foregroundStyle(.secondaryText)
             }
             if MailRouting.isMicrosoftPasswordAccount(account) {
                 Text("Microsoft switches off password sign-in for sending at the end of December 2026.")
                     .font(.wsFootnote).foregroundStyle(Tone.warning.textColor)
+            }
+            if account.bool("inbox_capture") == true {
+                Label("Keeps every email for the Inbox", systemImage: "tray.and.arrow.down")
+                    .font(.wsFootnote).foregroundStyle(.secondaryText)
+            }
+            if let progress = MailRouting.importProgress(account) {
+                Text(progress).font(.wsFootnote).foregroundStyle(.secondaryText)
             }
             StatusBadge(text: text, systemImage: symbol, tone: tone)
         }

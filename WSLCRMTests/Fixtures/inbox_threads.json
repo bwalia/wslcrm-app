@@ -1,0 +1,449 @@
+{
+  "success": true,
+  "data": [
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "max@budget.test",
+      "flags": {
+        "budget_out": true
+      },
+      "snippet": "Boxes please.",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "contact_name": "Max",
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000033",
+      "mode_reasons": [],
+      "imported": false,
+      "message_count": 1,
+      "unread": true,
+      "needs_review": true,
+      "priority": 0,
+      "subject": "Boxes?"
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "angry@harbour2.test",
+      "flags": {
+        "complaint": true
+      },
+      "snippet": "Your last boxes were crushed. Quote me better ones?",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "complaint",
+      "contact_name": "Angry",
+      "mode": "pilot",
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000029",
+      "route": "enquiry",
+      "mode_reasons": [
+        {
+          "cap": "pilot",
+          "key": "complaint",
+          "message": "Sensitive (complaint): a person decides."
+        }
+      ],
+      "route_confidence": 0.95,
+      "imported": false,
+      "message_count": 1,
+      "unread": true,
+      "rule_key": "ai",
+      "needs_review": true,
+      "priority": 1,
+      "summary": "Unhappy.",
+      "subject": "Boxes again",
+      "decided_by": "ai",
+      "details": {
+        "urgency": "normal",
+        "sentiment": "neutral",
+        "wants": {
+          "products": {}
+        },
+        "intent": "complaint",
+        "contact": {}
+      }
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "lee@harbour.test",
+      "flags": {
+        "lead_made": true
+      },
+      "snippet": "Can you quote 200 boxes?",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "quote",
+      "contact_name": "Lee",
+      "mode": "copilot",
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000028",
+      "route": "enquiry",
+      "mode_reasons": [],
+      "route_confidence": 0.93,
+      "imported": false,
+      "message_count": 1,
+      "unread": true,
+      "rule_key": "ai",
+      "needs_review": true,
+      "priority": 1,
+      "summary": "Lee wants 200 boxes.",
+      "subject": "200 boxes",
+      "decided_by": "ai",
+      "details": {
+        "urgency": "normal",
+        "sentiment": "neutral",
+        "wants": {
+          "products": {}
+        },
+        "intent": "quote",
+        "contact": {
+          "name": "Lee"
+        }
+      }
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "kim@unverified.test",
+      "flags": {},
+      "snippet": "Can you quote boxes?",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "quote",
+      "contact_name": "Kim",
+      "mode": "copilot",
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000027",
+      "route": "enquiry",
+      "mode_reasons": [],
+      "route_confidence": 0.95,
+      "imported": false,
+      "message_count": 1,
+      "unread": true,
+      "rule_key": "ai",
+      "needs_review": true,
+      "priority": 1,
+      "summary": "Kim wants boxes.",
+      "subject": "Boxes",
+      "decided_by": "ai",
+      "details": {
+        "urgency": "normal",
+        "sentiment": "neutral",
+        "wants": {
+          "products": {}
+        },
+        "intent": "quote",
+        "contact": {}
+      }
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "dave@pallets.test",
+      "flags": {},
+      "snippet": "Small delay, Tuesday now.",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "You filed mail from pallets.test like this before.",
+      "contact_name": "Dave",
+      "mode": "pilot",
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000019",
+      "route": "supplier",
+      "mode_reasons": [],
+      "route_confidence": 0.95,
+      "imported": false,
+      "message_count": 2,
+      "unread": true,
+      "rule_key": "memory",
+      "needs_review": false,
+      "priority": 0,
+      "subject": "Your pallet order",
+      "decided_by": "human"
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "accounts@acme-supplies.test",
+      "flags": {},
+      "snippet": "Please find our invoice INV-77 for \u00a31,240.00 attached.",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "A bill from your supplier Acme Supplies.",
+      "contact_name": "Accounts",
+      "mode": "pilot",
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000015",
+      "route": "bill",
+      "mode_reasons": [],
+      "route_confidence": 0.9,
+      "imported": false,
+      "message_count": 1,
+      "unread": true,
+      "rule_key": "known_supplier_bill",
+      "needs_review": false,
+      "priority": 0,
+      "subject": "Invoice INV-77",
+      "decided_by": "human"
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "priya@customer.test",
+      "flags": {},
+      "snippet": "Thanks, can you do Tuesday delivery?",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "From someone with an open lead.",
+      "contact_name": "Priya Shah",
+      "mode": "pilot",
+      "lead": {
+        "status": "contacting",
+        "uuid": "lead-priya",
+        "name": "Priya Shah"
+      },
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000014",
+      "route": "enquiry",
+      "mode_reasons": [],
+      "route_confidence": 0.95,
+      "imported": false,
+      "message_count": 1,
+      "unread": true,
+      "rule_key": "known_lead",
+      "needs_review": false,
+      "priority": 0,
+      "subject": "Re: your quote",
+      "decided_by": "rules"
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "accounts@acme-suppl1es.test",
+      "flags": {
+        "lookalike": "acme-suppl1es.test (looks like acme-supplies.test)"
+      },
+      "snippet": "Our bank details have changed, please pay INV-78 to the new account.",
+      "next_step": {
+        "text": "Check with the supplier",
+        "action": "record_bill",
+        "why": "Our bank details have changed"
+      },
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "pay invoice",
+      "contact_name": "Accounts",
+      "mode": "pilot",
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000013",
+      "route": "bill",
+      "mode_reasons": [],
+      "route_confidence": 0.9,
+      "imported": false,
+      "message_count": 1,
+      "unread": true,
+      "rule_key": "ai",
+      "needs_review": true,
+      "priority": 1,
+      "summary": "An invoice asking for payment to new bank details.",
+      "subject": "Invoice INV-78 - new bank details",
+      "decided_by": "ai",
+      "details": {
+        "urgency": "normal",
+        "sentiment": "neutral",
+        "wants": {
+          "products": {}
+        },
+        "intent": "pay invoice",
+        "contact": {}
+      }
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "news@pallets.test",
+      "flags": {
+        "bulk": true
+      },
+      "snippet": "Save 20% this week.",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "Filed by a person.",
+      "contact_name": "Offers",
+      "mode": "pilot",
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000012",
+      "route": "supplier",
+      "mode_reasons": [],
+      "route_confidence": 1,
+      "imported": false,
+      "message_count": 1,
+      "unread": true,
+      "rule_key": "bulk",
+      "needs_review": false,
+      "priority": 0,
+      "subject": "Big pallet sale",
+      "decided_by": "human"
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "sarah@newco.test",
+      "flags": {
+        "lead_made": false
+      },
+      "snippet": "Also 20 small ones please.",
+      "next_step": {
+        "text": "Send a quote",
+        "action": "quote",
+        "why": "could you quote 50 double-wall boxes by Friday"
+      },
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "Filed by a person.",
+      "contact_name": "Sarah Jones",
+      "mode": "pilot",
+      "lead": {
+        "status": "new",
+        "uuid": "00000000-0000-4000-8000-000000000021",
+        "name": "Sarah Jones"
+      },
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000011",
+      "route": "enquiry",
+      "mode_reasons": [],
+      "route_confidence": 1,
+      "imported": false,
+      "message_count": 2,
+      "unread": true,
+      "rule_key": "ai",
+      "needs_review": false,
+      "priority": 2,
+      "summary": "Sarah at NewCo wants a quote for 50 double-wall boxes by Friday.",
+      "subject": "Price for 50 boxes",
+      "decided_by": "human",
+      "details": {
+        "urgency": "high",
+        "sentiment": "positive",
+        "wants": {
+          "products": [
+            "double-wall boxes"
+          ],
+          "date": "Friday",
+          "quantity": "50"
+        },
+        "intent": "price for boxes",
+        "contact": {
+          "company": "NewCo",
+          "name": "Sarah Jones",
+          "phone": "07700 900123"
+        }
+      }
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "alerts@ws-mail.test",
+      "flags": {},
+      "snippet": "A new lead came in from the website.",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "A copy of an email OpsAPI sent (an alert or a lead email).",
+      "contact_name": "OpsAPI",
+      "mode": "pilot",
+      "last_in_at": "2026-12-11T09:56:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000010",
+      "route": "other",
+      "mode_reasons": [],
+      "route_confidence": 0.99,
+      "imported": false,
+      "message_count": 1,
+      "unread": true,
+      "rule_key": "opsapi_sent",
+      "needs_review": false,
+      "priority": 0,
+      "subject": "New lead: Omar",
+      "decided_by": "rules"
+    },
+    {
+      "sorting": false,
+      "state": "open",
+      "contact_email": "old@farm.test",
+      "flags": {},
+      "snippet": "Do you deliver 500 boxes to Leeds?",
+      "mailbox": {
+        "name": "Sales",
+        "email": "sales@ws.test"
+      },
+      "created_at": "2026-12-11T10:06:20Z",
+      "route_reason": "Sorted by the AI.",
+      "contact_name": "Old Enquiry",
+      "mode": "copilot",
+      "last_in_at": "2026-12-01T10:06:18Z",
+      "uuid": "00000000-0000-4000-8000-000000000036",
+      "route": "enquiry",
+      "mode_reasons": [],
+      "route_confidence": 0.95,
+      "imported": true,
+      "message_count": 1,
+      "unread": false,
+      "rule_key": "ai",
+      "needs_review": true,
+      "priority": 1,
+      "summary": "Asks about delivery to Leeds.",
+      "subject": "Do you deliver to Leeds?",
+      "decided_by": "ai",
+      "details": {
+        "wants": {
+          "products": {}
+        },
+        "sentiment": "neutral",
+        "contact": {},
+        "urgency": "normal"
+      }
+    }
+  ],
+  "meta": {
+    "tab": "all",
+    "perPage": 50,
+    "total": 12,
+    "totalPages": 1,
+    "page": 1
+  }
+}

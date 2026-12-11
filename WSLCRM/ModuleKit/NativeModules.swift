@@ -104,6 +104,8 @@ enum NativeModules {
         "devpods", "devpods_sessions", "devpods_time", "short_links",
         // Added on the server 2026-12-05: Workforce (rotas, shifts, punches, cover; bwalia/opsapi#1105).
         "workforce",
+        // Added on the server 2026-12-11: Smart Inbox (business email sorted by the AI; bwalia/opsapi#1159).
+        "inbox",
     ]
 }
 

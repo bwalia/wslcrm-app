@@ -1,0 +1,67 @@
+{
+  "success": true,
+  "data": {
+    "sorting": false,
+    "state": "open",
+    "decisions": [],
+    "decided_by": "ai",
+    "contact_email": "accounts@acme-suppl1es.test",
+    "flags": {
+      "lookalike": "acme-suppl1es.test (looks like acme-supplies.test)"
+    },
+    "snippet": "Our bank details have changed, please pay INV-78 to the new account.",
+    "mailbox": {
+      "name": "Sales",
+      "email": "sales@ws.test"
+    },
+    "next_step": {
+      "text": "Check with the supplier",
+      "action": "record_bill",
+      "why": "Our bank details have changed"
+    },
+    "messages": [
+      {
+        "imported": false,
+        "uuid": "00000000-0000-4000-8000-000000000007",
+        "attachments": [],
+        "ai_status": "done",
+        "received_at": "2026-12-11T09:56:18Z",
+        "to": "sales@ws.test",
+        "direction": "in",
+        "from_address": "accounts@acme-suppl1es.test",
+        "body_text": "Our bank details have changed, please pay INV-78 to the new account.",
+        "sender_verified": false,
+        "body_removed": false,
+        "subject": "Invoice INV-78 - new bank details",
+        "from_name": "Accounts"
+      }
+    ],
+    "created_at": "2026-12-11T10:06:20Z",
+    "route_reason": "pay invoice",
+    "contact_name": "Accounts",
+    "mode": "pilot",
+    "last_in_at": "2026-12-11T09:56:18Z",
+    "uuid": "00000000-0000-4000-8000-000000000013",
+    "route": "bill",
+    "mode_reasons": [],
+    "route_confidence": 0.9,
+    "imported": false,
+    "message_count": 1,
+    "unread": true,
+    "rule_key": "ai",
+    "needs_review": true,
+    "priority": 1,
+    "summary": "An invoice asking for payment to new bank details.",
+    "subject": "Invoice INV-78 - new bank details",
+    "links": [],
+    "details": {
+      "urgency": "normal",
+      "sentiment": "neutral",
+      "wants": {
+        "products": {}
+      },
+      "intent": "pay invoice",
+      "contact": {}
+    }
+  }
+}
