@@ -249,6 +249,8 @@ struct SmartInboxThreadRow: View {
             }
             if thread.flags.lookalike != nil {
                 Label("Lookalike address", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Tone.danger.textColor)
+            } else if thread.flags.unverifiedSender != nil {
+                Label("Sender not confirmed", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Tone.danger.textColor)
             }
             ForEach(thread.flags.warnings, id: \.self) { warning in
                 Label(warning.label, systemImage: "exclamationmark.circle").foregroundStyle(Tone.warning.textColor)

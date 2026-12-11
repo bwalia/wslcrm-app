@@ -145,14 +145,18 @@ enum SmartInboxWarning: String, CaseIterable, Sendable {
     }
 }
 
-/// True/false markers and the text lookalike warning ("acme-suppl1es.co.uk (looks like acme-supplies.co.uk)").
+/// True/false markers and the text warnings: `lookalike` ("acme-suppl1es.co.uk (looks like acme-supplies.co.uk)")
+/// and `unverifiedSender`, the address of someone you know the email claims to be from when their mail server didn't
+/// confirm it (opsapi lib/mail-auth.lua): a possible forgery.
 struct SmartInboxFlags: Decodable, Sendable, Equatable {
     var on: Set<String> = []
     var lookalike: String?
+    var unverifiedSender: String?
 
-    init(on: Set<String> = [], lookalike: String? = nil) {
+    init(on: Set<String> = [], lookalike: String? = nil, unverifiedSender: String? = nil) {
         self.on = on
         self.lookalike = lookalike
+        self.unverifiedSender = unverifiedSender
     }
 
     init(from decoder: Decoder) throws {
@@ -161,6 +165,9 @@ struct SmartInboxFlags: Decodable, Sendable, Equatable {
             if case .bool(true) = value { on.insert(key) }
             if key == "lookalike", let text = value.stringValue?.trimmingCharacters(in: .whitespaces), !text.isEmpty {
                 lookalike = text
+            }
+            if key == "unverified_sender", let text = value.stringValue?.trimmingCharacters(in: .whitespaces), !text.isEmpty {
+                unverifiedSender = text
             }
         }
     }

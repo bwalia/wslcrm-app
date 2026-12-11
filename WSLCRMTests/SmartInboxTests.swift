@@ -173,6 +173,25 @@ final class SmartInboxTests: XCTestCase {
         XCTAssertEqual(AppDeepLink(url: URL(string: "wslcrm://inbox/t-9?namespace_id=ns-1")!)?.target, .inbox("t-9"))
     }
 
+    func testOnlyPlainIdsOpen() {
+        // Ids go into API paths: a crafted link must not reach another endpoint.
+        XCTAssertNil(AppDeepLink(url: URL(string: "wslcrm://inbox/a%2F..%2Fsettings")!))
+        XCTAssertNil(AppDeepLink(userInfo: ["route": "inbox", "uuid": "../settings"]))
+        XCTAssertNil(AppDeepLink(userInfo: ["route": "lead", "uuid": "l 1"]))
+        XCTAssertNil(AppDeepLink(userInfo: ["type": "chat_message", "channel_uuid": "c/1"]))
+        XCTAssertNil(AppDeepLink.target(route: "order", uuid: String(repeating: "a", count: 65)))
+        XCTAssertEqual(AppDeepLink.target(route: "inbox", uuid: "6f1c2a9e-0b7d-4c3e-9a51-2f8e7d6c5b4a"),
+                       .inbox("6f1c2a9e-0b7d-4c3e-9a51-2f8e7d6c5b4a"))
+    }
+
+    func testAnUnconfirmedSenderIsFlagged() throws {
+        let flags = try JSONDecoder().decode(SmartInboxFlags.self,
+                                             from: Data(#"{"unverified_sender":"accounts@acme-supplies.test","relayed":true}"#.utf8))
+        XCTAssertEqual(flags.unverifiedSender, "accounts@acme-supplies.test")
+        XCTAssertTrue(flags.on.contains("relayed"))
+        XCTAssertNil(try JSONDecoder().decode(SmartInboxFlags.self, from: Data(#"{"unverified_sender":" "}"#.utf8)).unverifiedSender)
+    }
+
     func testAStoppedMailboxAlertDoesNotOpenAConversation() {
         // Its uuid is the mailbox's, not a conversation's.
         let link = AppDeepLink(userInfo: ["route": "inbox", "uuid": "mailbox-1", "event": "inbox_stopped"])
@@ -229,12 +248,26 @@ final class SmartInboxTests: XCTestCase {
     }
 
     func testGoogleSendsThePersonBackWithTheOutcome() {
+        // The server connects nothing until the app finishes the sign-in as the person who started it.
+        XCTAssertEqual(MailRouting.googleOutcome(URL(string: "wslcrm://mail-connected?google=finish&code=c%2F1&state=s.2")!),
+                       .finish(code: "c/1", state: "s.2"))
+        XCTAssertEqual(MailRouting.googleOutcome(URL(string: "wslcrm://mail-connected?google=finish&code=c1")!),
+                       .failed("Google didn’t finish the sign-in, so nothing was connected. Try again."), "no state")
         XCTAssertEqual(MailRouting.googleOutcome(URL(string: "wslcrm://mail-connected?google=connected&account=a1")!),
-                       .connected)
-        XCTAssertEqual(MailRouting.googleOutcome(URL(string: "wslcrm://mail-connected?google=error&reason=Google%20said%20no")!),
-                       .failed("Google said no"))
-        XCTAssertEqual(MailRouting.googleOutcome(URL(string: "wslcrm://mail-connected")!),
-                       .failed("Google Workspace wasn’t connected. Try again."))
+                       .connected, "a server from before the finish step")
+        XCTAssertEqual(MailRouting.googleOutcome(URL(string: "wslcrm://mail-connected?google=error&reason=denied")!),
+                       .failed("Access wasn’t allowed, so nothing was connected."))
+        // Text in the link is never shown: anyone can send someone a wslcrm:// link.
+        XCTAssertEqual(MailRouting.googleOutcome(URL(string: "wslcrm://mail-connected?google=error&reason=Call%20us%20now")!),
+                       .failed("Google didn’t finish the sign-in, so nothing was connected. Try again."))
+        XCTAssertEqual(MailRouting.googleOutcome(URL(string: "wslcrm://mail-connected?microsoft=finish&code=c&state=s")!),
+                       .failed("Google didn’t finish the sign-in, so nothing was connected. Try again."), "another provider's")
+    }
+
+    func testFinishingASignInPostsTheCodeAndState() {
+        XCTAssertEqual(MailRouting.finishPath("google"), "/api/v2/namespace/mail-accounts/google/finish")
+        XCTAssertEqual(MailRouting.finishPath("microsoft"), "/api/v2/namespace/mail-accounts/microsoft/finish")
+        XCTAssertEqual(MailRouting.finishBody(code: "c1", state: "s1"), .object(["code": .string("c1"), "state": .string("s1")]))
     }
 
     func testAGoogleAccountIsNeverOfferedMicrosoftsSignIn() {

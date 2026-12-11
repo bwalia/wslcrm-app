@@ -74,7 +74,7 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
     init?(userInfo: [AnyHashable: Any]) {
         // Chat pushes (opsapi routes/chat-messages.lua): `{ type: "chat_message", channel_uuid, message_uuid }`.
         if userInfo["type"] as? String == "chat_message",
-           let channel = userInfo["channel_uuid"] as? String, !channel.isEmpty {
+           let channel = Self.plainId(userInfo["channel_uuid"] as? String) {
             self.init(namespaceId: userInfo["namespace_id"] as? String, target: .chat(channel))
             return
         }
@@ -86,7 +86,9 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
 
     /// From `wslcrm://pd/<route>/<uuid>?namespace_id=<uuid>`, or `wslcrm://chat/<channel uuid>`.
     init?(url: URL) {
-        if url.scheme == "wslcrm", url.host == "chat", let channel = url.pathComponents.filter({ $0 != "/" }).first {
+        if url.scheme == "wslcrm", url.host == "chat" {
+            let parts = url.pathComponents.filter { $0 != "/" }
+            guard parts.count == 1, let channel = Self.plainId(parts.first) else { return nil }
             let namespace = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first { $0.name == "namespace_id" }?.value
             self.init(namespaceId: namespace, target: .chat(channel))
@@ -95,6 +97,8 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         let records = ["lead", "customer", "order", "quote", "invoice", "inbox"]
         guard url.scheme == "wslcrm", let host = url.host, (["pd", "pa"] + records).contains(host) else { return nil }
         let parts = url.pathComponents.filter { $0 != "/" }
+        // Exactly the parts expected: `wslcrm://inbox/a%2F..%2Fx` decodes into several, so it opens nothing.
+        guard records.contains(host) ? parts.count == 1 : (1...2).contains(parts.count) else { return nil }
         let route = records.contains(host) ? host : parts.first
         let uuid = records.contains(host) ? parts.first : parts.dropFirst().first
         guard let target = Self.target(route: route, uuid: uuid) else { return nil }
@@ -106,7 +110,7 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
     /// A route and uuid (a push's `userInfo`, an in-app alert's `data`) → what to open. `event` tells the two
     /// kinds of Inbox alert apart.
     static func target(route: String?, uuid: String?, event: String? = nil) -> Target? {
-        let uuid = uuid.flatMap { $0.isEmpty ? nil : $0 }
+        let uuid = plainId(uuid)
         if route == "inbox", event == "inbox_stopped" { return .mailStopped }
         switch (route, uuid) {
         case ("task", let id?): return .task(id)
@@ -126,6 +130,16 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         case ("inbox", let id?): return .inbox(id)
         default: return nil
         }
+    }
+}
+
+extension AppDeepLink {
+    /// Ids from a push or a link end up in API paths, so only plain ids are taken: ASCII letters, digits, `-` and
+    /// `_`, at most 64 characters (every uuid fits). `wslcrm://inbox/a%2F..` must not reach another endpoint.
+    static func plainId(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty, raw.count <= 64,
+              raw.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }) else { return nil }
+        return raw
     }
 }
 

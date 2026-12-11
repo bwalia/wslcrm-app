@@ -85,6 +85,21 @@ struct SmartInboxThreadView: View {
             }
         }
 
+        if let claimed = t.flags.unverifiedSender {
+            Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sender not confirmed").font(.wsSubheadline.weight(.semibold))
+                        Text("We couldn’t confirm this email really came from \(claimed). Check with them before you act on "
+                             + "it, especially before paying anything or changing bank details.")
+                            .font(.wsFootnote)
+                    }
+                } icon: { Image(systemName: "exclamationmark.triangle.fill") }
+                .foregroundStyle(Tone.danger.textColor)
+                .accessibilityIdentifier("inbox.unverifiedSender")
+            }
+        }
+
         sortedSection(d)
 
         if t.summary != nil || t.nextStep?.text != nil {
