@@ -61,7 +61,8 @@ struct InboxNotification: Identifiable, Equatable, Sendable {
             .map(WorkspaceAPI.object)
         // `route` + `uuid` name the record; an older server's to-do alert only had subject_type / subject_uuid.
         record = AppDeepLink.target(route: data?.string("route") ?? data?.string("subject_type"),
-                                    uuid: data?.string("uuid") ?? data?.string("subject_uuid"))
+                                    uuid: data?.string("uuid") ?? data?.string("subject_uuid"),
+                                    event: data?.string("event"))
         actionPath = nil
     }
 
@@ -80,6 +81,9 @@ struct InboxNotification: Identifiable, Equatable, Sendable {
             case let t where t.hasPrefix("invoices."): return "sterlingsign.circle"
             // Shifts offered, swaps, leave, no-shows, a rota published (opsapi WorkforceQueries.notify_people).
             case "workforce": return "calendar.badge.clock"
+            // Smart Inbox: a new enquiry by email, or a mailbox that stopped connecting (opsapi lib/inbox).
+            case "inbox.inbox_stopped": return "exclamationmark.triangle"
+            case let t where t.hasPrefix("inbox."): return "tray.and.arrow.down"
             default: return "bell"
             }
         }

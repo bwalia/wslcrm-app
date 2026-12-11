@@ -233,8 +233,9 @@ enum WorkspaceAdminCatalog {
 
     static let mailSecurity = [Choice("starttls", "STARTTLS"), Choice("ssl", "SSL/TLS"), Choice("none", "None")]
 
-    /// An email account signed in with a password (not Microsoft 365, which has no server to edit).
-    private static let notMicrosoft = Condition.field("provider", notIn: ["microsoft"])
+    /// An email account signed in with a password (not Microsoft 365 or Google Workspace, which have no server to
+    /// edit: the sign-in decides it).
+    private static let notMicrosoft = Condition.field("provider", notIn: ["microsoft", "google"])
 
     static let mailAccounts = ResourceDescriptor(
         id: "workspace.mail_accounts", title: "Email accounts", noun: "email account", systemImage: "envelope",
@@ -264,10 +265,19 @@ enum WorkspaceAdminCatalog {
                 FieldSpec("oauth_error", "Problem", .multiline),
             ], footer: "Sends and reads with a Microsoft sign-in, not a password. To use another mailbox, connect it again.",
                visibleWhen: .field("provider", in: ["microsoft"])),
+            SectionSpec("Google Workspace", [
+                FieldSpec("oauth_email", "Signed in as", .email), FieldSpec("oauth_connected_at", "Connected", .dateTime),
+                FieldSpec("oauth_error", "Problem", .multiline),
+            ], footer: "Reads and sends with a Google sign-in, not a password. To use another mailbox, connect it again.",
+               visibleWhen: .field("provider", in: ["google"])),
             SectionSpec("Customers' replies", [
                 FieldSpec("watch_replies", "Watching for replies", .bool), FieldSpec("replies_checked_at", "Last checked", .dateTime),
                 FieldSpec("replies_error", "Problem", .multiline),
             ]),
+            SectionSpec("Smart Inbox", [
+                FieldSpec("inbox_capture", "Keeps every email for the Inbox", .bool),
+                FieldSpec("capture_addresses", "Only emails sent to", .tags),
+            ], footer: "When no addresses are listed, every email this mailbox receives is kept."),
             SectionSpec("Last test", [
                 FieldSpec("last_tested_at", "Tested", .dateTime), FieldSpec("last_error", "Problem", .multiline),
             ]),
@@ -297,6 +307,17 @@ enum WorkspaceAdminCatalog {
                 FieldSpec("imap_host", "Inbox server (IMAP)", placeholder: "Leave blank to use the usual one",
                           help: "It signs in with the username and password above (for Gmail, an app password)."),
             ], visibleWhen: notMicrosoft),
+            SectionSpec("Smart Inbox", [
+                FieldSpec("inbox_capture", "Keep every email for the Inbox", .bool,
+                          help: "OpsAPI keeps every email this mailbox receives, sorts it, and shows enquiries in your "
+                              + "Inbox. Turning it on also turns on reading this inbox. Nothing is sent, marked read or "
+                              + "moved in your mailbox."),
+                FieldSpec("capture_addresses", "Only emails sent to these addresses", .tags,
+                          placeholder: "sales@yourbusiness.com, info@yourbusiness.com",
+                          help: "Optional. Leave empty to keep every email. If this mailbox also gets private email, "
+                              + "list your business addresses (separated by commas, up to 20) and only mail sent to "
+                              + "them is kept; everything else is never stored."),
+            ]),
             SectionSpec(nil, [
                 FieldSpec("enabled", "On", .bool, defaultValue: .bool(true)),
                 FieldSpec("is_default", "Default account", .bool,

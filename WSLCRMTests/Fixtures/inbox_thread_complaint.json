@@ -1,0 +1,68 @@
+{
+  "success": true,
+  "data": {
+    "sorting": false,
+    "state": "open",
+    "decisions": [],
+    "decided_by": "ai",
+    "contact_email": "angry@harbour2.test",
+    "flags": {
+      "complaint": true
+    },
+    "snippet": "Your last boxes were crushed. Quote me better ones?",
+    "mailbox": {
+      "name": "Sales",
+      "email": "sales@ws.test"
+    },
+    "messages": [
+      {
+        "imported": false,
+        "uuid": "00000000-0000-4000-8000-000000000026",
+        "attachments": [],
+        "ai_status": "done",
+        "received_at": "2026-12-11T09:56:18Z",
+        "to": "sales@ws.test",
+        "direction": "in",
+        "from_address": "angry@harbour2.test",
+        "body_text": "Your last boxes were crushed. Quote me better ones?",
+        "sender_verified": true,
+        "body_removed": false,
+        "subject": "Boxes again",
+        "from_name": "Angry"
+      }
+    ],
+    "created_at": "2026-12-11T10:06:20Z",
+    "route_reason": "complaint",
+    "contact_name": "Angry",
+    "mode": "pilot",
+    "last_in_at": "2026-12-11T09:56:18Z",
+    "uuid": "00000000-0000-4000-8000-000000000029",
+    "route": "enquiry",
+    "mode_reasons": [
+      {
+        "cap": "pilot",
+        "key": "complaint",
+        "message": "Sensitive (complaint): a person decides."
+      }
+    ],
+    "route_confidence": 0.95,
+    "imported": false,
+    "message_count": 1,
+    "unread": true,
+    "rule_key": "ai",
+    "needs_review": true,
+    "priority": 1,
+    "summary": "Unhappy.",
+    "subject": "Boxes again",
+    "links": [],
+    "details": {
+      "urgency": "normal",
+      "sentiment": "neutral",
+      "wants": {
+        "products": {}
+      },
+      "intent": "complaint",
+      "contact": {}
+    }
+  }
+}

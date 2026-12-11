@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "data": {
+    "models": [
+      {
+        "name": "Fast",
+        "type": "openai",
+        "uuid": "p-fast",
+        "is_local": false
+      }
+    ],
+    "modes": [
+      "pilot",
+      "copilot"
+    ],
+    "settings": {
+      "ai_timeout_seconds": 20,
+      "min_confidence": 0.85,
+      "notify_enquiries": true,
+      "block_senders": [],
+      "notify_user_uuids": [],
+      "ai_daily_max": 300,
+      "retention_days": 90,
+      "dynamic_steering": true,
+      "ai_provider_uuid": null,
+      "ai_daily_cost_usd": 2,
+      "ai_enabled": true,
+      "allowed_modes": [
+        "pilot",
+        "copilot"
+      ],
+      "mode": "copilot"
+    }
+  }
+}

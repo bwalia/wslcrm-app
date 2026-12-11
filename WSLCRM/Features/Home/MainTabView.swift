@@ -363,7 +363,8 @@ struct MainTabView: View {
         case .task(let uuid): path.append(PDTaskRoute(uuid: uuid))
         case .approval(let uuid): path.append(PDApprovalRoute(uuid: uuid))
         case .deal(let uuid): path.append(PDDealRoute(uuid: uuid))
-        case .today, .paCard, .paBrief, .chat, .lead, .customer, .order, .quote, .invoice, .workforce: break
+        case .today, .paCard, .paBrief, .chat, .lead, .customer, .order, .quote, .invoice, .workforce, .inbox,
+             .mailStopped: break
         }
         return path
     }
@@ -382,13 +383,13 @@ struct MainTabView: View {
     }
 }
 
-/// The records a push or an in-app alert opens: a lead, a customer, a shop order, a shop quote, an invoice, and
-/// the Workforce screen (its alerts name no single record).
+/// The records a push or an in-app alert opens: a lead, a customer, a shop order, a shop quote, an invoice, an
+/// Inbox conversation, and the Workforce screen (its alerts name no single record).
 @MainActor
 enum RecordLinks {
     static func handles(_ target: AppDeepLink.Target) -> Bool {
         switch target {
-        case .lead, .customer, .order, .quote, .invoice, .workforce: true
+        case .lead, .customer, .order, .quote, .invoice, .workforce, .inbox, .mailStopped: true
         default: false
         }
     }
@@ -403,6 +404,13 @@ enum RecordLinks {
         case .invoice(let uuid) where permissions.can(.read, .invoices): path.append(InvoiceRoute(uuid: uuid))
         case .workforce where permissions.menuKeys.contains(WorkforceAPI.menuKey):
             path.append(NativeScreenRoute(WorkforceAPI.screen))
+        case .inbox(let uuid) where permissions.can(.read, moduleName: SmartInboxAPI.module):
+            path.append(NativeScreenRoute(SmartInboxAPI.threadScreen(uuid)))
+        // Whoever can fix the sign-in goes straight to it; anyone else sees the notice on the Inbox.
+        case .mailStopped where permissions.can(.update, moduleName: "namespace"):
+            path.append(NativeScreenRoute(WorkspaceScreen.email))
+        case .mailStopped where permissions.can(.read, moduleName: SmartInboxAPI.module):
+            path.append(NativeScreenRoute(SmartInboxAPI.screen))
         default: return false
         }
         return true
@@ -411,6 +419,10 @@ enum RecordLinks {
     /// What to say when `append` refused a link: the role doesn't include that area, and who can change that.
     static func blockedMessage(_ target: AppDeepLink.Target) -> String {
         if target == .workforce { return "Your role doesn't include Workforce. Ask your manager if you need it." }
+        if case .inbox = target { return "Your role doesn't include the Inbox. Ask your manager if you need it." }
+        if target == .mailStopped {
+            return "An email account stopped connecting. An owner or admin can fix it in Workspace › Email."
+        }
         let area: String? = switch target {
         case .lead: "leads"
         case .customer: "customers"
