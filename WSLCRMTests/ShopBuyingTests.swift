@@ -189,6 +189,10 @@ final class ShopBuyingTests: XCTestCase {
         let invite = try decode(ShopPortalLink.self, #"{"user":{"id":"u3","email":"x@y.z","name":null,"status":"invited"},"set_password_path":"/supplier/set-password?token=abc","expires_in_days":7,"emailed":false,"message":"Login created for x@y.z."}"#)
         XCTAssertEqual(invite.setPasswordPath, "/supplier/set-password?token=abc")
         XCTAssertEqual(invite.expiresInDays, 7)
+        let emailed = try decode(ShopPortalLink.self, #"{"set_password_path":null,"expires_in_days":7,"emailed":true,"message":"We've emailed x@y.z a link to choose their password. It works for 7 days."}"#)
+        XCTAssertNil(emailed.setPasswordPath, "current servers email the link and never return it")
+        XCTAssertTrue(emailed.emailed)
+        XCTAssertEqual(emailed.message?.hasPrefix("We've emailed x@y.z"), true)
     }
 
     // MARK: Deals

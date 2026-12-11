@@ -284,7 +284,8 @@ struct ShopPortalUsers: Sendable, Decodable {
     }
 }
 
-/// An invitation or a new sign-in link: a path on the dashboard the supplier opens to set their password.
+/// An invitation or a new sign-in link. The server emails the set-password link to the contact and returns no path
+/// (`emailed` and `message` say how it went); an older server returns the dashboard path for staff to pass on.
 struct ShopPortalLink: Sendable, Decodable {
     var setPasswordPath: String?
     var expiresInDays: Int?

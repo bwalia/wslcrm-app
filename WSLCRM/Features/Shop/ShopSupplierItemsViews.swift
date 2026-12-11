@@ -343,7 +343,8 @@ struct ShopBuyingProductPicker: View {
     }
 }
 
-/// The supplier's own logins to the supplier portal. Nothing is emailed from here: staff pass the link on.
+/// The supplier's own logins to the supplier portal. The server emails the set-password link to the contact
+/// (OpsAPI #1155); an older server hands it back instead, and then it is shown to copy and pass on.
 struct ShopSupplierPortalView: View {
     let supplier: ShopSupplier
     @Environment(\.services) private var services
@@ -406,7 +407,7 @@ struct ShopSupplierPortalView: View {
                             if canUpdate {
                                 HStack {
                                     if user.status != "disabled" {
-                                        Button("New sign-in link") { confirmLink = user }.buttonStyle(.bordered)
+                                        Button("Email a new link") { confirmLink = user }.buttonStyle(.bordered)
                                     }
                                     Button(user.status == "disabled" ? "Switch back on" : "Switch off") {
                                         if user.status == "disabled" { Task { await setEnabled(user, true) } } else { confirmOff = user }
@@ -437,7 +438,7 @@ struct ShopSupplierPortalView: View {
                     } header: {
                         Text("Add a login")
                     } footer: {
-                        Text("Nothing is emailed: you get a link to set their password, to pass on yourself.")
+                        Text("We email them a link to choose their password. It works for 7 days.")
                     }
                 }
             } else if let loadError = state.error {
@@ -459,11 +460,11 @@ struct ShopSupplierPortalView: View {
         } message: { _ in
             Text("They are signed out and can’t sign in to the supplier portal until you switch them back on.")
         }
-        .confirmationDialog("New sign-in link for \(confirmLink?.email ?? "")?", isPresented: .init(get: { confirmLink != nil }, set: { if !$0 { confirmLink = nil } }),
+        .confirmationDialog("Email \(confirmLink?.email ?? "") a new sign-in link?", isPresented: .init(get: { confirmLink != nil }, set: { if !$0 { confirmLink = nil } }),
                             titleVisibility: .visible, presenting: confirmLink) { user in
-            Button("Create link") { Task { await newLink(user) } }
+            Button("Email link") { Task { await newLink(user) } }
         } message: { _ in
-            Text("Their previous link stops working. Nothing is emailed: copy the new link and pass it on.")
+            Text("We email them a new link to choose their password. Their previous link stops working.")
         }
     }
 
@@ -498,7 +499,8 @@ struct ShopSupplierPortalView: View {
             let result = try await services.shop.invitePortalUser(supplierUuid: supplier.uuid,
                                                                    email: email.trimmingCharacters(in: .whitespaces), name: name)
             let link = fullLink(result.setPasswordPath)
-            let days = result.expiresInDays.map { " The link works for \($0) days." } ?? ""
+            // The server's message already says the link was emailed (or that the email didn't go).
+            let days = link.isEmpty ? "" : (result.expiresInDays.map { " The link works for \($0) days." } ?? "")
             issued = (link, (result.message ?? "Login created.") + days)
             email = ""
             name = ""
@@ -515,12 +517,16 @@ struct ShopSupplierPortalView: View {
         do {
             let result = try await services.shop.newPortalLink(supplierUuid: supplier.uuid, userId: user.id)
             let link = fullLink(result.setPasswordPath)
-            if link.isEmpty {
-                error = ResourceService.problem(400, "The link couldn’t be created. Try again.")
-            } else {
-                issued = (link, "New sign-in link for \(user.email). Nothing has been emailed: copy it and pass it on."
+            if !link.isEmpty {
+                // An older server hands the link back instead of emailing it.
+                issued = (link, "New sign-in link for \(user.email). Copy it and pass it on."
                           + (result.expiresInDays.map { " It works for \($0) days." } ?? ""))
                 error = nil
+            } else if let message = result.message?.trimmedOrNil {
+                issued = ("", message)
+                error = nil
+            } else {
+                error = ResourceService.problem(400, "The link couldn’t be sent. Try again.")
             }
         } catch {
             self.error = error.asAPIError
