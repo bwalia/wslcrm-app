@@ -24,6 +24,8 @@ struct SmartInboxComposer: View {
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var confirmDiscard = false
     @State private var confirmUseDraft = false
+    /// The message says "attached" but nothing is: asked once before it goes.
+    @State private var askFile = false
     @FocusState private var focus: SmartInboxCompose.Field?
 
     private var reply: SmartInboxReplyInfo? { detail?.reply }
@@ -83,7 +85,7 @@ struct SmartInboxComposer: View {
                     .accessibilityIdentifier("inbox.compose.cancel")
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button { Task { await send() } } label: {
+                Button { Task { await send(checkFiles: true) } } label: {
                     if sending { ProgressView() } else { Label("Send", systemImage: "paperplane.fill").labelStyle(.titleAndIcon) }
                 }
                 .disabled(sending)
@@ -95,6 +97,13 @@ struct SmartInboxComposer: View {
             Button("Keep writing", role: .cancel) {}
         } message: {
             Text("What you’ve written will be lost. It hasn’t been sent.")
+        }
+        .confirmationDialog("Nothing is attached", isPresented: $askFile, titleVisibility: .visible) {
+            Button("Attach files") { pickingFiles = true }
+            Button("Send without it") { Task { await send(checkFiles: false) } }
+            Button("Keep writing", role: .cancel) {}
+        } message: {
+            Text("Your message mentions an attachment, but nothing is attached.")
         }
         .confirmationDialog("Use the AI’s draft?", isPresented: $confirmUseDraft, titleVisibility: .visible) {
             Button("Use the draft") { useDraft() }
@@ -216,6 +225,10 @@ struct SmartInboxComposer: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let signature {
                     Text("Your signature goes under it:\n\(signature)")
+                } else if state.mode != .forward {
+                    Text("No signature is added from this mailbox, so end with your name. An owner can add one in "
+                         + "Inbox settings, under the mailbox.")
+                        .accessibilityIdentifier("inbox.compose.noSignature")
                 }
                 if state.mode == .forward {
                     Text("The email you’re forwarding goes under your message.")
@@ -395,7 +408,7 @@ struct SmartInboxComposer: View {
             + "and 10 MB in all."
     }
 
-    private func send() async {
+    private func send(checkFiles: Bool) async {
         guard !sending else { return }
         sendError = nil
         let needsMailbox = isNew && !mailboxes.isEmpty && state.accountUuid == nil
@@ -406,10 +419,16 @@ struct SmartInboxComposer: View {
             return
         }
         problem = nil
+        if checkFiles, SmartInboxCompose.forgotFile(state) {
+            askFile = true
+            return
+        }
         sending = true
         defer { sending = false }
+        // The server's undo window starts when it gets the email, so count down from the press, not the answer.
+        let asked = Date()
         do {
-            let queued: SmartInboxQueued
+            var queued: SmartInboxQueued
             if isNew || detail == nil {
                 queued = try await services.inboxAPI().compose(state.composeBody())
             } else if let uuid = detail?.thread.uuid {
@@ -417,6 +436,7 @@ struct SmartInboxComposer: View {
             } else {
                 return
             }
+            queued.askedAt = asked
             onQueued(queued, state)
             dismiss()
         } catch {
@@ -494,7 +514,7 @@ struct SmartInboxPendingSend: Identifiable, Equatable {
     init(_ queued: SmartInboxQueued, state: SmartInboxComposeState, now: Date = Date()) {
         outboxUuid = queued.uuid
         threadUuid = queued.threadUuid ?? state.threadUuid
-        deadline = now.addingTimeInterval(TimeInterval(queued.undoSeconds))
+        deadline = (queued.askedAt ?? now).addingTimeInterval(TimeInterval(queued.undoSeconds))
         label = "To \(SmartInboxCompose.recipientsLine(state.toList + state.ccList + state.bccList))"
         snapshot = state
     }

@@ -172,10 +172,11 @@ struct SmartInboxThreadView: View {
             }
         }
 
+        // First, so a changed-bank-details warning is seen before anything else (as on the web).
+        billsSection(d)
         ackSection(d)
         draftSection(d)
         outboxSection(d)
-        billsSection(d)
 
         sortedSection(d)
 
@@ -457,7 +458,7 @@ struct SmartInboxThreadView: View {
                 Label("Open the lead\(lead.name.map { ": \($0)" } ?? "")", systemImage: "person.crop.circle.badge.checkmark")
             }
             .accessibilityIdentifier("inbox.openLead")
-        } else if t.lead == nil, canMakeLead, t.contactEmail != nil {
+        } else if t.lead == nil, canMakeLead, t.contactEmail != nil, t.route != .bill, t.route != .spam {
             Button { Task { await makeLead(d) } } label: {
                 busyLabel("lead", "Make a lead", systemImage: "person.crop.circle.badge.plus")
             }
@@ -497,7 +498,10 @@ struct SmartInboxThreadView: View {
                     Spacer()
                 }
                 if let reason = t.routeReason { Text(reason).font(.wsSubheadline) }
-                if let who = decidedByText(t) { Text(who).font(.wsFootnote).foregroundStyle(.secondaryText) }
+                // A person's filing already names them in the reason ("Filed by Ruth Fernley."), so don't say it twice.
+                if !(t.decidedBy == "human" && t.routeReason != nil), let who = decidedByText(t) {
+                    Text(who).font(.wsFootnote).foregroundStyle(.secondaryText)
+                }
             } else if t.sorting {
                 Label("The AI is reading it. It’s sorted in a moment.", systemImage: "sparkles").foregroundStyle(.secondaryText)
             } else {
@@ -537,7 +541,7 @@ struct SmartInboxThreadView: View {
         case "ai":
             guard let confidence = t.routeConfidence else { return "Sorted by the AI" }
             return "Sorted by the AI · \(Int((confidence * 100).rounded()))% sure"
-        case "human": return "Filed by you"
+        case "human": return "Filed by a person"
         default: return nil
         }
     }
@@ -990,7 +994,12 @@ struct SmartInboxMessageRow: View {
                     Text(address).font(.wsCaption).foregroundStyle(.secondaryText)
                 }
                 // Only theirs: the badge says the other side really sent it, which says nothing on our own email.
-                if message.senderVerified, !message.isOutgoing {
+                if message.nameShowsOtherAddress, !message.isOutgoing {
+                    Label("The name shows a different address", systemImage: "exclamationmark.triangle.fill")
+                        .font(.wsCaption).foregroundStyle(Tone.warning.textColor)
+                        .accessibilityHint("The name on this email contains an email address that isn’t the one it came from.")
+                        .accessibilityIdentifier("inbox.message.nameSpoof")
+                } else if message.senderVerified, !message.isOutgoing {
                     Label("Verified sender", systemImage: "checkmark.seal.fill")
                         .font(.wsCaption).foregroundStyle(Tone.success.textColor)
                         .accessibilityHint("The sender’s email provider confirmed this email really came from this address.")

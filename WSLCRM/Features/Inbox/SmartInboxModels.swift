@@ -421,6 +421,23 @@ struct SmartInboxMessage: Decodable, Sendable, Identifiable, Equatable {
     /// Phase 3: AutoPilot's thank-you email (the inbox sent it, not a person).
     var sentByAutoPilot: Bool { sentBy?.uuid == "autopilot" }
 
+    /// The name shows an address on another domain ("accounts@bank.co.uk" <x@elsewhere.com>), a common trick.
+    /// The same check as the web (ThreadPane nameShowsOtherDomain) and the server (parse.lua P.name_spoof).
+    var nameShowsOtherAddress: Bool { Self.nameShowsOtherDomain(fromName, fromAddress) }
+
+    static func nameShowsOtherDomain(_ name: String?, _ address: String?) -> Bool {
+        guard let name, let address,
+              let match = name.range(of: #"[^\s<>"'(),;:]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})"#, options: .regularExpression)
+        else { return false }
+        let found = name[match]
+        guard let at = found.lastIndex(of: "@") else { return false }
+        let shown = found[found.index(after: at)...].lowercased()
+        guard let realAt = address.lastIndex(of: "@") else { return false }
+        let real = address[address.index(after: realAt)...].lowercased()
+        if shown.isEmpty || real.isEmpty { return false }
+        return !(shown == real || shown.hasSuffix("." + real) || real.hasSuffix("." + shown))
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         uuid = try c.decode(String.self, forKey: .uuid)

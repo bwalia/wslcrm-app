@@ -217,6 +217,8 @@ struct SmartInboxQueued: Decodable, Sendable, Equatable {
     var undoSeconds: Int
     /// A new email: the conversation made for it.
     var threadUuid: String?
+    /// Set here, not by the server: when Send was pressed, which the undo countdown runs from.
+    var askedAt: Date?
 
     init(uuid: String, sendAfter: Date? = nil, undoSeconds: Int, threadUuid: String? = nil) {
         self.uuid = uuid
@@ -323,7 +325,7 @@ enum SmartInboxSnoozePreset: String, CaseIterable, Sendable, Identifiable {
 
     var label: String {
         switch self {
-        case .laterToday: "Later today"
+        case .laterToday: "In 3 hours"
         case .tomorrow: "Tomorrow morning"
         case .nextWeek: "Next week"
         }
@@ -542,6 +544,14 @@ enum SmartInboxCompose {
         let labels = parts[1].split(separator: ".", omittingEmptySubsequences: false)
         guard labels.count >= 2, labels.allSatisfy({ !$0.isEmpty }), let tld = labels.last, tld.count >= 2 else { return false }
         return true
+    }
+
+    /// The message says a file is attached ("attached", "enclosed") but none is: worth one question before it goes.
+    /// Not for a forward, which carries the other email's files. The same words as the web composer.
+    static func forgotFile(_ d: SmartInboxComposeState) -> Bool {
+        guard d.mode != .forward, d.files.isEmpty else { return false }
+        return d.text.range(of: #"\b(attached|attachments?|attaching|enclosed)\b"#,
+                            options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// Nil when it can go; else what to fix, in plain words.

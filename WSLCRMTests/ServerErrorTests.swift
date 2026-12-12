@@ -66,6 +66,22 @@ final class ServerErrorTests: XCTestCase {
         XCTAssertEqual(retry, 42)
     }
 
+    func testRateLimitSaysHowLongInPlainWords() {
+        // The server's own sentence wins (the sign-in code limit says how many minutes).
+        let codes = APIError.from(status: 429, data: Data(#"{"error":"We've sent the most codes we can for now. Please wait 24 minutes before asking for another.","code":"AUTH_LOCKED","retry_after":1433}"#.utf8), headers: ["Retry-After": "1433"])
+        XCTAssertEqual(codes.localizedDescription, "We've sent the most codes we can for now. Please wait 24 minutes before asking for another.")
+        // A generic answer becomes minutes, never seconds.
+        let generic = APIError.from(status: 429, data: Data(#"{"error":"Too many requests. Please try again later.","retry_after":1433}"#.utf8), headers: [:])
+        XCTAssertEqual(generic.localizedDescription, "Too many attempts. Please wait 24 minutes and try again.")
+        XCTAssertFalse(generic.localizedDescription.contains("seconds"))
+        XCTAssertEqual(APIError.from(status: 429, data: Data(), headers: ["Retry-After": "30"]).localizedDescription,
+                       "Too many attempts. Please wait a minute and try again.")
+        XCTAssertEqual(APIError.from(status: 429, data: Data(), headers: [:]).localizedDescription,
+                       "Too many attempts. Please wait a moment and try again.")
+        XCTAssertEqual(APIError.waitWords(3600), "an hour")
+        XCTAssertEqual(APIError.waitWords(5400), "2 hours")
+    }
+
     func testSystem500ObjectEnvelopeUsesRequestIdHeader() {
         let body = #"{"error":{"code":"SYSTEM_500","message":"Something went wrong on our side.","category":"error"}}"#
         let error = ServerError.parse(status: 500, data: Data(body.utf8), headers: ["X-Request-ID": "req-99"])

@@ -59,7 +59,7 @@ struct SmartInboxMeasuresView: View {
             figure(m.firstReply.medianText?.trimmedOrNil ?? "No replies yet",
                    m.firstReply.count == 0 ? "No first replies in this time."
                        : "Half of first replies went quicker than this. \(m.firstReply.onTime) of \(m.firstReply.count) "
-                           + "were on time.")
+                           + "\(m.firstReply.onTime == 1 ? "was" : "were") on time.")
         } header: {
             Text("First reply")
         } footer: {
@@ -73,7 +73,8 @@ struct SmartInboxMeasuresView: View {
     private func lost(_ m: SmartInboxMeasures) -> some View {
         Section {
             figure(m.lost.count == 0 ? "None" : "\(m.lost.count)",
-                   m.lost.count == 0 ? "Every enquiry got a reply. Nice work."
+                   // Only the ones older than the cut-off count, so newer ones may still be waiting.
+                   m.lost.count == 0 ? "None left without a reply for more than \(m.lost.afterDays) days."
                        : "\(m.lost.count == 1 ? "An enquiry" : "Enquiries") with no reply after \(m.lost.afterDays) days.",
                    tone: m.lost.count == 0 ? .success : .danger)
             ForEach(m.lost.examples) { example in
@@ -90,7 +91,7 @@ struct SmartInboxMeasuresView: View {
         } header: {
             Text("Enquiries lost to no reply")
         } footer: {
-            Text("The target is none. Open one to answer it now.")
+            Text(m.lost.count == 0 ? "The target is none." : "The target is none. Open one to answer it now.")
         }
     }
 
@@ -107,7 +108,7 @@ struct SmartInboxMeasuresView: View {
     private func cost(_ m: SmartInboxMeasures) -> some View {
         Section {
             figure(SmartInboxMeasures.dollars(m.cost.total),
-                   "\(m.cost.calls) AI \(m.cost.calls == 1 ? "call" : "calls"), about "
+                   "\(m.cost.calls) AI \(m.cost.calls == 1 ? "call" : "calls"), \(m.cost.averagePerDay >= 0.01 ? "about " : "")"
                        + "\(SmartInboxMeasures.dollars(m.cost.averagePerDay)) a day.")
             let points = m.cost.perDay.compactMap { day in day.date.map { (date: $0, cost: day.cost, id: day.id) } }
             if !points.isEmpty {
@@ -116,6 +117,14 @@ struct SmartInboxMeasuresView: View {
                         .foregroundStyle(Color.accentColor)
                 }
                 .chartYAxis { AxisMarks(format: .currency(code: "USD").precision(.fractionLength(2))) }
+                // The whole period chosen, in days: one day's spend alone would otherwise stretch into hours.
+                .chartXScale(domain: chartDomain)
+                .chartXAxis {
+                    AxisMarks(values: chartTicks) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                    }
+                }
                 .frame(height: 160)
                 .accessibilityLabel("AI cost each day")
             }
@@ -126,6 +135,22 @@ struct SmartInboxMeasuresView: View {
                  ? "The daily budget is \(SmartInboxMeasures.dollars(m.cost.dailyCap)). After that, new emails wait for a person."
                  : "There’s no daily budget. Set one in Inbox settings.")
         }
+    }
+
+    /// From the first day of the chosen period to the end of today.
+    private var chartDomain: ClosedRange<Date> {
+        let calendar = Calendar.current
+        let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) ?? Date()
+        let start = calendar.date(byAdding: .day, value: -days, to: end) ?? end
+        return start...end
+    }
+
+    /// A few dates inside the period, counting back from today (not today: its label sits on the edge and is cut off).
+    private var chartTicks: [Date] {
+        let calendar = Calendar.current
+        let step = days <= 7 ? 2 : (days <= 30 ? 7 : 30)
+        let last = calendar.startOfDay(for: Date())
+        return stride(from: step, to: days, by: step).compactMap { calendar.date(byAdding: .day, value: -$0, to: last) }.reversed()
     }
 
     private func figure(_ value: String, _ text: String, tone: Tone? = nil) -> some View {

@@ -96,9 +96,16 @@ struct SmartInboxBillCard: View {
         }
     }
 
+    /// "INV-77 is recorded on PO-2041." Names the order only when it's the one we know it went on.
+    private var recordedText: String {
+        let id = bill.recordedPoUuid ?? bill.purchaseOrder?.uuid
+        let order = bill.purchaseOrder.flatMap { po in po.uuid == id ? po.poNumber?.trimmedOrNil : nil } ?? "the purchase order"
+        return "\(fields.number.map { "\($0) is" } ?? "This bill is") recorded on \(order)."
+    }
+
     @ViewBuilder
     private var recorded: some View {
-        Label("Recorded\(fields.number.map { " (\($0))" } ?? "") on the purchase order.", systemImage: "checkmark.circle.fill")
+        Label(recordedText, systemImage: "checkmark.circle.fill")
             .font(.wsSubheadline).foregroundStyle(Tone.success.textColor)
             .accessibilityIdentifier("inbox.bill.recorded")
         if canOpenPO, let id = bill.recordedPoUuid ?? bill.purchaseOrder?.uuid {

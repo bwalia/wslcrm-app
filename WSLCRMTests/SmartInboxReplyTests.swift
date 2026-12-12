@@ -182,6 +182,42 @@ final class SmartInboxReplyTests: XCTestCase {
         XCTAssertEqual(pending.deadline, now.addingTimeInterval(10), "counted from when the server answered, on this clock")
         XCTAssertEqual(pending.label, "To a@b.test and 1 other")
         XCTAssertEqual(pending.threadUuid, "t-9")
+
+        // The composer stamps when Send was pressed: the server's window started then, not when its answer came back.
+        var asked = q
+        asked.askedAt = now.addingTimeInterval(-3)
+        XCTAssertEqual(SmartInboxPendingSend(asked, state: state, now: now).deadline, now.addingTimeInterval(7))
+    }
+
+    func testAskedAboutAForgottenFile() {
+        var state = SmartInboxComposeState(mode: .reply, threadUuid: "t-1")
+        state.text = "Hi Sam, the quote is attached. Thanks"
+        XCTAssertTrue(SmartInboxCompose.forgotFile(state))
+        state.text = "Please see the ENCLOSED price list."
+        XCTAssertTrue(SmartInboxCompose.forgotFile(state), "any case")
+        state.text = "I've sent the attachments you asked for."
+        XCTAssertTrue(SmartInboxCompose.forgotFile(state))
+        state.text = "We're unattached to any one supplier." // a word that only contains it
+        XCTAssertFalse(SmartInboxCompose.forgotFile(state))
+        state.text = "Thanks, see you Friday."
+        XCTAssertFalse(SmartInboxCompose.forgotFile(state))
+        state.text = "The quote is attached."
+        state.files = [SmartInboxOutgoingFile(filename: "quote.pdf", contentType: "application/pdf", data: Data([1]))]
+        XCTAssertFalse(SmartInboxCompose.forgotFile(state), "a file is attached")
+        var forward = SmartInboxComposeState(mode: .forward, threadUuid: "t-1")
+        forward.text = "See the attached invoice below."
+        XCTAssertFalse(SmartInboxCompose.forgotFile(forward), "a forward carries the other email's files")
+    }
+
+    func testANameShowingAnotherAddress() {
+        XCTAssertTrue(SmartInboxMessage.nameShowsOtherDomain("accounts@kestrel-timber.co.uk", "billing@kestreltimber-pay.com"))
+        XCTAssertTrue(SmartInboxMessage.nameShowsOtherDomain("HMRC (refunds@hmrc.gov.uk)", "x@mailer.example.net"))
+        XCTAssertFalse(SmartInboxMessage.nameShowsOtherDomain("sam@acme.co.uk", "sam@acme.co.uk"), "the same address")
+        XCTAssertFalse(SmartInboxMessage.nameShowsOtherDomain("Sales (sales@acme.co.uk)", "noreply@mail.acme.co.uk"),
+                       "a subdomain of the same business")
+        XCTAssertFalse(SmartInboxMessage.nameShowsOtherDomain("Sam Jones", "sam@gmail.com"), "no address in the name")
+        XCTAssertFalse(SmartInboxMessage.nameShowsOtherDomain(nil, "sam@gmail.com"))
+        XCTAssertFalse(SmartInboxMessage.nameShowsOtherDomain("a@b.co.uk", nil))
     }
 
     func testReplyAllOnlyWhenItReachesSomeoneElse() throws {
