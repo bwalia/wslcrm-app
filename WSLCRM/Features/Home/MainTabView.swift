@@ -364,7 +364,7 @@ struct MainTabView: View {
         case .approval(let uuid): path.append(PDApprovalRoute(uuid: uuid))
         case .deal(let uuid): path.append(PDDealRoute(uuid: uuid))
         case .today, .paCard, .paBrief, .chat, .lead, .customer, .order, .quote, .invoice, .workforce, .inbox,
-             .mailStopped: break
+             .mailStopped, .briefing: break
         }
         return path
     }
@@ -384,12 +384,12 @@ struct MainTabView: View {
 }
 
 /// The records a push or an in-app alert opens: a lead, a customer, a shop order, a shop quote, an invoice, an
-/// Inbox conversation, and the Workforce screen (its alerts name no single record).
+/// Inbox conversation, the morning briefing, and the Workforce screen (its alerts name no single record).
 @MainActor
 enum RecordLinks {
     static func handles(_ target: AppDeepLink.Target) -> Bool {
         switch target {
-        case .lead, .customer, .order, .quote, .invoice, .workforce, .inbox, .mailStopped: true
+        case .lead, .customer, .order, .quote, .invoice, .workforce, .inbox, .mailStopped, .briefing: true
         default: false
         }
     }
@@ -411,6 +411,8 @@ enum RecordLinks {
             path.append(NativeScreenRoute(WorkspaceScreen.email))
         case .mailStopped where permissions.can(.read, moduleName: SmartInboxAPI.module):
             path.append(NativeScreenRoute(SmartInboxAPI.screen))
+        case .briefing(let uuid) where permissions.can(.read, moduleName: SmartInboxAPI.module):
+            path.append(NativeScreenRoute(SmartInboxDayAPI.briefingScreen(uuid)))
         default: return false
         }
         return true
@@ -420,6 +422,9 @@ enum RecordLinks {
     static func blockedMessage(_ target: AppDeepLink.Target) -> String {
         if target == .workforce { return "Your role doesn't include Workforce. Ask your manager if you need it." }
         if case .inbox = target { return "Your role doesn't include the Inbox. Ask your manager if you need it." }
+        if case .briefing = target {
+            return "Morning briefings come with the Inbox, and your role doesn't include it. Ask your manager if you need it."
+        }
         if target == .mailStopped {
             return "An email account stopped connecting. An owner or admin can fix it in Workspace › Email."
         }

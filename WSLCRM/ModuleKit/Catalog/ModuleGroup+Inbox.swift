@@ -10,6 +10,10 @@ extension ModuleGroup {
         screen: { id in
             if id == SmartInboxAPI.screen { return AnyView(SmartInboxHomeView()) }
             if let uuid = SmartInboxAPI.thread(inScreen: id) { return AnyView(SmartInboxThreadView(uuid: uuid)) }
+            // Phase 3: the morning briefing (a push opens one) and every next step.
+            if let briefing = SmartInboxDayAPI.briefing(inScreen: id) { return AnyView(SmartInboxBriefingView(uuid: briefing)) }
+            if id == SmartInboxDayAPI.stepsScreen { return AnyView(SmartInboxStepsView()) }
+            if id == SmartInboxAPI.measuresScreen { return AnyView(SmartInboxMeasuresView()) }
             return nil
         })
 }

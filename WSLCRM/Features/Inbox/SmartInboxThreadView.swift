@@ -31,6 +31,9 @@ struct SmartInboxThreadView: View {
     private var canUpdate: Bool { session.permissions.can(.update, moduleName: SmartInboxAPI.module) }
     private var canManage: Bool { session.permissions.can(.manage, moduleName: SmartInboxAPI.module) }
     private var canMakeLead: Bool { canUpdate && session.permissions.can(.create, moduleName: "crm_leads") }
+    /// Phase 3: recording a bill also needs purchase orders.
+    private var canRecordBills: Bool { canUpdate && session.permissions.can(.update, moduleName: "purchase_orders") }
+    private var canOpenPOs: Bool { session.permissions.can(.read, moduleName: "purchase_orders") }
     private var me: String? { session.user?.uuid }
 
     var body: some View {
@@ -57,6 +60,7 @@ struct SmartInboxThreadView: View {
         .task { await load() }
         .task { await loadTeam() }
         .task(id: draftPollKey) { await pollDraft() }
+        .task(id: billPollKey) { await pollBills() }
         .task(id: sendingItems.isEmpty) { await watchSends() }
         .wsRefreshable { await load() }
         .toolbar { if let detail, canUpdate { ToolbarItem(placement: .primaryAction) { moreMenu(detail) } } }
@@ -168,8 +172,10 @@ struct SmartInboxThreadView: View {
             }
         }
 
+        ackSection(d)
         draftSection(d)
         outboxSection(d)
+        billsSection(d)
 
         sortedSection(d)
 
@@ -285,7 +291,8 @@ struct SmartInboxThreadView: View {
     /// Emails failed or on their way (this person's own queued ones are in the sending bar at the bottom).
     @ViewBuilder
     private func outboxSection(_ d: SmartInboxThreadDetail) -> some View {
-        let shown = d.outbox.filter { !($0.isQueued && $0.mine) }
+        // Not the person's own queued send (the undo bar has it), nor AutoPilot's thank-you (its own row has Stop it).
+        let shown = d.outbox.filter { !$0.isMyQueuedSend && !($0.autopilot && $0.isQueued) }
         if !shown.isEmpty {
             Section("Sending") {
                 ForEach(shown) { item in
@@ -295,6 +302,73 @@ struct SmartInboxThreadView: View {
                         removingOutbox = item
                     }
                 }
+            }
+        }
+    }
+
+    // MARK: Phase 3 sections
+
+    /// AutoPilot's thank-you email, waiting to go: anyone who can act on the inbox can stop it.
+    @ViewBuilder
+    private func ackSection(_ d: SmartInboxThreadDetail) -> some View {
+        if let ack = d.pendingAck {
+            Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Self.ackLine(ack, name: d.thread.contactName)).font(.wsSubheadline)
+                        Text("It’s the thank-you email from Inbox settings, and nothing else. Stop it if you’d rather answer "
+                             + "yourself.")
+                            .font(.wsFootnote).foregroundStyle(.secondaryText)
+                    }
+                } icon: { Image(systemName: "paperplane.circle") }
+                if canUpdate {
+                    Button(role: .destructive) { Task { await stopAck(ack) } } label: {
+                        busyLabel("ack", "Stop it", systemImage: "stop.circle")
+                    }
+                    .disabled(busy != nil)
+                    .accessibilityIdentifier("inbox.ack.stop")
+                }
+            } header: {
+                Text("AutoPilot")
+            }
+        }
+    }
+
+    /// "AutoPilot will thank Sarah at 10:05, and say when you'll reply."
+    static func ackLine(_ ack: SmartInboxOutboxItem, name: String?, now: Date = Date()) -> String {
+        let who = name?.trimmedOrNil.flatMap { $0.split(separator: " ").first.map(String.init) } ?? "them"
+        var when = "in a moment"
+        if let at = ack.sendAfter, at > now { when = "at \(at.formatted(date: .omitted, time: .shortened))" }
+        return "AutoPilot will thank \(who) \(when), and say when you’ll reply."
+    }
+
+    /// Bills read from the PDFs on this conversation: record one on a purchase order, or say it isn't one.
+    @ViewBuilder
+    private func billsSection(_ d: SmartInboxThreadDetail) -> some View {
+        if !d.bills.isEmpty {
+            Section {
+                ForEach(d.bills) { bill in
+                    SmartInboxBillCard(bill: bill, canUpdate: canUpdate, canRecord: canRecordBills, canOpenPO: canOpenPOs) { body in
+                        let saved = try await services.inboxAPI().recordBill(bill.uuid, body)
+                        let order = bill.choices.first { $0.uuid == body.poUuid }?.number ?? "the purchase order"
+                        let number = saved.fields?.number ?? bill.fields?.number
+                        feedback = .done("Recorded\(number.map { " \($0)" } ?? "") on \(order). The PDF is on the purchase order.")
+                        await load()
+                    } dismiss: {
+                        try await services.inboxAPI().dismissBill(bill.uuid)
+                        feedback = .done("Marked as not a bill to record.")
+                        await load()
+                    } retry: {
+                        try await services.inboxAPI().retryBill(bill.uuid)
+                        feedback = .done("Reading it again. It shows here in a moment.")
+                        await load()
+                    }
+                    .id("\(bill.uuid):\(bill.status)")
+                }
+            } header: {
+                Text(d.bills.count == 1 ? "Bill" : "Bills (\(d.bills.count))")
+            } footer: {
+                Text("Nothing is recorded by itself. Recording puts the PDF on the purchase order as its invoice.")
             }
         }
     }
@@ -361,7 +435,7 @@ struct SmartInboxThreadView: View {
     private var sendingItems: [SendingItem] {
         var items = pending.map { SendingItem(uuid: $0.outboxUuid, label: $0.label, deadline: $0.deadline) }
         let known = Set(items.map(\.uuid))
-        for item in detail?.outbox ?? [] where item.isQueued && item.mine && !known.contains(item.uuid) {
+        for item in detail?.outbox ?? [] where item.isMyQueuedSend && !known.contains(item.uuid) {
             items.append(SendingItem(uuid: item.uuid, label: "To \(item.recipients)", deadline: item.sendAfter ?? Date()))
         }
         return items
@@ -731,6 +805,34 @@ struct SmartInboxThreadView: View {
         }
     }
 
+    private func stopAck(_ item: SmartInboxOutboxItem) async {
+        busy = "ack"
+        defer { busy = nil }
+        do {
+            try await services.inboxAPI().stopAck(outbox: item.uuid)
+            feedback = .done("Stopped. AutoPilot won’t send it, so answer them yourself.")
+            await load()
+        } catch {
+            feedback = .failed(error.asAPIError)
+            await load()
+        }
+    }
+
+    private var billPollKey: String { detail?.bills.contains(where: \.isWorking) == true ? "reading" : "idle" }
+
+    /// While a bill is being read, look every few seconds (for up to two minutes).
+    private func pollBills() async {
+        guard detail?.bills.contains(where: \.isWorking) == true else { return }
+        for _ in 0..<40 {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            if let fresh = try? await services.inboxAPI().thread(uuid) {
+                detail = fresh
+                if !fresh.bills.contains(where: \.isWorking) { return }
+            }
+        }
+    }
+
     private func retryOutbox(_ item: SmartInboxOutboxItem) async {
         busy = "outbox:\(item.uuid)"
         defer { busy = nil }
@@ -863,7 +965,11 @@ struct SmartInboxMessageRow: View {
                         fileRow(attachment, offset: offset)
                     }
                 }
-                if message.isOutgoing, let sentBy = message.sentBy {
+                if message.sentByAutoPilot {
+                    Label("Sent by AutoPilot: the thank-you email from Inbox settings", systemImage: "paperplane.circle")
+                        .font(.wsCaption).foregroundStyle(.secondaryText)
+                        .accessibilityIdentifier("inbox.message.autopilot")
+                } else if message.isOutgoing, let sentBy = message.sentBy {
                     Label("Sent from OpsAPI by \(sentBy.displayName)", systemImage: "paperplane")
                         .font(.wsCaption).foregroundStyle(.secondaryText)
                 }
@@ -875,7 +981,8 @@ struct SmartInboxMessageRow: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(message.isOutgoing ? "You (\(message.sender))" : message.sender).font(.wsSubheadline.weight(.semibold))
+                    Text(message.sentByAutoPilot ? "AutoPilot (\(message.sender))" : message.isOutgoing ? "You (\(message.sender))"
+                         : message.sender).font(.wsSubheadline.weight(.semibold))
                     Spacer()
                     if let when = Formatters.dateTime(message.receivedAt) { Text(when).font(.wsCaption).foregroundStyle(.secondaryText) }
                 }
