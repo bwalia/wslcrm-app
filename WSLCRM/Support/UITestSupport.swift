@@ -157,6 +157,8 @@ final class UITestStubServer: @unchecked Sendable {
         case shopkeeper = "shop"
         /// Workforce (`-UITestRole workforce`): Wes, on a day shift and supervising swaps at Northgate House.
         case workforce
+        /// Smart Inbox (`-UITestRole inbox`): Nia answers the business email from the app (`UITestSmartInboxStub`).
+        case inbox
 
         var hasPropertyDeals: Bool { [.propertyOperator, .propertyManager, .paAgent, .paManager].contains(self) }
         var hasPropertyPA: Bool { self == .paAgent || self == .paManager }
@@ -180,6 +182,7 @@ final class UITestStubServer: @unchecked Sendable {
             case .shopkeeper: ["shop": ["manage"], "products": ["manage"], "customers": ["manage"],
                                "orders": ["manage"], "invoices": ["manage"], "crm_leads": ["manage"]]
             case .workforce: ["wf_shifts": ["read"], "wf_attendance": ["create", "update"], "wf_swaps": ["update"]]
+            case .inbox: ["inbox": ["read", "update"]]
             }
         }
 
@@ -195,6 +198,7 @@ final class UITestStubServer: @unchecked Sendable {
             case .paManager: ("Ashley", "Brooks", "ashley@demo-buyers.example")
             case .shopkeeper: ("Maya", "Collins", "maya.collins@dbs-limited.example")
             case .workforce: ("Wes", "Ward", "wes.ward@dbs-limited.example")
+            case .inbox: ("Nia", "Patel", "nia.patel@dbs-limited.example")
             }
         }
 
@@ -211,6 +215,7 @@ final class UITestStubServer: @unchecked Sendable {
             case .paAgent, .paManager: ["crm_leads", "projects", "timesheets"]
             case .shopkeeper: ["shop", "crm_leads", "products", "customers", "invoices"]
             case .workforce: ["workforce"]
+            case .inbox: ["inbox"]
             }
         }
     }
@@ -317,6 +322,7 @@ final class UITestStubServer: @unchecked Sendable {
     private var purchaseOrders = UITestPurchaseOrdersStub()
     private var propertyPA = UITestPropertyPAStub()
     private var workforce = UITestWorkforceStub()
+    private var smartInbox = UITestSmartInboxStub()
     private var query = ""
 
     /// Writes the Property Deals stub received (for UI tests that check what reached the server).
@@ -347,6 +353,7 @@ final class UITestStubServer: @unchecked Sendable {
             purchaseOrders.reset()
             propertyPA.reset()
             workforce.reset()
+            smartInbox.reset()
         }
     }
 
@@ -373,6 +380,10 @@ final class UITestStubServer: @unchecked Sendable {
             return handled
         }
         if role == .workforce, let handled = workforce.route(method: method, path: path, json: json) {
+            return handled
+        }
+        if role == .inbox, let handled = smartInbox.route(method: method, path: path, query: query, json: json,
+                                                          user: (Self.userUuid, "\(role.person.first) \(role.person.last)")) {
             return handled
         }
         switch (method, path) {

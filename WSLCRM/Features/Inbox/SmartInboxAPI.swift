@@ -5,8 +5,10 @@ import Foundation
 /// `inbox`: read to look, update for the actions, manage for the settings, learned rules and bringing in older mail.
 /// Making a lead also needs `crm_leads` create.
 ///
-/// Nothing here sends an email: the AI only sorts, and CoPilot only makes leads. Writes need a connection; they are
-/// never queued offline, because replaying a filing later would act behind the person's back.
+/// Phase 2: a person answers from here (reply, reply all, forward, a new email). An email waits out the workspace's
+/// undo time on the server before it goes, so it can be stopped. The AI only sorts and drafts: it never sends, and
+/// nothing here sends without a person pressing Send. Writes need a connection; they are never queued offline,
+/// because replaying a filing or an email later would act behind the person's back.
 struct SmartInboxAPI: Sendable {
     let client: APIClient
     static let base = "/api/v2/inbox"
@@ -74,7 +76,90 @@ struct SmartInboxAPI: Sendable {
     func reopen(_ uuid: String) async throws -> SmartInboxThreadDetail { try await action(uuid, "reopen") }
     func markUnread(_ uuid: String) async throws -> SmartInboxThreadDetail { try await action(uuid, "unread") }
 
+    // MARK: Answering (phase 2)
+
+    /// Reply, reply all or forward. It waits `undo_seconds` before it goes. The files ride in the body (up to 10 MB,
+    /// a third more as base64), so a slow connection gets time.
+    func send(_ uuid: String, _ body: SmartInboxSendBody) async throws -> SmartInboxQueued {
+        var endpoint = Endpoint.post("\(Self.path(uuid))/send", json: body)
+        endpoint.timeout = 120
+        return try await data(endpoint)
+    }
+
+    /// A new email, in a conversation of its own.
+    func compose(_ body: SmartInboxComposeBody) async throws -> SmartInboxQueued {
+        var endpoint = Endpoint.post("\(Self.base)/compose", json: body)
+        endpoint.timeout = 120
+        return try await data(endpoint)
+    }
+
+    /// Stop it going. The answer is what it said, to edit again; "already gone" when too late.
+    func undo(outbox uuid: String) async throws -> SmartInboxUndone {
+        try await data(.post("\(Self.base)/outbox/\(uuid)/undo", json: EmptyBody()))
+    }
+
+    /// Send a failed one again.
+    func retry(outbox uuid: String) async throws {
+        try await client.sendDiscardingBody(.post("\(Self.base)/outbox/\(uuid)/retry", json: EmptyBody()))
+    }
+
+    /// Remove a failed one.
+    func remove(outbox uuid: String) async throws {
+        try await client.sendDiscardingBody(.delete("\(Self.base)/outbox/\(uuid)"))
+    }
+
+    /// One of an email's files, fetched from the mailbox now. Never shown as a web page: it is saved and opened
+    /// with Quick Look.
+    func attachment(message uuid: String, index: Int) async throws -> (data: Data, fileName: String?) {
+        var endpoint = Endpoint.get("\(Self.base)/messages/\(uuid)/attachments/\(index)")
+        endpoint.timeout = 120
+        let (body, response) = try await client.sendRaw(endpoint)
+        return (body, response.value(forHTTPHeaderField: "Content-Disposition").flatMap(Self.fileName(fromDisposition:)))
+    }
+
+    // MARK: Team (phase 2)
+
+    /// Who a conversation can be given to (members who can see the inbox).
+    func members() async throws -> [SmartInboxPerson] {
+        let list: LossyArray<SmartInboxPerson> = try await data(.get("\(Self.base)/members"))
+        return list.elements.filter { !$0.uuid.isEmpty }
+    }
+
+    /// nil: nobody. The person given it is told.
+    func assign(_ uuid: String, to user: String?) async throws -> SmartInboxThreadDetail {
+        try await data(.post("\(Self.path(uuid))/assign", json: SmartInboxAssignBody(userUuid: user)))
+    }
+
+    func snooze(_ uuid: String, preset: SmartInboxSnoozePreset) async throws -> SmartInboxThreadDetail {
+        try await data(.post("\(Self.path(uuid))/snooze", json: SmartInboxSnoozeBody(preset: preset.rawValue)))
+    }
+
+    func snooze(_ uuid: String, until: Date) async throws -> SmartInboxThreadDetail {
+        try await data(.post("\(Self.path(uuid))/snooze", json: SmartInboxSnoozeBody(until: Self.iso(until))))
+    }
+
+    func unsnooze(_ uuid: String) async throws -> SmartInboxThreadDetail { try await action(uuid, "unsnooze") }
+
+    func addNote(_ uuid: String, body: String) async throws -> SmartInboxNote {
+        try await data(.post("\(Self.path(uuid))/notes", json: SmartInboxNoteBody(body: body)))
+    }
+
+    func deleteNote(_ uuid: String) async throws {
+        try await client.sendDiscardingBody(.delete("\(Self.base)/notes/\(uuid)"))
+    }
+
+    /// Ask the AI for a reply draft from the business's own records. It shows on the conversation as `draft`.
+    func requestDraft(_ uuid: String, instructions: String?) async throws -> SmartInboxThreadDetail {
+        try await data(.post("\(Self.path(uuid))/draft", json: SmartInboxDraftRequestBody(instructions: instructions?.trimmedOrNil)))
+    }
+
     // MARK: Settings (`inbox` manage)
+
+    /// Added under every email sent from OpsAPI with this mailbox (2,000 characters; empty removes it).
+    func saveSignature(mailbox uuid: String, signature: String) async throws {
+        try await client.sendDiscardingBody(.put("\(Self.base)/mailboxes/\(uuid)/signature",
+                                                 json: SmartInboxSignatureBody(signature: signature)))
+    }
 
     func saveSettings(_ settings: SmartInboxSettings) async throws -> SmartInboxSettings {
         struct Saved: Decodable, Sendable { let settings: SmartInboxSettings }
@@ -94,6 +179,25 @@ struct SmartInboxAPI: Sendable {
     // MARK: Plumbing
 
     static func path(_ uuid: String) -> String { "\(base)/threads/\(uuid)" }
+
+    static func iso(_ date: Date) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f.string(from: date)
+    }
+
+    /// `attachment; filename="quote.pdf"` or `filename*=UTF-8''quote%20v2.pdf` → the name.
+    static func fileName(fromDisposition header: String) -> String? {
+        if let range = header.range(of: "filename*=", options: .caseInsensitive) {
+            var value = header[range.upperBound...].split(separator: ";").first.map(String.init) ?? ""
+            value = value.trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
+            if let tick = value.range(of: "''") { value = String(value[tick.upperBound...]) }
+            if let decoded = value.removingPercentEncoding?.trimmedOrNil { return decoded }
+        }
+        guard let range = header.range(of: "filename=", options: .caseInsensitive) else { return nil }
+        let name = header[range.upperBound...].split(separator: ";").first.map(String.init) ?? ""
+        return name.trimmingCharacters(in: CharacterSet(charactersIn: "\" ")).trimmedOrNil
+    }
 
     private func action(_ uuid: String, _ name: String) async throws -> SmartInboxThreadDetail {
         try await data(.post("\(Self.path(uuid))/\(name)", json: EmptyBody()))

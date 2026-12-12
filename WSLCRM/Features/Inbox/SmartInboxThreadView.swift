@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// One conversation: how it was sorted and why, the AI's summary and suggested next step (with the sentence from
-/// the email that backs it), what the person wants, warnings, the records it is filed on and the emails themselves
-/// (plain text, never HTML). The actions file it, make a lead, mark it done or unread. Nothing is ever sent.
+/// One conversation: whose turn it is and by when, how it was sorted and why, the AI's summary and suggested next
+/// step (with the sentence from the email that backs it), what the person wants, warnings, the records it is filed
+/// on, the emails themselves (plain text, never HTML) with their files, and notes for the team.
+/// The actions: reply, reply all, forward (each waits out the undo time before it goes), ask the AI for a draft,
+/// give it to someone, snooze, file it, make a lead, done. Only a person pressing Send sends anything.
 struct SmartInboxThreadView: View {
     let uuid: String
     @Environment(SessionStore.self) private var session
@@ -13,9 +15,23 @@ struct SmartInboxThreadView: View {
     @State private var busy: String?
     @State private var fileAsOpen = false
     @State private var confirmUndo = false
+    /// Phase 2: writing, the undo window, the team.
+    @State private var composing: SmartInboxComposeState?
+    @State private var pending: [SmartInboxPendingSend] = []
+    @State private var undoing: String?
+    @State private var members: [SmartInboxPerson] = []
+    @State private var mailboxes: [SmartInboxMailbox] = []
+    @State private var noteText = ""
+    @State private var removingNote: SmartInboxNote?
+    @State private var removingOutbox: SmartInboxOutboxItem?
+    @State private var snoozePicking = false
+    @State private var previewURL: URL?
+    @State private var opening: String?
 
     private var canUpdate: Bool { session.permissions.can(.update, moduleName: SmartInboxAPI.module) }
+    private var canManage: Bool { session.permissions.can(.manage, moduleName: SmartInboxAPI.module) }
     private var canMakeLead: Bool { canUpdate && session.permissions.can(.create, moduleName: "crm_leads") }
+    private var me: String? { session.user?.uuid }
 
     var body: some View {
         List {
@@ -31,13 +47,51 @@ struct SmartInboxThreadView: View {
                 }
             }
         }
+        // On the List itself: after the insets it would replace the ids of the bars inside them.
+        .accessibilityIdentifier("inbox.thread")
         .overlay { if detail == nil, loadError == nil { SkeletonList(rows: 4) } }
         .safeAreaInset(edge: .top, spacing: 0) { FeedbackBar(feedback: feedback) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { sendingBars }
         .navigationTitle(detail?.thread.title ?? "Conversation")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .task { await loadTeam() }
+        .task(id: draftPollKey) { await pollDraft() }
+        .task(id: sendingItems.isEmpty) { await watchSends() }
         .wsRefreshable { await load() }
         .toolbar { if let detail, canUpdate { ToolbarItem(placement: .primaryAction) { moreMenu(detail) } } }
+        .quickLookPreview($previewURL)
+        .sheet(item: Binding(get: { composing.map(ComposeSheet.init) }, set: { if $0 == nil { composing = nil } })) { sheet in
+            NavigationStack {
+                SmartInboxComposer(state: sheet.state, detail: detail, mailboxes: mailboxes) { queued, sent in
+                    queuedSend(queued, sent)
+                }
+            }
+        }
+        .sheet(isPresented: $snoozePicking) {
+            NavigationStack {
+                SmartInboxSnoozeSheet { date in
+                    await run("snooze", "Snoozed until \(SmartInboxThread.when(date)). It comes back by itself then.") {
+                        try await services.inboxAPI().snooze(uuid, until: date)
+                    }
+                    snoozePicking = false
+                }
+            }
+        }
+        .confirmationDialog("Remove this note?", isPresented: Binding(get: { removingNote != nil }, set: { if !$0 { removingNote = nil } }),
+                            titleVisibility: .visible, presenting: removingNote) { note in
+            Button("Remove the note", role: .destructive) { Task { await deleteNote(note) } }
+            Button("Keep it", role: .cancel) {}
+        } message: { _ in
+            Text("The note is removed for everyone.")
+        }
+        .confirmationDialog("Remove this email?", isPresented: Binding(get: { removingOutbox != nil }, set: { if !$0 { removingOutbox = nil } }),
+                            titleVisibility: .visible, presenting: removingOutbox) { item in
+            Button("Remove it", role: .destructive) { Task { await removeOutbox(item) } }
+            Button("Keep it", role: .cancel) {}
+        } message: { _ in
+            Text("It wasn’t sent. Removing it throws it away.")
+        }
         .sheet(isPresented: $fileAsOpen) {
             if let detail {
                 NavigationStack {
@@ -53,7 +107,6 @@ struct SmartInboxThreadView: View {
         } message: {
             Text("CoPilot made this lead from the email by itself. Undoing removes the lead; the email stays in your inbox.")
         }
-        .accessibilityIdentifier("inbox.thread")
     }
 
     // MARK: Content
@@ -65,10 +118,25 @@ struct SmartInboxThreadView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(t.title).font(.wsHeadline)
                 Text(fromLine(t)).font(.wsSubheadline).foregroundStyle(.secondaryText)
+                if let line = t.stateLine() {
+                    Label(line.text, systemImage: line.systemImage)
+                        .font(.wsFootnote.weight(.medium))
+                        .foregroundStyle(line.tone.textColor)
+                        .accessibilityIdentifier("inbox.state")
+                }
+                if let assignee = t.assignee {
+                    Label(assignee.uuid == me ? "Given to you" : "Given to \(assignee.displayName)", systemImage: "person.crop.circle")
+                        .font(.wsFootnote)
+                        .foregroundStyle(.secondaryText)
+                        .accessibilityIdentifier("inbox.assignee")
+                }
             }
             .padding(.vertical, 2)
             .accessibilityElement(children: .combine)
-            if canUpdate { actionRow(d) }
+            if canUpdate {
+                replyRow(d)
+                actionRow(d)
+            }
         }
 
         if let lookalike = t.flags.lookalike {
@@ -99,6 +167,9 @@ struct SmartInboxThreadView: View {
                 .accessibilityIdentifier("inbox.unverifiedSender")
             }
         }
+
+        draftSection(d)
+        outboxSection(d)
 
         sortedSection(d)
 
@@ -149,11 +220,151 @@ struct SmartInboxThreadView: View {
                 Text("No emails in this conversation yet.").foregroundStyle(.secondaryText)
             }
             ForEach(Array(d.messages.enumerated()), id: \.element.id) { index, message in
-                SmartInboxMessageRow(message: message, startsOpen: index >= d.messages.count - 2)
+                SmartInboxMessageRow(message: message, startsOpen: index >= d.messages.count - 2, opening: opening) { file, offset in
+                    Task { await openAttachment(message, file, offset: offset) }
+                }
             }
         } header: {
             Text(d.messages.count == 1 ? "The email" : "The emails (\(d.messages.count))")
         }
+
+        notesSection(d)
+    }
+
+    // MARK: Phase 2 sections
+
+    /// Reply, reply all, forward; or why this conversation can't be answered from here.
+    @ViewBuilder
+    private func replyRow(_ d: SmartInboxThreadDetail) -> some View {
+        if let reply = d.reply {
+            if reply.canSend {
+                HStack(spacing: 8) {
+                    replyButton(.reply, d)
+                    if reply.replyAllAddsPeople { replyButton(.replyAll, d) }
+                    replyButton(.forward, d)
+                }
+                .padding(.vertical, 2)
+            } else if let why = reply.whyNot?.trimmedOrNil {
+                Label(why, systemImage: "exclamationmark.triangle")
+                    .font(.wsFootnote)
+                    .foregroundStyle(Tone.warning.textColor)
+                    .accessibilityIdentifier("inbox.cantReply")
+            }
+        }
+    }
+
+    private func replyButton(_ mode: SmartInboxSendMode, _ d: SmartInboxThreadDetail) -> some View {
+        Button { composing = SmartInboxCompose.prefill(d, mode: mode) } label: {
+            Label(mode.title, systemImage: mode.systemImage)
+                .font(.wsSubheadline.weight(.medium))
+                .frame(maxWidth: .infinity, minHeight: 36)
+        }
+        .buttonStyle(.bordered)
+        .disabled(busy != nil)
+        .accessibilityIdentifier("inbox.\(mode.rawValue)")
+    }
+
+    @ViewBuilder
+    private func draftSection(_ d: SmartInboxThreadDetail) -> some View {
+        let canAsk = canUpdate && (d.reply?.canSend ?? false)
+        if d.draft != nil || canAsk {
+            Section {
+                SmartInboxDraftCard(draft: d.draft, canAsk: canAsk, asking: busy == "draft") { instructions in
+                    Task { await askDraft(instructions) }
+                } use: {
+                    var state = SmartInboxCompose.prefill(d, mode: .reply)
+                    if let text = d.draft?.text { state.text = text; state.draftText = text }
+                    composing = state
+                }
+            } header: {
+                Text("AI draft")
+            }
+        }
+    }
+
+    /// Emails failed or on their way (this person's own queued ones are in the sending bar at the bottom).
+    @ViewBuilder
+    private func outboxSection(_ d: SmartInboxThreadDetail) -> some View {
+        let shown = d.outbox.filter { !($0.isQueued && $0.mine) }
+        if !shown.isEmpty {
+            Section("Sending") {
+                ForEach(shown) { item in
+                    SmartInboxOutboxRow(item: item, canAct: canUpdate && (item.mine || canManage), busy: busy == "outbox:\(item.uuid)") {
+                        Task { await retryOutbox(item) }
+                    } remove: {
+                        removingOutbox = item
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func notesSection(_ d: SmartInboxThreadDetail) -> some View {
+        if canUpdate || !d.notes.isEmpty {
+            Section {
+                ForEach(d.notes) { note in
+                    SmartInboxNoteRow(note: note)
+                        .contextMenu {
+                            if canUpdate, note.mine || canManage {
+                                Button(role: .destructive) { removingNote = note } label: { Label("Remove the note", systemImage: "trash") }
+                            }
+                        }
+                        .swipeActions {
+                            if canUpdate, note.mine || canManage {
+                                Button(role: .destructive) { removingNote = note } label: { Label("Remove", systemImage: "trash") }
+                            }
+                        }
+                }
+                if canUpdate {
+                    TextField("Add a note for your team", text: $noteText, axis: .vertical)
+                        .lineLimit(1...6)
+                        .accessibilityIdentifier("inbox.note.text")
+                    if noteText.trimmedOrNil != nil {
+                        Button { Task { await addNote() } } label: {
+                            HStack {
+                                Label("Add the note", systemImage: "note.text.badge.plus")
+                                if busy == "note" { Spacer(); ProgressView() }
+                            }
+                            .frame(minHeight: 44)
+                        }
+                        .disabled(busy != nil)
+                        .accessibilityIdentifier("inbox.note.add")
+                    }
+                }
+            } header: {
+                Text("Notes for your team")
+            } footer: {
+                Text("Only people in your workspace see notes. They’re never sent to the customer.")
+            }
+        }
+    }
+
+    /// The undo window for each email this person just sent from here (or left queued earlier).
+    @ViewBuilder
+    private var sendingBars: some View {
+        let bars = sendingItems
+        if !bars.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(bars, id: \.uuid) { bar in
+                    SmartInboxSendingBar(label: bar.label, deadline: bar.deadline, undoing: undoing == bar.uuid) {
+                        Task { await undoSend(bar.uuid) }
+                    }
+                }
+            }
+        }
+    }
+
+    private struct SendingItem { let uuid: String; let label: String; let deadline: Date }
+
+    /// Just sent (the local countdown) plus this person's queued emails the server knows about.
+    private var sendingItems: [SendingItem] {
+        var items = pending.map { SendingItem(uuid: $0.outboxUuid, label: $0.label, deadline: $0.deadline) }
+        let known = Set(items.map(\.uuid))
+        for item in detail?.outbox ?? [] where item.isQueued && item.mine && !known.contains(item.uuid) {
+            items.append(SendingItem(uuid: item.uuid, label: "To \(item.recipients)", deadline: item.sendAfter ?? Date()))
+        }
+        return items
     }
 
     private func fromLine(_ t: SmartInboxThread) -> String {
@@ -305,6 +516,13 @@ struct SmartInboxThreadView: View {
 
     private func moreMenu(_ d: SmartInboxThreadDetail) -> some View {
         Menu {
+            if d.reply?.canSend ?? false {
+                Button { composing = SmartInboxCompose.prefill(d, mode: .forward) } label: {
+                    Label("Forward", systemImage: SmartInboxSendMode.forward.systemImage)
+                }
+            }
+            assignMenu(d)
+            snoozeMenu(d)
             Button { fileAsOpen = true } label: { Label("File as…", systemImage: "folder") }
             if !d.thread.unread {
                 Button {
@@ -316,6 +534,47 @@ struct SmartInboxThreadView: View {
         }
         .disabled(busy != nil)
         .accessibilityIdentifier("inbox.more")
+    }
+
+    /// Give it to someone who can see the inbox (they're told), take it yourself, or give it back.
+    @ViewBuilder
+    private func assignMenu(_ d: SmartInboxThreadDetail) -> some View {
+        let current = d.thread.assignee?.uuid
+        Menu {
+            if let me, current != me {
+                Button { Task { await assign(me, name: "you") } } label: { Label("Me", systemImage: "person.fill") }
+            }
+            ForEach(members.filter { $0.uuid != me }) { person in
+                Button { Task { await assign(person.uuid, name: person.displayName) } } label: {
+                    if person.uuid == current { Label(person.displayName, systemImage: "checkmark") } else { Text(person.displayName) }
+                }
+            }
+            if current != nil {
+                Button(role: .destructive) { Task { await assign(nil, name: nil) } } label: { Label("Nobody", systemImage: "person.slash") }
+            }
+        } label: {
+            Label(current == nil ? "Give to…" : "Give to someone else…", systemImage: "person.crop.circle.badge.plus")
+        }
+        .accessibilityIdentifier("inbox.assign")
+    }
+
+    @ViewBuilder
+    private func snoozeMenu(_ d: SmartInboxThreadDetail) -> some View {
+        if d.thread.isSnoozed {
+            Button {
+                Task { await run("snooze", "Back in your inbox.") { try await services.inboxAPI().unsnooze(uuid) } }
+            } label: { Label("Bring it back now", systemImage: "sun.max") }
+        } else if !d.thread.isDone {
+            Menu {
+                ForEach(SmartInboxSnoozePreset.allCases) { preset in
+                    Button { Task { await snooze(preset) } } label: { Label(preset.label, systemImage: preset.systemImage) }
+                }
+                Button { snoozePicking = true } label: { Label("Choose a day and time…", systemImage: "calendar.badge.clock") }
+            } label: {
+                Label("Snooze", systemImage: "moon.zzz")
+            }
+            .accessibilityIdentifier("inbox.snooze")
+        }
     }
 
     private func busyLabel(_ key: String, _ title: String, systemImage: String) -> some View {
@@ -333,7 +592,9 @@ struct SmartInboxThreadView: View {
             detail = try await services.inboxAPI().thread(uuid)
             loadError = nil
         } catch {
-            if detail == nil { loadError = error.asAPIError } else { feedback = .failed(error.asAPIError) }
+            let apiError = error.asAPIError
+            if case .cancelled = apiError { return }
+            if detail == nil { loadError = apiError } else { feedback = .failed(apiError) }
         }
     }
 
@@ -391,15 +652,191 @@ struct SmartInboxThreadView: View {
             try await services.inboxAPI().undoLead(uuid)
         }
     }
+
+    // MARK: Phase 2 actions
+
+    /// Who it can be given to, and the mailboxes (their signatures), once per visit.
+    private func loadTeam() async {
+        guard canUpdate else { return }
+        async let people = services.inboxAPI().members()
+        async let summary = services.inboxAPI().summary()
+        members = (try? await people) ?? []
+        mailboxes = (try? await summary)?.mailboxes ?? []
+    }
+
+    private func queuedSend(_ queued: SmartInboxQueued, _ state: SmartInboxComposeState) {
+        composing = nil
+        let send = SmartInboxPendingSend(queued, state: state)
+        pending.removeAll { $0.outboxUuid == send.outboxUuid }
+        pending.append(send)
+        feedback = queued.undoSeconds > 0 ? .none : .done("Sent.")
+        Task { await load() }
+    }
+
+    private func undoSend(_ outbox: String) async {
+        undoing = outbox
+        defer { undoing = nil }
+        let snapshot = pending.first { $0.outboxUuid == outbox }?.snapshot
+        do {
+            let back = try await services.inboxAPI().undo(outbox: outbox)
+            pending.removeAll { $0.outboxUuid == outbox }
+            var state = SmartInboxCompose.restore(back, threadUuid: uuid)
+            // The server keeps the text; the messageUuid answered and the draft words only live here.
+            if let snapshot {
+                state.messageUuid = snapshot.messageUuid
+                if back.draft != nil { state.draftText = snapshot.draftText }
+            }
+            feedback = .none
+            await load()
+            composing = state
+        } catch {
+            pending.removeAll { $0.outboxUuid == outbox }
+            feedback = .failed(error.asAPIError)
+            await load()
+        }
+    }
+
+    /// When an undo window ends, look again a moment later: by then it has gone (or failed, and says so). If the
+    /// server's sender hasn't got to it yet, keep looking every few seconds for a minute.
+    private func watchSends() async {
+        var late = 0
+        while !Task.isCancelled, late < 20 {
+            guard let next = sendingItems.map(\.deadline).min() else { return }
+            if next < Date() { late += 1 }
+            try? await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow) + 3))
+            guard !Task.isCancelled else { return }
+            pending.removeAll { $0.deadline.addingTimeInterval(2) < Date() }
+            await load()
+        }
+    }
+
+    private var draftPollKey: String { detail?.draft?.isWorking == true ? "working:\(detail?.draft?.at?.timeIntervalSince1970 ?? 0)" : "idle" }
+
+    /// While the AI writes, look every few seconds (for up to two minutes).
+    private func pollDraft() async {
+        guard detail?.draft?.isWorking == true else { return }
+        for _ in 0..<40 {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            if let fresh = try? await services.inboxAPI().thread(uuid) {
+                detail = fresh
+                if fresh.draft?.isWorking != true { return }
+            }
+        }
+    }
+
+    private func askDraft(_ instructions: String?) async {
+        await run("draft", "Writing a draft. It shows here in a moment.") {
+            try await services.inboxAPI().requestDraft(uuid, instructions: instructions)
+        }
+    }
+
+    private func retryOutbox(_ item: SmartInboxOutboxItem) async {
+        busy = "outbox:\(item.uuid)"
+        defer { busy = nil }
+        do {
+            try await services.inboxAPI().retry(outbox: item.uuid)
+            feedback = .done("Sending it again.")
+            await load()
+        } catch {
+            feedback = .failed(error.asAPIError)
+        }
+    }
+
+    private func removeOutbox(_ item: SmartInboxOutboxItem) async {
+        busy = "outbox:\(item.uuid)"
+        defer { busy = nil }
+        do {
+            try await services.inboxAPI().remove(outbox: item.uuid)
+            feedback = .done("Removed. It wasn’t sent.")
+            await load()
+        } catch {
+            feedback = .failed(error.asAPIError)
+        }
+    }
+
+    private func assign(_ user: String?, name: String?) async {
+        let text = user == nil ? "Nobody has it now." : (user == me ? "It’s yours now." : "Given to \(name ?? "them"). They’ve been told.")
+        await run("assign", text) { try await services.inboxAPI().assign(uuid, to: user) }
+    }
+
+    private func snooze(_ preset: SmartInboxSnoozePreset) async {
+        busy = "snooze"
+        defer { busy = nil }
+        do {
+            let updated = try await services.inboxAPI().snooze(uuid, preset: preset)
+            detail = updated
+            feedback = .done("Snoozed until \(SmartInboxThread.when(updated.thread.snoozedUntil)). It comes back by itself then.")
+        } catch {
+            feedback = .failed(error.asAPIError)
+        }
+    }
+
+    private func addNote() async {
+        guard let text = noteText.trimmedOrNil else { return }
+        guard text.count <= SmartInboxNote.limit else {
+            feedback = .failed(ResourceService.problem(422, "A note can be 5,000 characters at most."))
+            return
+        }
+        busy = "note"
+        defer { busy = nil }
+        do {
+            _ = try await services.inboxAPI().addNote(uuid, body: text)
+            noteText = ""
+            feedback = .done("Note added. Only your team sees it.")
+            await load()
+        } catch {
+            feedback = .failed(error.asAPIError)
+        }
+    }
+
+    private func deleteNote(_ note: SmartInboxNote) async {
+        do {
+            try await services.inboxAPI().deleteNote(note.uuid)
+            feedback = .done("Note removed.")
+            await load()
+        } catch {
+            feedback = .failed(error.asAPIError)
+        }
+    }
+
+    /// Fetch the file from the mailbox, save it, and open it with Quick Look (never as a web page).
+    private func openAttachment(_ message: SmartInboxMessage, _ file: SmartInboxAttachment, offset: Int) async {
+        let index = file.index ?? offset
+        let key = "\(message.uuid):\(index)"
+        guard opening == nil else { return }
+        opening = key
+        defer { opening = nil }
+        do {
+            let (data, name) = try await services.inboxAPI().attachment(message: message.uuid, index: index)
+            previewURL = try SmartInboxFiles.save(data, name: name ?? file.name, fallback: "Attachment \(index + 1)", message: message.uuid)
+        } catch let error as APIError {
+            feedback = .failed(error)
+        } catch {
+            feedback = .failed(ResourceService.problem(500, "That file couldn’t be saved on this device. Try again."))
+        }
+    }
 }
 
-/// One email: who, when, to whom, the text (long text folds), attachments by name.
+/// The composer's sheet item.
+private struct ComposeSheet: Identifiable {
+    let state: SmartInboxComposeState
+    var id: String { "\(state.mode.rawValue)|\(state.threadUuid ?? "")|\(state.restored)" }
+}
+
+/// One email: who, when, to whom, the text (long text folds), and its files (tap one to open it).
 struct SmartInboxMessageRow: View {
     let message: SmartInboxMessage
+    /// "message:index" of the file being fetched.
+    var opening: String?
+    var openFile: ((SmartInboxAttachment, Int) -> Void)?
     @State private var open: Bool
 
-    init(message: SmartInboxMessage, startsOpen: Bool) {
+    init(message: SmartInboxMessage, startsOpen: Bool, opening: String? = nil,
+         openFile: ((SmartInboxAttachment, Int) -> Void)? = nil) {
         self.message = message
+        self.opening = opening
+        self.openFile = openFile
         _open = State(initialValue: startsOpen)
     }
 
@@ -422,10 +859,13 @@ struct SmartInboxMessageRow: View {
                         .textSelection(.enabled)
                 }
                 if !message.attachments.isEmpty {
-                    ForEach(Array(message.attachments.enumerated()), id: \.offset) { _, attachment in
-                        Label("\(attachment.name ?? "Attachment")\(size(attachment.size))", systemImage: "paperclip")
-                            .font(.wsFootnote).foregroundStyle(.secondaryText)
+                    ForEach(Array(message.attachments.enumerated()), id: \.offset) { offset, attachment in
+                        fileRow(attachment, offset: offset)
                     }
+                }
+                if message.isOutgoing, let sentBy = message.sentBy {
+                    Label("Sent from OpsAPI by \(sentBy.displayName)", systemImage: "paperplane")
+                        .font(.wsCaption).foregroundStyle(.secondaryText)
                 }
                 if message.aiStatus == "failed", let why = message.aiError {
                     Text(why).font(.wsFootnote).foregroundStyle(.secondaryText)
@@ -442,7 +882,8 @@ struct SmartInboxMessageRow: View {
                 if message.fromName != nil, let address = message.fromAddress {
                     Text(address).font(.wsCaption).foregroundStyle(.secondaryText)
                 }
-                if message.senderVerified {
+                // Only theirs: the badge says the other side really sent it, which says nothing on our own email.
+                if message.senderVerified, !message.isOutgoing {
                     Label("Verified sender", systemImage: "checkmark.seal.fill")
                         .font(.wsCaption).foregroundStyle(Tone.success.textColor)
                         .accessibilityHint("The sender’s email provider confirmed this email really came from this address.")
@@ -451,6 +892,28 @@ struct SmartInboxMessageRow: View {
                     Text(text).font(.wsCaption).foregroundStyle(.secondaryText).lineLimit(2)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func fileRow(_ attachment: SmartInboxAttachment, offset: Int) -> some View {
+        let label = "\(attachment.title)\(size(attachment.size))"
+        if let openFile {
+            Button { openFile(attachment, offset) } label: {
+                HStack {
+                    Label(label, systemImage: "paperclip").font(.wsFootnote).multilineTextAlignment(.leading)
+                    Spacer()
+                    if opening == "\(message.uuid):\(attachment.index ?? offset)" { ProgressView() }
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .disabled(opening != nil)
+            .accessibilityHint("Opens the file")
+            .accessibilityIdentifier("inbox.attachment.\(attachment.index ?? offset)")
+        } else {
+            Label(label, systemImage: "paperclip").font(.wsFootnote).foregroundStyle(.secondaryText)
         }
     }
 

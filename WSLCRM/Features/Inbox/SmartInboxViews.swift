@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The Inbox (`/dashboard/inbox`): every email to the business, kept as conversations and sorted. Folders at the top,
-/// search across every folder, a conversation opens on its own screen. Nothing is ever sent from here.
+/// The Inbox (`/dashboard/inbox`): every email to the business, kept as conversations and sorted. Folders at the top
+/// (Waiting on you puts the most overdue first), search across every folder, a conversation opens on its own screen,
+/// and New email writes one from a business mailbox. Only a person pressing Send sends anything.
 struct SmartInboxHomeView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.services) private var services
@@ -17,10 +18,16 @@ struct SmartInboxHomeView: View {
     @State private var settingsOpen = false
     @State private var hasAppeared = false
     @State private var request = 0
+    @State private var composing: SmartInboxComposeState?
+    @State private var pending: [SmartInboxPendingSend] = []
+    @State private var undoing: String?
+    @State private var feedback: Feedback = .none
+    @State private var checkingReplies = false
 
     private var key: String { "\(folder.rawValue)|\(search.trimmingCharacters(in: .whitespacesAndNewlines))" }
     private var searching: Bool { !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var canManage: Bool { session.permissions.can(.manage, moduleName: SmartInboxAPI.module) }
+    private var canUpdate: Bool { session.permissions.can(.update, moduleName: SmartInboxAPI.module) }
 
     var body: some View {
         List {
@@ -29,6 +36,9 @@ struct SmartInboxHomeView: View {
             }
             if let summary {
                 SmartInboxMailboxNotices(summary: summary)
+                if summary.unansweredImported > 0, !searching, folder == .needsYou || folder == .waiting {
+                    unansweredSection(summary)
+                }
                 if onboarding(summary) {
                     Section { SmartInboxConnectEmail() }
                 } else if !searching, folder == .needsYou, let scorecard = summary.scorecard {
@@ -39,10 +49,25 @@ struct SmartInboxHomeView: View {
                 threadSection
             }
         }
+        // On the List itself: after the insets it would replace the ids of the bars inside them.
+        .accessibilityIdentifier("inbox.home")
         .overlay { if shownKey != key, loadError == nil { SkeletonList() } }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if !searching { SmartInboxFolderBar(selection: $folder, counts: summary?.counts) }
+            VStack(spacing: 0) {
+                if !searching { SmartInboxFolderBar(selection: $folder, counts: summary?.counts) }
+                FeedbackBar(feedback: feedback)
+            }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                ForEach(pending) { send in
+                    SmartInboxSendingBar(label: send.label, deadline: send.deadline, undoing: undoing == send.outboxUuid) {
+                        Task { await undoSend(send) }
+                    }
+                }
+            }
+        }
+        .task(id: pending.map(\.outboxUuid)) { await watchSends() }
         .navigationTitle("Inbox")
         .searchable(text: $search, prompt: "Names, addresses, subjects")
         .task(id: key) {
@@ -59,9 +84,26 @@ struct SmartInboxHomeView: View {
             hasAppeared = true
         }
         .toolbar {
+            if canUpdate {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { composing = SmartInboxComposeState(mode: .new) } label: {
+                        Label("New email", systemImage: SmartInboxSendMode.new.systemImage)
+                    }
+                    .accessibilityIdentifier("inbox.compose.new")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { settingsOpen = true } label: { Label("Inbox settings", systemImage: "gearshape") }
                     .accessibilityIdentifier("inbox.settings")
+            }
+        }
+        .sheet(item: Binding(get: { composing.map(NewEmailSheet.init) }, set: { if $0 == nil { composing = nil } })) { sheet in
+            NavigationStack {
+                SmartInboxComposer(state: sheet.state, detail: nil, mailboxes: summary?.mailboxes ?? []) { queued, sent in
+                    composing = nil
+                    pending.append(SmartInboxPendingSend(queued, state: sent))
+                    feedback = queued.undoSeconds > 0 ? .none : .done("Sent.")
+                }
             }
         }
         .sheet(isPresented: $settingsOpen) {
@@ -69,7 +111,6 @@ struct SmartInboxHomeView: View {
                 SmartInboxSettingsView(canManage: canManage, summary: summary) { Task { await reload(quiet: true) } }
             }
         }
-        .accessibilityIdentifier("inbox.home")
     }
 
     @ViewBuilder
@@ -111,6 +152,52 @@ struct SmartInboxHomeView: View {
         }
     }
 
+    /// "3 enquiries from the last 30 days have no reply", and (owners and admins) a way to find replies already
+    /// sent straight from Gmail or Outlook, so those leave the list.
+    @ViewBuilder
+    private func unansweredSection(_ summary: SmartInboxSummary) -> some View {
+        let n = summary.unansweredImported
+        let readable = summary.mailboxes.filter(\.seesSent)
+        let checking = !readable.isEmpty && readable.allSatisfy { $0.importState?.isBusy ?? false }
+        Section {
+            Label {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(n == 1 ? "1 enquiry from the last 30 days has no reply." : "\(n) enquiries from the last 30 days have no reply.")
+                        .font(.wsSubheadline.weight(.semibold))
+                    if canManage, !readable.isEmpty {
+                        Text(checking ? "Checking for replies you sent from \(Self.sentFrom(readable))…"
+                             : "If you answered some in \(Self.sentFrom(readable)), check for those replies and they leave this list.")
+                            .font(.wsFootnote).foregroundStyle(.secondaryText)
+                    }
+                }
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Tone.warning.textColor)
+            }
+            .accessibilityIdentifier("inbox.unanswered")
+            if folder != .waiting {
+                Button { folder = .waiting } label: { Label("Show them", systemImage: "clock.badge.exclamationmark") }
+                    .frame(minHeight: 44)
+            }
+            if canManage, !readable.isEmpty, !checking {
+                Button { Task { await checkReplies(readable) } } label: {
+                    HStack {
+                        Label("Check for replies sent from \(Self.sentFrom(readable))", systemImage: "arrow.triangle.2.circlepath")
+                        if checkingReplies { Spacer(); ProgressView() }
+                    }
+                    .frame(minHeight: 44)
+                }
+                .disabled(checkingReplies)
+                .accessibilityIdentifier("inbox.checkReplies")
+            }
+        }
+    }
+
+    /// "Gmail", "Outlook", "Gmail or Outlook".
+    static func sentFrom(_ boxes: [SmartInboxMailbox]) -> String {
+        let google = boxes.contains { $0.provider == "google" }, microsoft = boxes.contains { $0.provider == "microsoft" }
+        return google && microsoft ? "Gmail or Outlook" : microsoft ? "Outlook" : "Gmail"
+    }
+
     /// No mailbox keeps every email and there's no mail yet: say how to start.
     private func onboarding(_ summary: SmartInboxSummary) -> Bool {
         !summary.capturing && !summary.counts.anyMail && !searching && shownKey == key && items.isEmpty
@@ -149,6 +236,56 @@ struct SmartInboxHomeView: View {
         }
     }
 
+    private func checkReplies(_ boxes: [SmartInboxMailbox]) async {
+        checkingReplies = true
+        defer { checkingReplies = false }
+        var started = 0
+        var lastError: APIError?
+        for box in boxes where !(box.importState?.isBusy ?? false) {
+            do {
+                try await services.inboxAPI().importOlder(mailbox: box.uuid)
+                started += 1
+            } catch {
+                lastError = error.asAPIError
+            }
+        }
+        if started > 0 {
+            feedback = .done("Checking the last 30 days for replies sent from \(Self.sentFrom(boxes)). Conversations you "
+                + "already answered move to “Waiting on them”.")
+        } else if let lastError {
+            feedback = .failed(lastError)
+        }
+        await loadSummary()
+    }
+
+    /// Stop a new email going; it comes back in the composer to edit.
+    private func undoSend(_ send: SmartInboxPendingSend) async {
+        undoing = send.outboxUuid
+        defer { undoing = nil }
+        do {
+            let back = try await services.inboxAPI().undo(outbox: send.outboxUuid)
+            pending.removeAll { $0.outboxUuid == send.outboxUuid }
+            var state = SmartInboxCompose.restore(back, threadUuid: nil)
+            if state.accountUuid == nil { state.accountUuid = send.snapshot.accountUuid }
+            feedback = .none
+            await reload(quiet: true)
+            composing = state
+        } catch {
+            pending.removeAll { $0.outboxUuid == send.outboxUuid }
+            feedback = .failed(error.asAPIError)
+        }
+    }
+
+    /// When an undo window ends, the email has gone: the bar goes and the lists catch up.
+    private func watchSends() async {
+        while !Task.isCancelled, let next = pending.map(\.deadline).min() {
+            try? await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow) + 3))
+            guard !Task.isCancelled else { return }
+            pending.removeAll { $0.deadline.addingTimeInterval(2) < Date() }
+            await reload(quiet: true)
+        }
+    }
+
     private func loadMore() async {
         guard page.hasMore, !loadingMore else { return }
         loadingMore = true
@@ -166,6 +303,12 @@ struct SmartInboxHomeView: View {
     }
 }
 
+/// The new-email composer's sheet item.
+private struct NewEmailSheet: Identifiable {
+    let state: SmartInboxComposeState
+    var id: String { "new|\(state.restored)" }
+}
+
 /// The folders, with how many are waiting in each.
 struct SmartInboxFolderBar: View {
     @Binding var selection: SmartInboxFolder
@@ -177,6 +320,7 @@ struct SmartInboxFolderBar: View {
                 ForEach(SmartInboxFolder.allCases) { folder in
                     let on = folder == selection
                     let count = folder.count(in: counts) ?? 0
+                    let late = folder == .waiting && (counts?.overdue ?? 0) > 0
                     Button {
                         selection = folder
                     } label: {
@@ -187,7 +331,10 @@ struct SmartInboxFolderBar: View {
                                 Text("\(count)")
                                     .font(.wsCaption.weight(.semibold).monospacedDigit())
                                     .padding(.horizontal, 6).padding(.vertical, 1)
-                                    .background(on ? Color.white.opacity(0.25) : Color(.tertiarySystemFill), in: Capsule())
+                                    .foregroundStyle(late || on ? Color.white : Color.primary)
+                                    // The darker red: white on it stays readable (4.5:1).
+                                    .background(late ? Tone.danger.textColor : (on ? Color.white.opacity(0.25) : Color(.tertiarySystemFill)),
+                                                in: Capsule())
                             }
                         }
                         .font(.wsSubheadline.weight(on ? .semibold : .regular))
@@ -197,7 +344,8 @@ struct SmartInboxFolderBar: View {
                         .background(on ? Color.accentColor : Color(.secondarySystemFill), in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(count > 0 ? "\(folder.label), \(count)" : folder.label)
+                    .accessibilityLabel(late ? "\(folder.label), \(count), \(counts?.overdue ?? 0) overdue"
+                                        : count > 0 ? "\(folder.label), \(count)" : folder.label)
                     .accessibilityAddTraits(on ? .isSelected : [])
                     .accessibilityIdentifier("inbox.folder.\(folder.rawValue)")
                 }
@@ -254,6 +402,13 @@ struct SmartInboxThreadRow: View {
             }
             ForEach(thread.flags.warnings, id: \.self) { warning in
                 Label(warning.label, systemImage: "exclamationmark.circle").foregroundStyle(Tone.warning.textColor)
+            }
+            if let chip = thread.stateChip() {
+                Label(chip.text, systemImage: chip.tone == .danger ? "exclamationmark.circle.fill" : "clock")
+                    .foregroundStyle(chip.tone.textColor)
+            }
+            if let assignee = thread.assignee {
+                Label(assignee.displayName, systemImage: "person.crop.circle").foregroundStyle(.secondaryText)
             }
             if thread.lead != nil {
                 Label("Lead", systemImage: "person.crop.circle.badge.plus").foregroundStyle(Tone.success.textColor)
