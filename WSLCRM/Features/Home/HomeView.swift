@@ -16,6 +16,8 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var digest = HomeDigest()
+    /// Smart Inbox: the morning briefing and every next step.
+    @State private var day = SmartInboxDayModel()
     @State private var editingHome = false
     @State private var showingProfile = false
     @State private var showingCapture = false
@@ -65,12 +67,14 @@ struct HomeView: View {
         .wsRefreshable {
             await session.reloadPermissions()
             await digest.load(session: session, services: services)
+            await loadDay()
             await invitations.load(services.workspace())
             await notifications.load(services.workspace(), workspace: session.workspace?.uuid)
             await loadLastRequest()
         }
         .task(id: session.workspace?.uuid) {
             await digest.load(session: session, services: services)
+            await loadDay()
             await invitations.load(services.workspace())
             await notifications.load(services.workspace(), workspace: session.workspace?.uuid)
             isDeliveryPartner = await MyDeliveries.isPartner(services)
@@ -82,6 +86,8 @@ struct HomeView: View {
             if notifications.hasLoaded {
                 Task { await notifications.load(services.workspace(), workspace: session.workspace?.uuid) }
             }
+            // A step may have been dealt with elsewhere.
+            if day.hasLoaded { Task { await loadDay() } }
         }
         .sheet(isPresented: $showingNotifications) {
             NotificationsView(model: notifications)
@@ -137,6 +143,8 @@ struct HomeView: View {
             MenuLoadFailedCard()
         }
         if !invitations.items.isEmpty || !invitations.feedback.isNone { invitationsSection }
+        // The morning briefing (or what it would say now), for people who see the Inbox.
+        if canSeeInbox, let briefing = day.briefing, !briefing.isEmpty { HomeBriefingPanel(answer: briefing) }
         // Delivery partners (no workspace needed): their drops, signed for on delivery.
         if isDeliveryPartner {
             NavigationLink(value: NativeScreenRoute(SalesScreen.myDeliveries)) {
@@ -154,6 +162,8 @@ struct HomeView: View {
         if !digest.leadsReplied.isEmpty || !digest.leadsFresh.isEmpty {
             HomeLeadsPanel(replied: digest.leadsReplied, fresh: digest.leadsFresh)
         }
+        // Everything to do now, late first: replies waiting, lead steps, follow-ups, bills.
+        if !day.rows.isEmpty { HomeNextStepsPanel(model: day) }
         // To-dos the team gave this person on customers and leads.
         if !digest.recordTodos.isEmpty {
             HomeTodosPanel(todos: digest.recordTodos, total: digest.recordTodosTotal, overdue: digest.recordTodosOverdue,
@@ -175,6 +185,16 @@ struct HomeView: View {
                                 isDeliveryPartner: isDeliveryPartner) {
             NoAccessCard()
         }
+    }
+
+    // MARK: Smart Inbox
+
+    private var canSeeInbox: Bool { session.permissions.can(.read, moduleName: SmartInboxAPI.module) }
+
+    /// Steps are for every member (each part by permission); the briefing needs the Inbox.
+    private func loadDay() async {
+        guard session.workspace != nil else { return }
+        await day.load(services: services, briefing: canSeeInbox)
     }
 
     // MARK: Command box

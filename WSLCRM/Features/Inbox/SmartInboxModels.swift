@@ -418,6 +418,8 @@ struct SmartInboxMessage: Decodable, Sendable, Identifiable, Equatable {
     var id: String { uuid }
     var isOutgoing: Bool { direction == "out" }
     var sender: String { fromName?.trimmedOrNil ?? fromAddress?.trimmedOrNil ?? "Unknown sender" }
+    /// Phase 3: AutoPilot's thank-you email (the inbox sent it, not a person).
+    var sentByAutoPilot: Bool { sentBy?.uuid == "autopilot" }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -513,6 +515,8 @@ struct SmartInboxThreadDetail: Decodable, Sendable, Equatable {
     var draft: SmartInboxDraft?
     /// How a reply would go (from which mailbox, to whom), or why it can't.
     var reply: SmartInboxReplyInfo?
+    /// Phase 3: bills read from its PDF attachments.
+    var bills: [SmartInboxBill]
 
     init(from decoder: Decoder) throws {
         thread = try SmartInboxThread(from: decoder)
@@ -526,9 +530,13 @@ struct SmartInboxThreadDetail: Decodable, Sendable, Equatable {
         outbox = c.decodeLossyArray(SmartInboxOutboxItem.self, forKey: .outbox)
         draft = try? c.decodeIfPresent(SmartInboxDraft.self, forKey: .draft)
         reply = try? c.decodeIfPresent(SmartInboxReplyInfo.self, forKey: .reply)
+        bills = c.decodeLossyArray(SmartInboxBill.self, forKey: .bills)
     }
 
-    enum CodingKeys: String, CodingKey { case messages, links, decisions, leadUuid, notes, outbox, draft, reply }
+    enum CodingKeys: String, CodingKey { case messages, links, decisions, leadUuid, notes, outbox, draft, reply, bills }
+
+    /// AutoPilot's thank-you email, waiting to go (anyone who can update the inbox may stop it).
+    var pendingAck: SmartInboxOutboxItem? { outbox.first { $0.autopilot && $0.isQueued } }
 
     /// The email a reply answers or a forward sends on: the newest from them, else the newest.
     var answeredMessage: SmartInboxMessage? { messages.last { !$0.isOutgoing } ?? messages.last }
@@ -748,6 +756,16 @@ struct SmartInboxSettings: Codable, Sendable, Equatable {
     var draftsEnabled = true
     /// What drafts may use: opening hours, delivery areas, terms (4,000 characters).
     var businessFacts = ""
+    /// Phase 3. AutoPilot may send its thank-you email (false stops it whatever the mode).
+    var autosend = true
+    /// 1–60: how long the thank-you email waits in the conversation, so someone can stop it.
+    var ackDelayMinutes = 5
+    /// The thank-you email, in the business's own words: must hold {reply_by}; {first_name} is optional. No links.
+    var ackText = "Hi {first_name},\n\nThank you for your email. We've got your enquiry and will reply by {reply_by}."
+    /// Read PDF bills and match them to purchase orders.
+    var billsEnabled = true
+    /// Each person's morning briefing (each can switch theirs off).
+    var briefingEnabled = true
 
     static let businessFactsLimit = 4_000
 
@@ -776,6 +794,11 @@ struct SmartInboxSettings: Codable, Sendable, Equatable {
         }
         draftsEnabled = c.decodeFlexibleBool(forKey: .draftsEnabled) ?? true
         businessFacts = c.decodeFlexibleString(forKey: .businessFacts) ?? ""
+        autosend = c.decodeFlexibleBool(forKey: .autosend) ?? true
+        ackDelayMinutes = c.decodeFlexibleInt(forKey: .ackDelayMinutes) ?? 5
+        if let text = c.decodeFlexibleString(forKey: .ackText), !text.isEmpty { ackText = text }
+        billsEnabled = c.decodeFlexibleBool(forKey: .billsEnabled) ?? true
+        briefingEnabled = c.decodeFlexibleBool(forKey: .briefingEnabled) ?? true
     }
 
     func encode(to encoder: Encoder) throws {
@@ -795,6 +818,11 @@ struct SmartInboxSettings: Codable, Sendable, Equatable {
         try c.encode(ReplyTargets(enquiryMinutes: replyEnquiryMinutes, otherMinutes: replyOtherMinutes), forKey: .replyTargets)
         try c.encode(draftsEnabled, forKey: .draftsEnabled)
         try c.encode(businessFacts, forKey: .businessFacts)
+        try c.encode(autosend, forKey: .autosend)
+        try c.encode(ackDelayMinutes, forKey: .ackDelayMinutes)
+        try c.encode(ackText.trimmingCharacters(in: .whitespacesAndNewlines), forKey: .ackText)
+        try c.encode(billsEnabled, forKey: .billsEnabled)
+        try c.encode(briefingEnabled, forKey: .briefingEnabled)
     }
 
     /// Encoded through the snake_case strategy: `enquiry_minutes`, `other_minutes`.
@@ -806,6 +834,7 @@ struct SmartInboxSettings: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case mode, allowedModes, aiEnabled, aiProviderUuid, aiDailyCostUsd, aiDailyMax, notifyEnquiries, blockSenders
         case retentionDays, undoSeconds, replyTargets, draftsEnabled, businessFacts
+        case autosend, ackDelayMinutes, ackText, billsEnabled, briefingEnabled
     }
 }
 
@@ -822,6 +851,8 @@ struct SmartInboxSettingsBundle: Decodable, Sendable, Equatable {
     var settings: SmartInboxSettings
     var models: [SmartInboxModel]
     var modes: [String]
+    /// Phase 3: how close the inbox is to earning AutoPilot (nil from an older server: AutoPilot isn't offered).
+    var autopilot: SmartInboxAutopilotProgress?
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -829,9 +860,15 @@ struct SmartInboxSettingsBundle: Decodable, Sendable, Equatable {
         models = c.decodeLossyArray(SmartInboxModel.self, forKey: .models)
         let modes = c.decodeLossyArray(String.self, forKey: .modes)
         self.modes = modes.isEmpty ? ["pilot", "copilot"] : modes
+        autopilot = try? c.decodeIfPresent(SmartInboxAutopilotProgress.self, forKey: .autopilot)
     }
 
-    enum CodingKeys: String, CodingKey { case settings, models, modes }
+    enum CodingKeys: String, CodingKey { case settings, models, modes, autopilot }
+
+    /// The modes that can be picked: AutoPilot only once earned (or kept while it is on).
+    var openModes: [String] {
+        modes.filter { $0 != "autopilot" || autopilot?.earned == true || settings.mode == "autopilot" }
+    }
 }
 
 /// A learned rule: mail from this sender (or everyone at this domain) is filed as `route`.

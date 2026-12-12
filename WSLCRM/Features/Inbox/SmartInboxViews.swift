@@ -42,7 +42,14 @@ struct SmartInboxHomeView: View {
                 if onboarding(summary) {
                     Section { SmartInboxConnectEmail() }
                 } else if !searching, folder == .needsYou, let scorecard = summary.scorecard {
-                    Section { SmartInboxScorecardRow(scorecard: scorecard) }
+                    Section {
+                        SmartInboxScorecardRow(scorecard: scorecard)
+                        // Its own row: inside the disclosure it would take the scorecard's identifier.
+                        NavigationLink(value: NativeScreenRoute(SmartInboxAPI.measuresScreen)) {
+                            Label("How the inbox is doing", systemImage: "chart.xyaxis.line").font(.wsSubheadline)
+                        }
+                        .accessibilityIdentifier("inbox.scorecard.measures")
+                    }
                 }
             }
             if shownKey == key {
@@ -109,6 +116,8 @@ struct SmartInboxHomeView: View {
         .sheet(isPresented: $settingsOpen) {
             NavigationStack {
                 SmartInboxSettingsView(canManage: canManage, summary: summary) { Task { await reload(quiet: true) } }
+                    // The measures and a lost enquiry's conversation open inside the sheet.
+                    .withAppDestinations()
             }
         }
     }

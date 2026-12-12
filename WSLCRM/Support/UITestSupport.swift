@@ -182,7 +182,8 @@ final class UITestStubServer: @unchecked Sendable {
             case .shopkeeper: ["shop": ["manage"], "products": ["manage"], "customers": ["manage"],
                                "orders": ["manage"], "invoices": ["manage"], "crm_leads": ["manage"]]
             case .workforce: ["wf_shifts": ["read"], "wf_attendance": ["create", "update"], "wf_swaps": ["update"]]
-            case .inbox: ["inbox": ["read", "update"]]
+            // Phase 3: Nia also records suppliers' bills on purchase orders.
+            case .inbox: ["inbox": ["read", "update"], "purchase_orders": ["read", "update"]]
             }
         }
 

@@ -83,6 +83,7 @@ struct InboxNotification: Identifiable, Equatable, Sendable {
             case "workforce": return "calendar.badge.clock"
             // Smart Inbox: a new enquiry by email, or a mailbox that stopped connecting (opsapi lib/inbox).
             case "inbox.inbox_stopped": return "exclamationmark.triangle"
+            case "inbox.briefing": return "sun.max"
             case let t where t.hasPrefix("inbox."): return "tray.and.arrow.down"
             default: return "bell"
             }

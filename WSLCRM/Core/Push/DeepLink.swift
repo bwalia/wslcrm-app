@@ -14,6 +14,8 @@ import Observation
 /// Smart Inbox alerts (opsapi lib/inbox/actions.lua) carry `route: inbox`, `event: new_enquiry` and the
 /// conversation's uuid, and open from `wslcrm://inbox/<uuid>`. "An inbox stopped connecting"
 /// (lib/crm/lead-replies.lua) also says `route: inbox`, but `event: inbox_stopped` and the mailbox's uuid.
+/// The morning briefing (lib/inbox/briefing.lua) carries `route: briefing` and the briefing's uuid, and opens from
+/// `wslcrm://briefing/<uuid>`.
 struct AppDeepLink: Equatable, Sendable, Identifiable {
     enum Target: Equatable, Sendable {
         case task(String)
@@ -48,6 +50,8 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         case inbox(String)
         /// A mailbox stopped connecting: Workspace › Email, where its sign-in is fixed.
         case mailStopped
+        /// This morning's briefing.
+        case briefing(String)
 
         var isPA: Bool {
             switch self {
@@ -94,7 +98,7 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
             self.init(namespaceId: namespace, target: .chat(channel))
             return
         }
-        let records = ["lead", "customer", "order", "quote", "invoice", "inbox"]
+        let records = ["lead", "customer", "order", "quote", "invoice", "inbox", "briefing"]
         guard url.scheme == "wslcrm", let host = url.host, (["pd", "pa"] + records).contains(host) else { return nil }
         let parts = url.pathComponents.filter { $0 != "/" }
         // Exactly the parts expected: `wslcrm://inbox/a%2F..%2Fx` decodes into several, so it opens nothing.
@@ -128,6 +132,7 @@ struct AppDeepLink: Equatable, Sendable, Identifiable {
         case ("invoice", let id?): return .invoice(id)
         case ("workforce", _): return .workforce
         case ("inbox", let id?): return .inbox(id)
+        case ("briefing", let id?): return .briefing(id)
         default: return nil
         }
     }

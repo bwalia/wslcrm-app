@@ -17,6 +17,8 @@ struct SmartInboxAPI: Sendable {
     static let module = "inbox"
     static let screen = "inbox.home"
     static let perPage = 30
+    /// Phase 3: how the inbox is doing (coverage, first reply, enquiries lost, sorting, AI cost).
+    static let measuresScreen = "inbox.measures"
 
     /// One conversation, pushed by value (`NativeScreenRoute(SmartInboxAPI.threadScreen(uuid))`).
     static func threadScreen(_ uuid: String) -> String { "\(screen)?t=\(uuid)" }
@@ -151,6 +153,39 @@ struct SmartInboxAPI: Sendable {
     /// Ask the AI for a reply draft from the business's own records. It shows on the conversation as `draft`.
     func requestDraft(_ uuid: String, instructions: String?) async throws -> SmartInboxThreadDetail {
         try await data(.post("\(Self.path(uuid))/draft", json: SmartInboxDraftRequestBody(instructions: instructions?.trimmedOrNil)))
+    }
+
+    // MARK: Bills (phase 3)
+
+    /// Record a bill on a purchase order (also needs `purchase_orders` update). The PDF goes on the order as its
+    /// invoice, never shown to the supplier. A serious warning needs `confirmRisk`. The answer is the bill as it is now.
+    func recordBill(_ uuid: String, _ body: SmartInboxRecordBillBody) async throws -> SmartInboxBill {
+        try await data(.post("\(Self.base)/bills/\(uuid)/record", json: body))
+    }
+
+    /// Not a bill to record (a statement, a copy).
+    func dismissBill(_ uuid: String) async throws {
+        try await client.sendDiscardingBody(.post("\(Self.base)/bills/\(uuid)/dismiss", json: EmptyBody()))
+    }
+
+    /// Read a bill that couldn't be read once more.
+    func retryBill(_ uuid: String) async throws {
+        try await client.sendDiscardingBody(.post("\(Self.base)/bills/\(uuid)/retry", json: EmptyBody()))
+    }
+
+    // MARK: AutoPilot and measures (phase 3)
+
+    /// Stop AutoPilot's thank-you email before it goes. Nothing comes back to edit; the server logs it, and AutoPilot
+    /// has to be earned again.
+    func stopAck(outbox uuid: String) async throws {
+        try await client.sendDiscardingBody(.post("\(Self.base)/outbox/\(uuid)/undo", json: EmptyBody()))
+    }
+
+    /// Coverage, first reply, enquiries lost, sorting accuracy and AI cost over `days` (1–90).
+    func measures(days: Int = 30) async throws -> SmartInboxMeasures {
+        var q = QueryBuilder()
+        q.add("days", min(max(days, 1), 90))
+        return try await data(.get("\(Self.base)/measures", query: q.items))
     }
 
     // MARK: Settings (`inbox` manage)

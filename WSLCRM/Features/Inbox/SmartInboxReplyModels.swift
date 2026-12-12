@@ -91,8 +91,10 @@ struct SmartInboxOutboxItem: Decodable, Sendable, Equatable, Identifiable {
     var sendAfter: Date?
     /// Plain words, when it failed.
     var error: String?
-    /// The person looking asked to send it.
+    /// The person looking asked to send it (also true for AutoPilot's, which anyone may stop).
     var mine: Bool
+    /// Phase 3: AutoPilot's thank-you email. It isn't the person's own send: no undo bar, no text to edit.
+    var autopilot: Bool
 
     var id: String { uuid }
     var isQueued: Bool { status == "queued" }
@@ -109,9 +111,13 @@ struct SmartInboxOutboxItem: Decodable, Sendable, Equatable, Identifiable {
         sendAfter = try? c.decodeIfPresent(Date.self, forKey: .sendAfter)
         error = c.decodeFlexibleString(forKey: .error)
         mine = c.decodeFlexibleBool(forKey: .mine) ?? false
+        autopilot = c.decodeFlexibleBool(forKey: .autopilot) ?? false
     }
 
-    enum CodingKeys: String, CodingKey { case uuid, status, mode, to, cc, subject, sendAfter, error, mine }
+    enum CodingKeys: String, CodingKey { case uuid, status, mode, to, cc, subject, sendAfter, error, mine, autopilot }
+
+    /// One the person sent themselves and may still undo (AutoPilot's isn't: it has its own row with "Stop it").
+    var isMyQueuedSend: Bool { isQueued && mine && !autopilot }
 
     /// "priya@customer.test" / "priya@customer.test and 2 others".
     var recipients: String { SmartInboxCompose.recipientsLine(to + cc) }

@@ -35,9 +35,11 @@ struct SmartInboxSettingsView: View {
                     }
                 }
                 modeSection
+                if bundle?.autopilot != nil { thankYouSection }
                 repliesSection
                 aiSection
                 privacySection
+                billsBriefingSection
                 learnedSection
                 mailboxesSection
             }
@@ -71,21 +73,123 @@ struct SmartInboxSettingsView: View {
     private var modeSection: some View {
         Section {
             Picker("How much it does by itself", selection: $form.mode) {
-                ForEach(bundle?.modes ?? ["pilot", "copilot"], id: \.self) { mode in
-                    Text(mode == "copilot" ? "CoPilot" : "Pilot").tag(mode)
+                ForEach(bundle?.openModes ?? ["pilot", "copilot"], id: \.self) { mode in
+                    Text(Self.modeName(mode)).tag(mode)
                 }
             }
             .pickerStyle(.inline)
             .labelsHidden()
             .disabled(!canManage)
             .accessibilityIdentifier("inbox.settings.mode")
+            if let progress = bundle?.autopilot {
+                Text(progress.text)
+                    .font(.wsFootnote)
+                    .foregroundStyle(.secondaryText)
+                    .accessibilityIdentifier("inbox.settings.autopilot")
+            }
         } header: {
             Text("How much it does by itself")
         } footer: {
-            Text(form.mode == "copilot"
-                 ? "CoPilot: a clear enquiry from a verified sender becomes a lead by itself. Bills and anything unsure "
-                     + "still wait for you. It never sends an email by itself."
-                 : "Pilot: watch only. Everything is sorted and suggested; you do every action. Start here for a week.")
+            Text(Self.modeFooter(form.mode))
+        }
+    }
+
+    static func modeName(_ mode: String) -> String {
+        switch mode {
+        case "copilot": "CoPilot"
+        case "autopilot": "AutoPilot"
+        default: "Pilot"
+        }
+    }
+
+    static func modeFooter(_ mode: String) -> String {
+        switch mode {
+        case "copilot":
+            "CoPilot: a clear enquiry from a verified sender becomes a lead by itself. Bills and anything unsure still "
+                + "wait for you. It never sends an email by itself."
+        case "autopilot":
+            "AutoPilot: everything CoPilot does, and it sends one email by itself: your thank-you email below, to a "
+                + "new enquiry, in working hours. Anyone can stop it before it goes. Replies are always yours."
+        default:
+            "Pilot: watch only. Everything is sorted and suggested; you do every action. Start here for a week."
+        }
+    }
+
+    /// AutoPilot's only email: the business's own words, with the reply time filled in by code.
+    private var thankYouSection: some View {
+        Section {
+            Toggle(isOn: $form.autosend) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Thank new enquiries by email")
+                    Text("Only in AutoPilot. Once per conversation, never to the same person twice in a week.")
+                        .font(.wsFootnote).foregroundStyle(.secondaryText)
+                }
+            }
+            .disabled(!canManage)
+            .accessibilityIdentifier("inbox.settings.autosend")
+            if form.autosend {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("The thank-you email")
+                    TextField("Hi {first_name}, thank you…", text: $form.ackText, axis: .vertical)
+                        .lineLimit(3...8)
+                        .disabled(!canManage)
+                        .accessibilityIdentifier("inbox.settings.ackText")
+                    if let problem = SmartInboxAck.problem(form.ackText) {
+                        Text(problem).font(.wsFootnote).foregroundStyle(Tone.danger.textColor)
+                            .accessibilityIdentifier("inbox.settings.ackProblem")
+                    } else {
+                        Text("Sarah would read: \(SmartInboxAck.preview(form.ackText))")
+                            .font(.wsFootnote).foregroundStyle(.secondaryText)
+                            .accessibilityIdentifier("inbox.settings.ackPreview")
+                    }
+                }
+                Stepper(value: $form.ackDelayMinutes, in: 1...60) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(form.ackDelayMinutes == 1 ? "Wait 1 minute first" : "Wait \(form.ackDelayMinutes) minutes first")
+                        Text("Time for someone to stop it, or to answer properly instead.")
+                            .font(.wsFootnote).foregroundStyle(.secondaryText)
+                    }
+                }
+                .disabled(!canManage)
+                .accessibilityIdentifier("inbox.settings.ackDelay")
+            }
+        } header: {
+            Text("Thank-you email")
+        } footer: {
+            Text("{first_name} becomes their first name and {reply_by} when you’ll reply, from your reply time and working "
+                + "hours. No links, so it can’t be mistaken for spam.")
+        }
+    }
+
+    private var billsBriefingSection: some View {
+        Section {
+            Toggle(isOn: $form.billsEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Read bills from PDFs")
+                    Text("Suppliers’ invoices are read and matched to a purchase order. A person always records them.")
+                        .font(.wsFootnote).foregroundStyle(.secondaryText)
+                }
+            }
+            .disabled(!canManage)
+            .accessibilityIdentifier("inbox.settings.bills")
+            Toggle(isOn: $form.briefingEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Morning briefings for the team")
+                    Text("Each person can choose their own time, or switch theirs off.")
+                        .font(.wsFootnote).foregroundStyle(.secondaryText)
+                }
+            }
+            .disabled(!canManage)
+            .accessibilityIdentifier("inbox.settings.briefing")
+            NavigationLink { SmartInboxBriefingSettingsView() } label: {
+                Label("My morning briefing", systemImage: "sun.max").frame(minHeight: 44)
+            }
+            .accessibilityIdentifier("inbox.settings.myBriefing")
+            NavigationLink(value: NativeScreenRoute(SmartInboxAPI.measuresScreen)) {
+                Label("How the inbox is doing", systemImage: "chart.xyaxis.line").frame(minHeight: 44)
+            }
+        } header: {
+            Text("Bills and briefings")
         }
     }
 
@@ -359,6 +463,11 @@ struct SmartInboxSettingsView: View {
         var s = form
         if s.businessFacts.count > SmartInboxSettings.businessFactsLimit {
             feedback = .failed(ResourceService.problem(422, "What drafts may say can be 4,000 characters at most. Make it shorter."))
+            return
+        }
+        if bundle?.autopilot != nil, s.autosend || s.ackText != bundle?.settings.ackText,
+           let problem = SmartInboxAck.problem(s.ackText) {
+            feedback = .failed(ResourceService.problem(422, problem))
             return
         }
         if let problem = Self.parse(budget: budget, dailyMax: dailyMax, retention: retention, blocked: blocked, into: &s) {
