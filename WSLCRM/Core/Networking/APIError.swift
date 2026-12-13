@@ -248,9 +248,8 @@ extension APIError: LocalizedError {
             e.message == "Not Found" ? Self.goneMessage : e.message
         case .validation(let e), .server(let e):
             e.message
-        case .rateLimited(_, let retry):
-            retry.map { "Too many attempts. Please wait \(Int($0)) seconds and try again." }
-                ?? "Too many attempts. Please wait a moment and try again."
+        case .rateLimited(let e, let retry):
+            Self.rateLimitMessage(e.message, retryAfter: retry)
         case .decoding:
             "Something unexpected came back. Try again, and update the app if it keeps happening."
         case .missingNamespace:
@@ -260,6 +259,25 @@ extension APIError: LocalizedError {
         case .aiNotAllowed:
             "AI features are off, so nothing was sent. Allow them in Profile › Privacy policy, then try again."
         }
+    }
+
+    /// Too many tries: the server's own words when it said something specific ("We've sent the most codes we can
+    /// for now. Please wait 24 minutes…"), otherwise how long to wait in minutes, never a count of seconds.
+    static func rateLimitMessage(_ message: String, retryAfter: TimeInterval?) -> String {
+        let generic = message.isEmpty || message == ServerError.plainStatusMessage(429)
+            || message.lowercased().hasPrefix("too many requests")
+        if !generic { return message }
+        guard let retryAfter, retryAfter > 0 else { return "Too many attempts. Please wait a moment and try again." }
+        return "Too many attempts. Please wait \(waitWords(retryAfter)) and try again."
+    }
+
+    /// "a minute" / "24 minutes" / "2 hours", rounded up.
+    static func waitWords(_ seconds: TimeInterval) -> String {
+        let minutes = Int((seconds / 60).rounded(.up))
+        if minutes <= 1 { return "a minute" }
+        if minutes < 60 { return "\(minutes) minutes" }
+        let hours = Int((Double(minutes) / 60).rounded(.up))
+        return hours == 1 ? "an hour" : "\(hours) hours"
     }
 
     /// A connection that failed for a reason other than being offline, in plain words (never Apple's
