@@ -158,6 +158,9 @@ struct HomeView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.myDeliveries")
         }
+        // Anyone who works on leads is asked once to turn alerts on, whether or not a lead is waiting right now:
+        // a salesperson with no new lead today still needs the push when one arrives or the AI suggests a move.
+        if session.permissions.can(.read, .crmLeads) { HomePushPrompt() }
         // New leads and customers who replied, first: the work that brings money in.
         if !digest.leadsReplied.isEmpty || !digest.leadsFresh.isEmpty {
             HomeLeadsPanel(replied: digest.leadsReplied, fresh: digest.leadsFresh)
@@ -718,9 +721,6 @@ private struct StatusBarBackdrop: View {
 struct HomeLeadsPanel: View {
     let replied: [LeadCard]
     let fresh: [LeadCard]
-    @Environment(PushCenter.self) private var push
-    @AppStorage("home.leads.pushPromptDismissed") private var promptDismissed = false
-
     private static let limit = 5
 
     var body: some View {
@@ -743,9 +743,7 @@ struct HomeLeadsPanel: View {
                 }
                 .buttonStyle(.panelRow)
             }
-            if push.authorization == .notDetermined, !promptDismissed { pushPrompt }
         }
-        .task { await push.refreshAuthorization() }
         .accessibilityIdentifier("home.leads")
     }
 
@@ -811,19 +809,38 @@ struct HomeLeadsPanel: View {
         let letters = name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
         return letters.isEmpty ? "?" : letters.uppercased()
     }
+}
 
-    private var pushPrompt: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Get an alert the moment a lead comes in or replies.", systemImage: "bell.badge")
-                .font(.wsSubheadline)
-            HStack {
-                Button("Turn on alerts") { Task { await push.requestPermission() } }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("home.leads.push.enable")
-                Button("Not now") { promptDismissed = true }
-                    .buttonStyle(.bordered)
+
+/// "Get an alert the moment a lead comes in": asked once, before the system's own question, with Not now.
+/// Settings › Notifications turns them on later.
+struct HomePushPrompt: View {
+    @Environment(PushCenter.self) private var push
+    @AppStorage("home.leads.pushPromptDismissed") private var promptDismissed = false
+
+    var body: some View {
+        Group {
+            if push.hasReadAuthorization, push.authorization == .notDetermined, !promptDismissed {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Get an alert the moment a lead comes in, replies, or the AI suggests a move.",
+                          systemImage: "bell.badge")
+                        .font(.wsSubheadline)
+                    HStack {
+                        Button("Turn on alerts") { Task { await push.requestPermission() } }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("home.leads.push.enable")
+                        Button("Not now") { promptDismissed = true }
+                            .buttonStyle(.bordered)
+                    }
+                    Text("You can change this later in Profile › App settings.")
+                        .font(.wsCaption).foregroundStyle(.secondaryText)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .brandCard(padding: 0, radius: 16)
+                .accessibilityIdentifier("home.push.prompt")
             }
         }
-        .padding(10)
+        .task { await push.refreshAuthorization() }
     }
 }

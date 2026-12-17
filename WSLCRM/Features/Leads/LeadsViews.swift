@@ -156,7 +156,9 @@ private struct LeadsPipelinePane: View {
             if !search.trimmingCharacters(in: .whitespaces).isEmpty {
                 searchResults
             } else {
-                if let health { LeadsHealthSection(health: health) }
+                if let health {
+                    LeadsHealthSection(health: health, canSetUpAI: WorkspaceManageAccess.namespaceRead(session.permissions))
+                }
                 if let stats { Section { LeadStatsStrip(stats: stats) } }
                 if let notice {
                     Section { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor) }
@@ -563,6 +565,13 @@ struct LeadRow: View {
             }
             if let company = card.companyName ?? card.email ?? card.phone, company != card.name {
                 Text(company).font(.wsSubheadline).foregroundStyle(.secondaryText)
+            }
+            // A suggestion waits for a person: say it on the card, so nobody has to open every lead to find it.
+            if card.pendingSuggestions > 0 {
+                StatusBadge(text: card.pendingSuggestions == 1 ? "Suggestion waiting for you"
+                                : "\(card.pendingSuggestions) suggestions waiting",
+                            systemImage: "lightbulb.fill", tone: .warning)
+                    .accessibilityIdentifier("lead.row.suggestion")
             }
             HStack(spacing: 8) {
                 if showsStage {

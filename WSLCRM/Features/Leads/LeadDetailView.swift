@@ -196,8 +196,16 @@ struct LeadDetailView: View {
                     await decide($0, accept: $1, lead: lead)
                 }
             }
+            // A rule's or the AI's move that can still be undone: said here, not only at the end of the timeline.
+            if let move = latestAutoMove {
+                LeadAutoMoveSection(item: move, canUndo: canWork(lead), busy: undoing != nil) {
+                    if let id = move.historyId { Task { await undoMove(id, lead: lead) } }
+                }
+            }
             banners(lead)
             if lead.isOpen, canWork(lead) { nextStep(lead) }
+            // Everything they've sent, from any channel, high up: a new WhatsApp is what you act on next.
+            if !messages.isEmpty { LeadMessagesSection(messages: messages) }
             // What the team wrote about this prospect: right under the next step, not at the bottom.
             if let notes { RecordNotesSection(model: notes) }
             // From the win to the money, then what they want and the suppliers it went to.
@@ -214,8 +222,8 @@ struct LeadDetailView: View {
             if canWork(lead) || !lead.suppliersContacted.isEmpty {
                 LeadSuppliersSection(lead: lead, canWork: canWork(lead)) { sheet = .compose($0) }
             }
-            theirMessage(lead)
-            if !messages.isEmpty { LeadMessagesSection(messages: messages) }
+            // The Messages list already holds their words (the form's included); don't say it twice.
+            if messages.isEmpty { theirMessage(lead) }
             ai(lead)
             meetings(lead)
             referrals(lead)
@@ -1181,6 +1189,12 @@ struct LeadDetailView: View {
             actionError = error.asAPIError
         }
         await reload(lead)
+    }
+
+    /// The newest stage move by a rule or the AI that can still be undone.
+    private var latestAutoMove: LeadTimelineItem? {
+        timeline.filter { $0.isAutomaticMove && $0.canUndo && $0.historyId != nil }
+            .max { ($0.at ?? .distantPast) < ($1.at ?? .distantPast) }
     }
 
     private func undoMove(_ historyId: Int, lead: Lead) async {

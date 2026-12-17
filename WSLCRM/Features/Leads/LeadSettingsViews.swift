@@ -158,6 +158,8 @@ struct LeadSettingsView: View {
     @State private var deletingRule: LeadAssignmentRule?
     /// The front door's report (lead managers; nil where the server has none).
     @State private var intakeReport: LeadIntakeReport?
+    @State private var asksToLeave = false
+    @Environment(\.dismiss) private var dismiss
 
     struct NewRule: Equatable {
         var name = ""
@@ -170,8 +172,28 @@ struct LeadSettingsView: View {
 
     private var canEdit: Bool { bundle.value?.canEdit ?? false }
 
+    /// Something changed that Save hasn't sent yet.
+    private var isDirty: Bool {
+        canEdit && original != nil
+            && (settings != original || attemptPlan != planText(original) || lostReasons != reasonsText(original))
+    }
+
     var body: some View {
         Form {
+            // Changes wait for Save: say so where it's seen, with the button right there.
+            if isDirty {
+                Section {
+                    HStack {
+                        Label("You have changes that aren’t saved yet.", systemImage: "exclamationmark.circle")
+                            .foregroundStyle(Tone.warning.textColor)
+                        Spacer()
+                        Button("Save") { Task { await save() } }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(saving)
+                            .accessibilityIdentifier("leadSettings.saveBanner")
+                    }
+                }
+            }
             if let notice {
                 Section { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor) }
             }
@@ -199,7 +221,33 @@ struct LeadSettingsView: View {
         }
         .task { await load() }
         .wsRefreshable { await load() }
+        // Pause is the emergency stop: it takes effect the moment it's switched, not on Save.
+        .onChange(of: settings?.stages?.paused) { _, paused in
+            guard canEdit, let paused, let was = original?.stages?.paused, paused != was else { return }
+            Task {
+                await save()
+                if error == nil {
+                    notice = paused ? "Automation paused. Every stage move now waits for a person."
+                        : "Automation is back on."
+                }
+            }
+        }
+        // Leaving with unsaved changes asks first, so nothing is lost by tapping Back.
+        .navigationBarBackButtonHidden(isDirty)
+        .confirmationDialog("Save your changes?", isPresented: $asksToLeave, titleVisibility: .visible) {
+            Button("Save") { Task { await save(); if error == nil { dismiss() } } }
+            Button("Discard changes", role: .destructive) { dismiss() }
+            Button("Keep editing", role: .cancel) {}
+        } message: {
+            Text("Your lead settings changed and haven’t been saved.")
+        }
         .toolbar {
+            if isDirty {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { asksToLeave = true } label: { Label("Back", systemImage: "chevron.backward") }
+                        .accessibilityIdentifier("leadSettings.back")
+                }
+            }
             if canEdit {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }

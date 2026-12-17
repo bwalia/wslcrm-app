@@ -131,4 +131,27 @@ final class LeadsV2Tests: XCTestCase {
             XCTFail("a stage push should open the lead, got \(String(describing: link))")
         }
     }
+
+    func testCardsSayWhenASuggestionWaits() throws {
+        let cards = try decode([LeadCard].self, #"""
+        [{"uuid":"l-1","first_name":"Tom","last_name":"Price","status":"contacting","pending_suggestions":1},
+         {"uuid":"l-2","first_name":"Nina","status":"nurture","pending_suggestions":"0"},
+         {"uuid":"l-3","first_name":"Old","status":"new"}]
+        """#)
+        XCTAssertEqual(cards.map(\.pendingSuggestions), [1, 0, 0])
+    }
+
+    func testOnlyAnUndoableRuleOrAIMoveIsAnAutomaticMove() throws {
+        let items = try decode([LeadTimelineItem].self, #"""
+        [{"kind":"stage","title":"Moved to Qualified","detail":"We sent them quote Q-1077","moved_by":"rule",
+          "history_id":42,"can_undo":true,"at":"2026-12-17 10:51:00"},
+         {"kind":"stage","title":"Moved to Contacting","moved_by":"person","history_id":41,"can_undo":false},
+         {"kind":"call","title":"Called them"}]
+        """#)
+        XCTAssertTrue(items[0].isAutomaticMove)
+        XCTAssertTrue(items[0].canUndo)
+        XCTAssertEqual(items[0].historyId, 42)
+        XCTAssertFalse(items[1].isAutomaticMove)
+        XCTAssertFalse(items[2].isAutomaticMove)
+    }
 }

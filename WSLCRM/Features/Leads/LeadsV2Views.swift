@@ -9,6 +9,8 @@ import SwiftUI
 /// with what to do about it. "All checks" opens the full list.
 struct LeadsHealthSection: View {
     let health: LeadHealth
+    /// May open the workspace's AI models (the fix for "No AI model"). A member who can't is told who can.
+    var canSetUpAI = false
     @State private var showAll = false
 
     var body: some View {
@@ -45,7 +47,12 @@ struct LeadsHealthSection: View {
     @ViewBuilder
     private func fixLink(_ label: String, href: String?) -> some View {
         if href == "/dashboard/namespace/ai" {
-            NavigationLink(label) { WorkspaceAIProvidersView() }.font(.wsCaption)
+            if canSetUpAI {
+                NavigationLink(label) { WorkspaceAIProvidersView() }.font(.wsCaption)
+            } else {
+                Text("Ask whoever runs your workspace to set one up. Until then, leads still arrive; only the AI's reading of them waits.")
+                    .font(.wsCaption).foregroundStyle(.secondaryText)
+            }
         } else {
             Text(label).font(.wsCaption).foregroundStyle(.secondaryText)
         }
@@ -88,7 +95,6 @@ struct LeadSuggestionsSection: View {
                     }
                 }
                 .padding(.vertical, 4)
-                .accessibilityIdentifier("lead.suggestion")
             }
         }
     }
@@ -98,6 +104,43 @@ struct LeadSuggestionsSection: View {
         Task {
             await decide(s, accept)
             busy = nil
+        }
+    }
+}
+
+// MARK: - An automatic move, at the top of the lead
+
+/// "A rule moved this lead to Qualified: we sent them quote Q-1042" with Undo, near the top while it can still be
+/// undone, so nobody has to find it at the bottom of the timeline.
+struct LeadAutoMoveSection: View {
+    let item: LeadTimelineItem
+    let canUndo: Bool
+    let busy: Bool
+    let undo: () -> Void
+
+    var body: some View {
+        DetailSection(item.movedBy == "ai" ? "The AI moved this lead" : "Moved automatically", systemImage: "wand.and.stars",
+                      footer: canUndo ? "If this is wrong, tap Undo and the lead goes back where it was." : nil) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(item.title).font(.wsHeadline)
+                if let detail = item.detail?.trimmedOrNil {
+                    Text("Because: \(detail)").font(.wsBody).foregroundStyle(.secondaryText)
+                }
+                if let at = item.at {
+                    Text(Formatters.dateTime(at) ?? "").font(.wsCaption).foregroundStyle(.secondaryText)
+                }
+                if canUndo {
+                    HStack {
+                        Button("Undo this move", action: undo)
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                            .disabled(busy)
+                            .accessibilityIdentifier("lead.autoMove.undo")
+                        if busy { ProgressView() }
+                    }
+                }
+            }
+            .padding(.vertical, 2)
         }
     }
 }
@@ -156,7 +199,8 @@ struct LeadIntakeSettingsSections: View {
         } header: {
             Text("One front door")
         } footer: {
-            Text(intake.engine.help + " Try it first, check the differences for two weeks, then turn it on.")
+            Text(intake.engine == .on ? intake.engine.help
+                 : intake.engine.help + " Try it first, check the differences for two weeks, then turn it on.")
         }
 
         if intake.engine.runsStages {
@@ -216,12 +260,18 @@ struct LeadIntakeSettingsSections: View {
                         Text("\(stages.undone) of \(stages.autoMoves) automatic moves undone in 30 days.")
                             .foregroundStyle(.secondaryText)
                     }
+                    // Each one opens its lead, to check it or undo the move there.
                     ForEach(stages.recent.prefix(10)) { r in
-                        VStack(alignment: .leading, spacing: 2) {
+                        let row = VStack(alignment: .leading, spacing: 2) {
                             Text("\(LeadIntakeReport.outcomeLabels[r.outcome] ?? r.outcome): \(r.leadName ?? "Lead")"
                                  + (r.toStatus.map { " → \(LeadStage(rawValue: $0)?.label ?? $0)" } ?? ""))
                                 .font(.wsCaption)
                             if let reason = r.reason { Text(reason).font(.wsCaption).foregroundStyle(.secondaryText) }
+                        }
+                        if let uuid = r.leadUuid {
+                            NavigationLink { LeadDetailView(leadUuid: uuid) } label: { row }
+                        } else {
+                            row
                         }
                     }
                 }

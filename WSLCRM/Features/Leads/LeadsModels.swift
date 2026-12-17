@@ -543,6 +543,8 @@ struct LeadCard: Identifiable, Hashable, Sendable {
     var createdAt: Date?
     /// When they last answered by email (`my-steps` → `replied`).
     var lastReplyAt: Date?
+    /// Suggestions (move to Qualified…) waiting for a person on this lead, so the list can say so.
+    var pendingSuggestions: Int = 0
 
     var isOverdue: Bool { (nextActionAt.map { $0 < Date() }) ?? false }
 }
@@ -550,7 +552,7 @@ struct LeadCard: Identifiable, Hashable, Sendable {
 extension LeadCard: Decodable {
     enum CodingKeys: String, CodingKey {
         case uuid, firstName, lastName, companyName, status, stage, ownerName, estimatedValue, currency, aiScore, aiSummary
-        case nextActionType, nextActionAt, email, phone, source, sourceLabel, createdAt, lastReplyAt
+        case nextActionType, nextActionAt, email, phone, source, sourceLabel, createdAt, lastReplyAt, pendingSuggestions
     }
 
     init(from decoder: Decoder) throws {
@@ -574,6 +576,7 @@ extension LeadCard: Decodable {
         sourceLabel = c.string(.sourceLabel)
         createdAt = c.decodeDate(forKey: .createdAt)
         lastReplyAt = c.decodeDate(forKey: .lastReplyAt)
+        pendingSuggestions = c.decodeFlexibleInt(forKey: .pendingSuggestions) ?? 0
     }
 }
 
