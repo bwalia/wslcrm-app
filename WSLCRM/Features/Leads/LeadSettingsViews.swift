@@ -156,6 +156,8 @@ struct LeadSettingsView: View {
     @State private var lostReasons = ""
     @State private var newRule = NewRule()
     @State private var deletingRule: LeadAssignmentRule?
+    /// The front door's report (lead managers; nil where the server has none).
+    @State private var intakeReport: LeadIntakeReport?
 
     struct NewRule: Equatable {
         var name = ""
@@ -360,6 +362,12 @@ struct LeadSettingsView: View {
             } footer: {
                 Text("Invites come from your workspace email, with a calendar file for Google, Outlook and Apple calendars. 0 = no reminder.")
             }
+            if settings?.intake != nil {
+                LeadIntakeSettingsSections(
+                    intake: Binding(get: { settings?.intake ?? .defaults }, set: { settings?.intake = $0 }),
+                    stages: Binding(get: { settings?.stages ?? .defaults }, set: { settings?.stages = $0 }),
+                    report: intakeReport, canEdit: canEdit) { await copyLeadsNow() }
+            }
             Section {
                 Toggle("Require the “I’m not a robot” check", isOn: binding(\.publicCaptcha, false))
             } header: {
@@ -441,8 +449,10 @@ struct LeadSettingsView: View {
             lostReasons = reasonsText(loaded.settings)
             async let teamResult = try? services.leads.team()
             async let rulesResult = try? services.leads.rules()
+            async let reportResult = loaded.canEdit ? try? services.leads.intake() : nil
             team = await teamResult ?? team
             rules = await rulesResult ?? rules
+            intakeReport = await reportResult ?? intakeReport
         } catch {
             if bundle.value == nil { bundle = .failed(error.asAPIError) }
         }
@@ -464,9 +474,23 @@ struct LeadSettingsView: View {
             lostReasons = reasonsText(saved)
             error = nil
             notice = "Settings saved."
+            if bundle.value?.canEdit == true { intakeReport = (try? await services.leads.intake()) ?? intakeReport }
         } catch {
             self.error = error.asAPIError
             notice = nil
+        }
+    }
+
+    /// Copy up to 500 more existing leads into the front door, then show the new counts.
+    private func copyLeadsNow() async {
+        do {
+            let result = try await services.leads.intakeBackfill()
+            intakeReport = (try? await services.leads.intake()) ?? intakeReport
+            notice = result.left > 0 ? "Copied \(result.done) leads. \(result.left) still to go."
+                : "Copied \(result.done) leads. Every lead is in."
+            error = nil
+        } catch {
+            self.error = error.asAPIError
         }
     }
 

@@ -137,14 +137,19 @@ struct LeadFunnel: Decodable, Sendable {
     struct Source: Decodable, Sendable, Identifiable {
         var id: String { source }
         var source: String
+        /// The server's name for it (one list for every screen); older servers send none.
+        var label: String?
         var leads: Int
         var converted: Int
 
-        enum CodingKeys: String, CodingKey { case source, leads, converted }
+        var name: String { label ?? Formatters.humanize(source) }
+
+        enum CodingKeys: String, CodingKey { case source, label, leads, converted }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             source = (try? c.decodeIfPresent(String.self, forKey: .source)) ?? "unknown"
+            label = try? c.decodeIfPresent(String.self, forKey: .label)
             leads = c.decodeFlexibleInt(forKey: .leads) ?? 0
             converted = c.decodeFlexibleInt(forKey: .converted) ?? 0
         }
@@ -270,6 +275,10 @@ struct LeadSettings: Codable, Sendable, Equatable {
     var meeting: Meeting
     /// What the workspace sells, free text ("Property", "Computers & IT"). Blank counts as property.
     var businessType: String
+    /// The front door (one lead per person). nil from a server without it: then never sent back.
+    var intake: LeadIntakeSettings?
+    /// Stages that move by themselves: the AI's level, the emergency stop, when a lead counts as quiet.
+    var stages: LeadStageSettings?
 
     /// The web's suggestions for "Type of business" (leads.service.ts BUSINESS_TYPE_SUGGESTIONS).
     static let businessTypeSuggestions = ["Property", "Computers & IT", "Retail", "Professional services",
@@ -309,7 +318,7 @@ struct LeadSettings: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case firstResponseMinutes, workingHours, attemptPlanHours, escalateAfterMinutes, autoAssign, roundRobinUserUuids
         case managerUserUuids, aiEnabled, aiProviderUuid, aiDailyCostUsd, aiHotScore, currency, qualificationQuestions
-        case lostReasons, stageLabels, publicCaptcha, meeting, businessType
+        case lostReasons, stageLabels, publicCaptcha, meeting, businessType, intake, stages
     }
 
     init(from decoder: Decoder) throws {
@@ -336,6 +345,8 @@ struct LeadSettings: Codable, Sendable, Equatable {
         meeting = (try? c.decodeIfPresent(Meeting.self, forKey: .meeting))
             ?? Meeting(defaultMinutes: 30, defaultLink: "", sendInvites: true, leadReminderHours: 24, staffReminderMinutes: 60)
         businessType = (try? c.decodeIfPresent(String.self, forKey: .businessType)) ?? ""
+        intake = try? c.decodeIfPresent(LeadIntakeSettings.self, forKey: .intake)
+        stages = try? c.decodeIfPresent(LeadStageSettings.self, forKey: .stages)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -360,6 +371,9 @@ struct LeadSettings: Codable, Sendable, Equatable {
         try c.encode(meeting, forKey: .meeting)
         // Saved whole: leaving it out would blank it on the server.
         try c.encode(businessType.trimmingCharacters(in: .whitespacesAndNewlines), forKey: .businessType)
+        // Only when the server sent them: an older server refuses settings it doesn't know.
+        try c.encodeIfPresent(intake, forKey: .intake)
+        try c.encodeIfPresent(stages, forKey: .stages)
     }
 
     /// Encodes `[stage: label]` with keys that are never renamed by the snake_case key strategy.

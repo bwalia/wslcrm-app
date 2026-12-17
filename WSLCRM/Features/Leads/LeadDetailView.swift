@@ -43,6 +43,10 @@ struct LeadDetailView: View {
     @State private var cancellingMeeting: LeadMeeting?
     @State private var cancelReason = ""
     @State private var showsWholeTimeline = false
+    /// Leads v2: the stage engine's suggestions and every message from this person (empty where the server has none).
+    @State private var suggestions: [LeadSuggestion] = []
+    @State private var messages: [LeadEnquiry] = []
+    @State private var undoing: Int?
     /// The lead's notes and to-dos (shared with the full thread).
     @State private var notes: RecordNotesModel?
 
@@ -187,6 +191,11 @@ struct LeadDetailView: View {
                 DetailSection { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor) }
             }
             if let actionError { DetailSection { InlineErrorRow(error: actionError) } }
+            if !suggestions.isEmpty {
+                LeadSuggestionsSection(suggestions: suggestions, stageLabel: { stageName($0) }, canWork: canWork(lead)) {
+                    await decide($0, accept: $1, lead: lead)
+                }
+            }
             banners(lead)
             if lead.isOpen, canWork(lead) { nextStep(lead) }
             // What the team wrote about this prospect: right under the next step, not at the bottom.
@@ -206,6 +215,7 @@ struct LeadDetailView: View {
                 LeadSuppliersSection(lead: lead, canWork: canWork(lead)) { sheet = .compose($0) }
             }
             theirMessage(lead)
+            if !messages.isEmpty { LeadMessagesSection(messages: messages) }
             ai(lead)
             meetings(lead)
             referrals(lead)
@@ -846,7 +856,7 @@ struct LeadDetailView: View {
                 DetailRow(label: "Email", value: lead.email)
                 DetailRow(label: "Phone", value: lead.phone)
             }
-            DetailRow(label: "Source", value: lead.source.map(Formatters.humanize))
+            DetailRow(label: "Source", value: lead.sourceLabel ?? lead.source.map(Formatters.humanize))
             DetailRow(label: "Channel", value: lead.channel)
             DetailRow(label: "Campaign", value: lead.campaign)
             DetailRow(label: "Priority", value: lead.priority.map(Formatters.humanize))
@@ -887,6 +897,17 @@ struct LeadDetailView: View {
                     if let outcome = item.outcomeLabel { Text(outcome).font(.wsCaption).foregroundStyle(.secondaryText) }
                     if item.status == "planned" { StatusBadge(text: "Planned", systemImage: "clock", tone: .warning) }
                     if item.status == "cancelled" { StatusBadge(text: "Cancelled", systemImage: "xmark", tone: .neutral) }
+                    if item.isAutomaticMove {
+                        StatusBadge(text: item.movedBy == "ai" ? "By the AI" : "By a rule", systemImage: "wand.and.stars",
+                                    tone: .info)
+                    }
+                    // Undo a rule's or the AI's move while it is still the lead's latest.
+                    if item.canUndo, let historyId = item.historyId, let lead = state.value, canWork(lead) {
+                        Button("Undo") { Task { await undoMove(historyId, lead: lead) } }
+                            .buttonStyle(.bordered)
+                            .disabled(undoing != nil)
+                            .accessibilityIdentifier("lead.timeline.undo")
+                    }
                 }
             }
             if !showsWholeTimeline, timeline.count > Self.timelinePreview {
@@ -1029,7 +1050,9 @@ struct LeadDetailView: View {
     private func headline(_ lead: Lead) -> String {
         let role = [lead.jobTitle, lead.companyName].compactMap { $0 }.joined(separator: " at ")
         var parts: [String] = [role.isEmpty ? "No company given" : role]
-        if let source = lead.source { parts.append("came from \(Formatters.humanize(source).lowercased())") }
+        if let source = lead.sourceLabel ?? lead.source.map(Formatters.humanize) {
+            parts.append("came from \(source.lowercased())")
+        }
         if let day = Formatters.day(lead.createdAt) { parts.append(day) }
         return parts.joined(separator: " · ")
     }
@@ -1129,17 +1152,56 @@ struct LeadDetailView: View {
             let lead = try await services.leads.lead(leadUuid)
             state = .loaded(lead)
             timeline = (try? await services.leads.timeline(leadUuid)) ?? timeline
+            await loadV2(leadUuid)
         } catch {
             if state.value == nil { state = .failed(error.asAPIError) }
         }
+    }
+
+    /// Suggestions and messages: optional extras, so a server without them (or no rights) just shows none.
+    private func loadV2(_ uuid: String) async {
+        async let s = try? services.leads.suggestions(uuid)
+        async let m = try? services.leads.enquiries(uuid)
+        suggestions = await s ?? []
+        messages = await m ?? []
+    }
+
+    private func stageName(_ stage: LeadStage) -> String {
+        bundle?.stageLabels[stage.rawValue] ?? stage.label
+    }
+
+    /// Accept moves the lead (as you); No leaves it. Either way, say what happened.
+    private func decide(_ suggestion: LeadSuggestion, accept: Bool, lead: Lead) async {
+        do {
+            try await services.leads.decideSuggestion(suggestion.uuid, accept: accept)
+            notice = accept ? "Moved to \(suggestion.to.map(stageName) ?? "the suggested stage")."
+                : "Suggestion dismissed. The lead stays where it is."
+            actionError = nil
+        } catch {
+            actionError = error.asAPIError
+        }
+        await reload(lead)
+    }
+
+    private func undoMove(_ historyId: Int, lead: Lead) async {
+        undoing = historyId
+        defer { undoing = nil }
+        do {
+            try await services.leads.undoMove(lead.uuid, historyId: historyId)
+            notice = "Move undone. The lead is back where it was."
+            actionError = nil
+        } catch {
+            actionError = error.asAPIError
+        }
+        await reload(lead)
     }
 
     private func reload(_ lead: Lead) async {
         // Writes return the lead without the raw maps (metadata, qualification); fetch the full one.
         let full = (try? await services.leads.lead(lead.uuid)) ?? lead
         state = .loaded(full)
-        actionError = nil
         timeline = (try? await services.leads.timeline(lead.uuid)) ?? timeline
+        await loadV2(lead.uuid)
     }
 
     private func act(notice message: String? = nil, _ work: @escaping () async throws -> Lead) async {
