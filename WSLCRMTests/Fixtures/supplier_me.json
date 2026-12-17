@@ -1,0 +1,35 @@
+{
+ "namespaces": [
+  {
+   "id": 3,
+   "member_status": "active",
+   "uuid": "529cf492-0c87-4acb-8500-aabd6a26eaf7",
+   "slug": "workstation-demo",
+   "name": "Workstation AI",
+   "is_owner": false,
+   "status": "active"
+  }
+ ],
+ "user": {
+  "email": "alex@sample-supplier.net",
+  "first_name": "Alex",
+  "last_name": "Morgan",
+  "active": true,
+  "id": 2,
+  "updated_at": "2026-12-17 13:56:58",
+  "uuid": "3a9cafbe-b39f-4806-b65b-59103ae7fa93",
+  "created_at": "2026-12-17 13:55:20.817111",
+  "username": "alex@sample-supplier.net",
+  "roles": []
+ },
+ "current_namespace": {
+  "id": 3,
+  "is_owner": false,
+  "role": "supplier",
+  "uuid": "529cf492-0c87-4acb-8500-aabd6a26eaf7",
+  "landing_path": "/supplier",
+  "slug": "workstation-demo",
+  "permissions": [],
+  "name": "Workstation AI"
+ }
+}

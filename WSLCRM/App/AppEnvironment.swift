@@ -18,6 +18,8 @@ struct Services: Sendable {
     let shop: ShopAPI
     let propertyDeals: PropertyDealsAPI
     let propertyPA: PropertyPAAPI
+    /// What a supplier's or partner's own login works with.
+    let supplierPortal: SupplierPortalAPI
     /// Every module described by a `ResourceDescriptor` (the native module kit).
     let resources: ResourceService
 
@@ -36,6 +38,7 @@ struct Services: Sendable {
         shop = ShopAPI(client: client)
         propertyDeals = PropertyDealsAPI(client: client, cache: cache)
         propertyPA = PropertyPAAPI(client: client, cache: cache)
+        supplierPortal = SupplierPortalAPI(client: client)
         resources = ResourceService(client: client)
     }
 
@@ -79,7 +82,8 @@ final class AppEnvironment {
         sync.currentUserId = { [weak session] in session?.user?.uuid }
         push = PushCenter(api: DeviceTokensAPI(client: client), defaults: defaults,
                           environment: PushCenter.environment())
-        push.isSignedIn = { [weak session] in session?.phase == .signedIn }
+        // Supplier logins have no alerts: the server takes device tokens from the workspace's own people only.
+        push.isSignedIn = { [weak session] in session?.phase == .signedIn && session?.isSupplier == false }
         session.willSignOut = { [weak push] in await push?.unregister() }
         endpoint = APIEndpointController(current: config.apiBaseURL,
                                          buildDefault: config.buildAPIBaseURL,

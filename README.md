@@ -439,6 +439,15 @@ It logs in, performs **read-only** requests, anonymises names/emails/phones/addr
 
 ---
 
+## Supplier portal: a supplier's own login
+
+A supplier's or partner's login (opsapi `docs/SUPPLIER_PORTAL_LEADS.md`) may call `/api/v2/supplier-portal/*` and nothing else: the server answers every other route 403 `SUPPLIER_PORTAL_ONLY`, the menu included. `SessionStore.isSupplier` is set from that answer (and remembered for an offline start), and `RootView` then shows `SupplierPortalView` instead of the tabs.
+
+- **Leads** (`WSLCRM/Features/SupplierPortal/`): New, Mine and Closed; claim an offered lead, read and sign its agreement, accept or pass; then see the customer, write to them (or answer us about an emailed lead) and report the sale. Each button follows the lead's `can`.
+- **Signing is native**: the token in `signing_url` is used with the public `/api/v2/public/contracts/sign/:token` routes. `AgreementText` turns the agreement's HTML into paragraphs and never drops a word. The token is redacted from the network log.
+- **Not here**: purchase orders, and push alerts (the server takes device tokens from the workspace's own people only; suppliers get emails). Nothing a supplier does is queued offline.
+- **Tests**: `SupplierPortalTests`, and `SupplierPortalUITests` against the stub (`-UITestRole supplier`) or a local OPSAPI (its header says how).
+
 ## Work management: projects, tasks, timesheets — and agents
 
 One board carries work done by people and work done by agents, under the same rules. The modules

@@ -1,0 +1,22 @@
+{
+ "data": {
+  "features": {
+   "purchase_orders": false,
+   "leads": true
+  },
+  "buyer": {
+   "name": "Workstation AI"
+  },
+  "partner": {
+   "id": "cf87849f-9ec3-4651-9829-f256ca1a5c2e",
+   "name": "Sample Supplier Ltd"
+  },
+  "company": "Sample Supplier Ltd",
+  "supplier": null,
+  "user": {
+   "name": "Alex Morgan",
+   "email": "alex@sample-supplier.net"
+  }
+ },
+ "success": true
+}

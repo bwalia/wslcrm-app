@@ -32,6 +32,9 @@ final class SessionStore {
     private var serverMenu: AppMenu = .empty
     /// In a dev pod project; asked only of people without a devpods grant (`reloadDevPodsAccess`).
     private var inADevPod = false
+    /// A supplier's or partner's own login: the server keeps it to the supplier portal (`SUPPLIER_PORTAL_ONLY` on
+    /// every other route), so the app shows the portal instead of the workspace.
+    private(set) var isSupplier = false
     /// Property Deals access in this workspace; nil when the plugin is off or the role can't read it.
     private(set) var propertyDeals: PDAccess?
     /// The Property PA for this workspace and person; nil when it's off (the app falls back to
@@ -65,6 +68,7 @@ final class SessionStore {
     private static let selectedWorkspaceKey = "selectedWorkspaceUuid"
     private static let lastIdentifierKey = "lastSignInIdentifier"
     private static let sessionCacheNamespace = "_session"
+    private static let supplierCacheKey = "supplier-login"
 
     init(auth: AuthAPI, client: APIClient, cache: ResponseCache, environmentName: String,
          biometrics: BiometricGate = BiometricGate(), defaults: UserDefaults = .standard) {
@@ -345,7 +349,8 @@ final class SessionStore {
         guard let brand else { return }
         brandTask?.cancel()
         brandTask = Task { [auth, client] in
-            let details = try? await auth.workspaceBrands().first { $0.uuid == workspace.uuid }
+            // A supplier's login can't read the workspace's letterhead: its name and logo come with the sign-in.
+            let details = isSupplier ? nil : try? await auth.workspaceBrands().first { $0.uuid == workspace.uuid }
             guard !Task.isCancelled, self.workspace?.uuid == workspace.uuid else { return }
             let dashboard = DashboardURL.forAPI(await client.currentBaseURL)
             let logo = WorkspaceBrand.logoURL(details?.logoUrl ?? workspace.logoUrl, dashboard: dashboard)
@@ -362,6 +367,15 @@ final class SessionStore {
             await apply(menu: menu, data: data, for: workspace)
         } catch {
             let apiError = error.asAPIError
+            if await isSupplierLogin(apiError, in: workspace) {
+                isSupplier = true
+                permissions = .none
+                serverMenu = .empty
+                propertyDeals = nil
+                propertyPA = nil
+                permissionsError = nil
+                return
+            }
             if let entry = await cache.load(key: "menu", namespaceId: workspace.uuid),
                let menu = try? JSONDecoder.opsAPI().decode(MenuResponse.self, from: entry.data) {
                 permissions = PermissionSet(menu: menu)
@@ -377,7 +391,19 @@ final class SessionStore {
         await reloadDevPodsAccess()
     }
 
+    /// The menu was refused because this is a supplier's login. Remembered, so opening the app without a signal
+    /// still opens the portal.
+    private func isSupplierLogin(_ error: APIError, in workspace: Workspace) async -> Bool {
+        if case .forbidden(let server) = error, server.code == "SUPPLIER_PORTAL_ONLY" {
+            await cache.store(Data("1".utf8), key: Self.supplierCacheKey, namespaceId: workspace.uuid)
+            return true
+        }
+        return await cache.load(key: Self.supplierCacheKey, namespaceId: workspace.uuid) != nil
+    }
+
     private func apply(menu: MenuResponse, data: Data, for workspace: Workspace) async {
+        isSupplier = false
+        await cache.remove(key: Self.supplierCacheKey, namespaceId: workspace.uuid)
         await cache.store(data, key: "menu", namespaceId: workspace.uuid)
         permissions = PermissionSet(menu: menu)
         serverMenu = AppMenu(menu)
@@ -395,7 +421,7 @@ final class SessionStore {
     /// Back in the app, or a request was refused: a role changed on the web shows without pulling to
     /// refresh. Quiet: at most once per `interval`, and a failure leaves what's on screen as it is.
     func refreshPermissionsIfStale(olderThan interval: TimeInterval = 60) {
-        guard phase == .signedIn, let workspace, quietPermissionsRefresh == nil else { return }
+        guard phase == .signedIn, !isSupplier, let workspace, quietPermissionsRefresh == nil else { return }
         if let checked = permissionsCheckedAt, now().timeIntervalSince(checked) < interval { return }
         permissionsCheckedAt = now()
         quietPermissionsRefresh = Task {
@@ -469,6 +495,7 @@ final class SessionStore {
         permissions = .none
         serverMenu = .empty
         inADevPod = false
+        isSupplier = false
         notice = nil
         landingPath = nil
         landingDue = false

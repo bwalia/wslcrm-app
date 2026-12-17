@@ -1,0 +1,104 @@
+{
+ "data": {
+  "commission": "10% of the net value of each sale",
+  "kind": "offer",
+  "can": {
+   "email_customer": true,
+   "sign": false,
+   "message_us": false,
+   "report": true,
+   "decline": false,
+   "claim": false
+  },
+  "state_label": "Yours",
+  "customer": {
+   "email": "taylor.brooks@example-customer.net",
+   "phone": "07700 900123",
+   "company": "Example Design Studio Ltd",
+   "job_title": null,
+   "name": "Taylor Brooks"
+  },
+  "reference": "LO-00004",
+  "state": "yours",
+  "brief": "About 12 GPU nodes for 3D rendering, delivered in the first quarter. Software: Blender and Houdini. Budget agreed.",
+  "closes_at": null,
+  "offered_at": "2026-12-17 13:55:21.685902+00",
+  "claim_expires_at": null,
+  "title": "Render farm for a design studio",
+  "deal_value": 64000,
+  "currency": "GBP",
+  "claim_hours": 48,
+  "close_reason": null,
+  "message": null,
+  "region": "London",
+  "your_reference": null,
+  "withdrawn_reason": null,
+  "id": "d257620c-b8d2-47c0-b040-b57b49356f69",
+  "won_value": null,
+  "contact_shared": true,
+  "contact_note": null,
+  "agreement": {
+   "claimed_by": null,
+   "status": "completed",
+   "you_signed": true,
+   "claimed_by_you": true
+  },
+  "terms": {
+   "payment_terms_days": 30,
+   "commission": "10% of the net value of each sale",
+   "commission_type": "percent",
+   "commission_value": 10,
+   "template_key": "lead_introduction",
+   "commission_months": 12,
+   "currency": "GBP"
+  },
+  "chats": [
+   {
+    "id": "e0808d61-bd49-4aed-a1c1-0989367e33ca",
+    "summary": "Wants about 12 GPU render nodes for Blender and Houdini by the end of March.",
+    "started_at": "2026-12-17 13:55:21.667154",
+    "updated_at": "2026-12-17 13:55:21.667154",
+    "messages": [
+     {
+      "role": "customer",
+      "at": "2026-12-16T10:02:00Z",
+      "text": "Hi, we need a render farm for our studio. About 12 nodes."
+     },
+     {
+      "role": "assistant",
+      "at": "2026-12-16T10:03:00Z",
+      "text": "Happy to help. Which software do you render with, and when do you need it?"
+     },
+     {
+      "role": "customer",
+      "at": "2026-12-16T10:04:00Z",
+      "text": "Blender and Houdini. We would like it running by the end of March."
+     },
+     {
+      "role": "assistant",
+      "at": "2026-12-16T10:05:00Z",
+      "text": "Thanks. Would you like a trusted partner to prepare a quote?"
+     },
+     {
+      "role": "customer",
+      "at": "2026-12-16T10:06:00Z",
+      "text": "Yes please, that would be great."
+     }
+    ],
+    "requirements": []
+   }
+  ],
+  "conversation": [
+   {
+    "id": "8d23d724-eadc-40e6-bc91-758d5bf3ceff",
+    "sender": "Alex Morgan",
+    "text": "Hello Taylor, when is a good time to call?\n\nAlex Morgan\nSample Supplier Ltd\n(working with Workstation AI)",
+    "by": "You",
+    "direction": "to_customer",
+    "at": "2026-12-17 14:23:16.466874",
+    "subject": "Your enquiry"
+   }
+  ]
+ },
+ "success": true
+}
