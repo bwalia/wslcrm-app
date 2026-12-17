@@ -156,6 +156,10 @@ struct LeadSettingsView: View {
     @State private var lostReasons = ""
     @State private var newRule = NewRule()
     @State private var deletingRule: LeadAssignmentRule?
+    /// The front door's report (lead managers; nil where the server has none).
+    @State private var intakeReport: LeadIntakeReport?
+    @State private var asksToLeave = false
+    @Environment(\.dismiss) private var dismiss
 
     struct NewRule: Equatable {
         var name = ""
@@ -168,8 +172,28 @@ struct LeadSettingsView: View {
 
     private var canEdit: Bool { bundle.value?.canEdit ?? false }
 
+    /// Something changed that Save hasn't sent yet.
+    private var isDirty: Bool {
+        canEdit && original != nil
+            && (settings != original || attemptPlan != planText(original) || lostReasons != reasonsText(original))
+    }
+
     var body: some View {
         Form {
+            // Changes wait for Save: say so where it's seen, with the button right there.
+            if isDirty {
+                Section {
+                    HStack {
+                        Label("You have changes that aren’t saved yet.", systemImage: "exclamationmark.circle")
+                            .foregroundStyle(Tone.warning.textColor)
+                        Spacer()
+                        Button("Save") { Task { await save() } }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(saving)
+                            .accessibilityIdentifier("leadSettings.saveBanner")
+                    }
+                }
+            }
             if let notice {
                 Section { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor) }
             }
@@ -197,7 +221,33 @@ struct LeadSettingsView: View {
         }
         .task { await load() }
         .wsRefreshable { await load() }
+        // Pause is the emergency stop: it takes effect the moment it's switched, not on Save.
+        .onChange(of: settings?.stages?.paused) { _, paused in
+            guard canEdit, let paused, let was = original?.stages?.paused, paused != was else { return }
+            Task {
+                await save()
+                if error == nil {
+                    notice = paused ? "Automation paused. Every stage move now waits for a person."
+                        : "Automation is back on."
+                }
+            }
+        }
+        // Leaving with unsaved changes asks first, so nothing is lost by tapping Back.
+        .navigationBarBackButtonHidden(isDirty)
+        .confirmationDialog("Save your changes?", isPresented: $asksToLeave, titleVisibility: .visible) {
+            Button("Save") { Task { await save(); if error == nil { dismiss() } } }
+            Button("Discard changes", role: .destructive) { dismiss() }
+            Button("Keep editing", role: .cancel) {}
+        } message: {
+            Text("Your lead settings changed and haven’t been saved.")
+        }
         .toolbar {
+            if isDirty {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { asksToLeave = true } label: { Label("Back", systemImage: "chevron.backward") }
+                        .accessibilityIdentifier("leadSettings.back")
+                }
+            }
             if canEdit {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
@@ -360,6 +410,12 @@ struct LeadSettingsView: View {
             } footer: {
                 Text("Invites come from your workspace email, with a calendar file for Google, Outlook and Apple calendars. 0 = no reminder.")
             }
+            if settings?.intake != nil {
+                LeadIntakeSettingsSections(
+                    intake: Binding(get: { settings?.intake ?? .defaults }, set: { settings?.intake = $0 }),
+                    stages: Binding(get: { settings?.stages ?? .defaults }, set: { settings?.stages = $0 }),
+                    report: intakeReport, canEdit: canEdit) { await copyLeadsNow() }
+            }
             Section {
                 Toggle("Require the “I’m not a robot” check", isOn: binding(\.publicCaptcha, false))
             } header: {
@@ -441,8 +497,10 @@ struct LeadSettingsView: View {
             lostReasons = reasonsText(loaded.settings)
             async let teamResult = try? services.leads.team()
             async let rulesResult = try? services.leads.rules()
+            async let reportResult = loaded.canEdit ? try? services.leads.intake() : nil
             team = await teamResult ?? team
             rules = await rulesResult ?? rules
+            intakeReport = await reportResult ?? intakeReport
         } catch {
             if bundle.value == nil { bundle = .failed(error.asAPIError) }
         }
@@ -464,9 +522,23 @@ struct LeadSettingsView: View {
             lostReasons = reasonsText(saved)
             error = nil
             notice = "Settings saved."
+            if bundle.value?.canEdit == true { intakeReport = (try? await services.leads.intake()) ?? intakeReport }
         } catch {
             self.error = error.asAPIError
             notice = nil
+        }
+    }
+
+    /// Copy up to 500 more existing leads into the front door, then show the new counts.
+    private func copyLeadsNow() async {
+        do {
+            let result = try await services.leads.intakeBackfill()
+            intakeReport = (try? await services.leads.intake()) ?? intakeReport
+            notice = result.left > 0 ? "Copied \(result.done) leads. \(result.left) still to go."
+                : "Copied \(result.done) leads. Every lead is in."
+            error = nil
+        } catch {
+            self.error = error.asAPIError
         }
     }
 

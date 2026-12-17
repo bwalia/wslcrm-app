@@ -144,6 +144,9 @@ private struct LeadsPipelinePane: View {
 
     private static let todayLimit = 5
     static let refreshEvery: Duration = .seconds(30)
+    /// Is everything that feeds this page working (AI, processing, first contact, Slack)? nil until loaded,
+    /// or from a server without the check.
+    @State private var health: LeadHealth?
     private var currency: String { board.value?.currency ?? Formatters.defaultCurrency }
     private var isManager: Bool { steps?.isManager ?? session.permissions.can(.manage, .crmLeads) }
     private var canMove: Bool { session.permissions.can(.update, .crmLeads) }
@@ -153,6 +156,9 @@ private struct LeadsPipelinePane: View {
             if !search.trimmingCharacters(in: .whitespaces).isEmpty {
                 searchResults
             } else {
+                if let health {
+                    LeadsHealthSection(health: health, canSetUpAI: WorkspaceManageAccess.namespaceRead(session.permissions))
+                }
                 if let stats { Section { LeadStatsStrip(stats: stats) } }
                 if let notice {
                     Section { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor) }
@@ -387,6 +393,7 @@ private struct LeadsPipelinePane: View {
     private func load() async {
         if board.value == nil { board = .loading }
         async let stepsResult = try? services.leads.mySteps()
+        async let healthResult = try? services.leads.health()
         do {
             // Members already see only their own and unassigned leads (they can take those), so "Mine"
             // would hide the unassigned ones; it is a manager's filter.
@@ -395,6 +402,7 @@ private struct LeadsPipelinePane: View {
             if board.value == nil { board = .failed(error.asAPIError) }
         }
         steps = await stepsResult
+        health = await healthResult ?? health
     }
 
     private func runSearch() async {
@@ -558,6 +566,13 @@ struct LeadRow: View {
             if let company = card.companyName ?? card.email ?? card.phone, company != card.name {
                 Text(company).font(.wsSubheadline).foregroundStyle(.secondaryText)
             }
+            // A suggestion waits for a person: say it on the card, so nobody has to open every lead to find it.
+            if card.pendingSuggestions > 0 {
+                StatusBadge(text: card.pendingSuggestions == 1 ? "Suggestion waiting for you"
+                                : "\(card.pendingSuggestions) suggestions waiting",
+                            systemImage: "lightbulb.fill", tone: .warning)
+                    .accessibilityIdentifier("lead.row.suggestion")
+            }
             HStack(spacing: 8) {
                 if showsStage {
                     Label(card.stage.label, systemImage: card.stage.systemImage)
@@ -576,7 +591,7 @@ struct LeadRow: View {
             .font(.wsCaption)
             .labelStyle(.titleAndIcon)
             if showsOwner {
-                Text([card.ownerName ?? "No owner", card.source.map(Formatters.humanize)].compactMap { $0 }.joined(separator: " · "))
+                Text([card.ownerName ?? "No owner", card.sourceLabel ?? card.source.map(Formatters.humanize)].compactMap { $0 }.joined(separator: " · "))
                     .font(.wsCaption).foregroundStyle(.secondaryText)
             }
         }
@@ -677,7 +692,7 @@ struct LeadInsightsView: View {
         }
         Section("Where leads come from") {
             ForEach(funnel.bySource) { row in
-                LabeledContent(Formatters.humanize(row.source)) {
+                LabeledContent(row.name) {
                     Text("\(row.leads) · \(row.leads > 0 ? row.converted * 100 / row.leads : 0)% converted").monospacedDigit()
                 }
             }

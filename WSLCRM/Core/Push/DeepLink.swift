@@ -6,7 +6,8 @@ import Observation
 /// Property Deals pushes carry `{ namespace_id, route: task|approval|deal|digest, uuid, plugin }`
 /// (opsapi `docs/property-deals/API.md` §3). The same targets open from
 /// `wslcrm://pd/<route>/<uuid>?namespace_id=<uuid>`, which is also how UI tests drive it.
-/// Lead alerts (new lead, a reply, back again: opsapi lib/crm/lead-notify.lua) carry `route: lead`, new
+/// Lead alerts (new lead, a reply, back again, and the stage engine's "Suggested: move …" / "The AI moved …":
+/// opsapi lib/crm/lead-notify.lua, lib/leads/stage-engine.lua) carry `route: lead`, new
 /// shop orders `route: order`, accepted quotes `route: quote` and recorded payments `route: invoice`;
 /// they also open from `wslcrm://lead/<uuid>`, `wslcrm://order/<uuid>` (and quote, invoice).
 /// Workforce alerts (cover offers, swaps, leave, no-shows: opsapi WorkforceQueries notify_staff) carry

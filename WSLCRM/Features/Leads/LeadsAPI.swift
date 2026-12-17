@@ -264,6 +264,43 @@ struct LeadsAPI: Sendable {
         try await client.sendDiscardingBody(.delete("/api/v2/email-signatures/saved/\(uuid)"))
     }
 
+    // MARK: Leads v2: health, messages, the front door, the stage engine (OpsAPI leads plan phases 1-3)
+
+    /// Is everything that feeds the Leads page working (AI, processing, first contact, Slack)?
+    func health() async throws -> LeadHealth { try await data(.get("\(Self.base)/health")) }
+
+    /// Every message from this lead's person, from any channel, newest first.
+    func enquiries(_ uuid: String) async throws -> [LeadEnquiry] {
+        let envelope: Envelope.Standard<LossyArray<LeadEnquiry>> = try await client.send(.get("\(Self.base)/\(uuid)/enquiries"))
+        return envelope.data.elements
+    }
+
+    /// The stage moves waiting for a person (only while the workspace's front door is on).
+    func suggestions(_ uuid: String) async throws -> [LeadSuggestion] {
+        let envelope: Envelope.Standard<LossyArray<LeadSuggestion>> =
+            try await client.send(.get("\(Self.base)/\(uuid)/suggestions"))
+        return envelope.data.elements
+    }
+
+    /// Accept (moves the lead, as you) or say no to a suggestion. 409 when the lead has changed since.
+    func decideSuggestion(_ suggestionUuid: String, accept: Bool) async throws {
+        try await client.sendDiscardingBody(.post("\(Self.base)/suggestions/\(suggestionUuid)/\(accept ? "accept" : "dismiss")",
+                                                  json: EmptyBody()))
+    }
+
+    /// Undo a rule's or the AI's stage move, while it is still the lead's latest.
+    func undoMove(_ uuid: String, historyId: Int) async throws {
+        try await client.sendDiscardingBody(.post("\(Self.base)/\(uuid)/stage-moves/\(historyId)/undo", json: EmptyBody()))
+    }
+
+    /// The front door's report: what it recorded, leads still to copy in, differences, the stage engine's decisions.
+    func intake() async throws -> LeadIntakeReport { try await data(.get("\(Self.base)/intake")) }
+
+    /// Copy up to 500 more existing leads into the front door now.
+    func intakeBackfill() async throws -> LeadBackfillResult {
+        try await data(.post("\(Self.base)/intake/backfill", json: EmptyBody()))
+    }
+
     private func data<T: Decodable & Sendable>(_ endpoint: Endpoint) async throws -> T {
         let envelope: Envelope.Standard<T> = try await client.send(endpoint)
         return envelope.data

@@ -69,6 +69,9 @@ final class PushCenter {
 
     /// Whether `authorization` has been read from the system yet (it starts as a placeholder).
     @ObservationIgnored private var hasRead = false
+    /// The system has answered at least once: before that `authorization` is only the default, so a prompt
+    /// shouldn't flash for someone who already allowed alerts. (Set beside `authorization`, so views refresh.)
+    var hasReadAuthorization: Bool { hasRead }
 
     /// Reads the permission again: on opening Settings, and when the app comes back to the front, since it may have
     /// been changed in (System) Settings. Turned on there since: asks APNs for the token so the server gets it.
@@ -133,7 +136,7 @@ final class PushCenter {
 
 /// Receives the APNs token and notification taps from UIKit.
 @MainActor
-final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUserNotificationCenterDelegate {
     let router = DeepLinkRouter()
     var push: PushCenter? {
         didSet {
@@ -164,15 +167,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             .error("APNs registration failed: \(error.localizedDescription, privacy: .public)")
     }
 
+    // The completion-handler forms, on the main actor, not the `async` ones: with `async` the system finished
+    // the call (and UIKit saved the app's snapshot) off the main thread, so tapping a notification crashed the
+    // app ("Call must be made on main thread"). UserNotifications calls these on the main queue.
+
     /// In the foreground, still show the banner: an overdue task matters while the app is open too.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification)
-        async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .list, .sound])
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let link = AppDeepLink(userInfo: response.notification.request.content.userInfo) else { return }
-        await MainActor.run { router.open(link) }
+    /// Tapping a notification opens what it is about: a lead, an order, a task.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        if let link = AppDeepLink(userInfo: response.notification.request.content.userInfo) { router.open(link) }
+        completionHandler()
     }
 }
 

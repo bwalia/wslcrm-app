@@ -167,6 +167,8 @@ struct Lead: Identifiable, Hashable, Sendable {
     var companyName: String?
     var jobTitle: String?
     var source: String?
+    /// The source in words, from the server's one list (`lib/crm/lead-sources.lua`): "Shop AI advisor chat".
+    var sourceLabel: String?
     var notes: String?
     var priority: String?
     var stage: LeadStage
@@ -231,7 +233,7 @@ struct Lead: Identifiable, Hashable, Sendable {
 
 extension Lead: Decodable {
     enum CodingKeys: String, CodingKey {
-        case uuid, firstName, lastName, email, phone, companyName, jobTitle, source, notes, priority, stage, status
+        case uuid, firstName, lastName, email, phone, companyName, jobTitle, source, sourceLabel, notes, priority, stage, status
         case stageLabel, isOpen, ownerUserUuid, ownerName, nextActionType, nextActionAt, nextActionNote
         case firstContactedAt, contactAttempts, estimatedValue, currency, expectedCloseDate, nurtureUntil, lostReason
         case qualification, aiStatus, aiScore, aiSummary, createdAt, convertedDealUuid, convertedDealName
@@ -249,6 +251,7 @@ extension Lead: Decodable {
         companyName = c.string(.companyName)
         jobTitle = c.string(.jobTitle)
         source = c.string(.source)
+        sourceLabel = c.string(.sourceLabel)
         notes = c.string(.notes)
         priority = c.string(.priority)
         let rawStage = c.string(.stage) ?? c.string(.status) ?? "new"
@@ -536,9 +539,12 @@ struct LeadCard: Identifiable, Hashable, Sendable {
     var email: String?
     var phone: String?
     var source: String?
+    var sourceLabel: String?
     var createdAt: Date?
     /// When they last answered by email (`my-steps` → `replied`).
     var lastReplyAt: Date?
+    /// Suggestions (move to Qualified…) waiting for a person on this lead, so the list can say so.
+    var pendingSuggestions: Int = 0
 
     var isOverdue: Bool { (nextActionAt.map { $0 < Date() }) ?? false }
 }
@@ -546,7 +552,7 @@ struct LeadCard: Identifiable, Hashable, Sendable {
 extension LeadCard: Decodable {
     enum CodingKeys: String, CodingKey {
         case uuid, firstName, lastName, companyName, status, stage, ownerName, estimatedValue, currency, aiScore, aiSummary
-        case nextActionType, nextActionAt, email, phone, source, createdAt, lastReplyAt
+        case nextActionType, nextActionAt, email, phone, source, sourceLabel, createdAt, lastReplyAt, pendingSuggestions
     }
 
     init(from decoder: Decoder) throws {
@@ -567,8 +573,10 @@ extension LeadCard: Decodable {
         email = c.string(.email)
         phone = c.string(.phone)
         source = c.string(.source)
+        sourceLabel = c.string(.sourceLabel)
         createdAt = c.decodeDate(forKey: .createdAt)
         lastReplyAt = c.decodeDate(forKey: .lastReplyAt)
+        pendingSuggestions = c.decodeFlexibleInt(forKey: .pendingSuggestions) ?? 0
     }
 }
 
@@ -667,10 +675,18 @@ struct LeadTimelineItem: Decodable, Sendable, Identifiable {
     var outcomeLabel: String?
     /// "inbound" for the customer's own email (a reply read from the workspace's inbox).
     var direction: String?
+    /// Stage moves: who made it (rule, ai, person, system), and whether it can be undone (a rule's or the AI's,
+    /// still the latest). `historyId` is what Undo sends.
+    var movedBy: String?
+    var historyId: Int?
+    var canUndo: Bool = false
 
     var isCustomerReply: Bool { direction == "inbound" }
+    var isAutomaticMove: Bool { kind == "stage" && (movedBy == "rule" || movedBy == "ai") }
 
-    enum CodingKeys: String, CodingKey { case kind, at, title, detail, by, status, outcomeLabel, direction }
+    enum CodingKeys: String, CodingKey {
+        case kind, at, title, detail, by, status, outcomeLabel, direction, movedBy, historyId, canUndo
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -682,6 +698,9 @@ struct LeadTimelineItem: Decodable, Sendable, Identifiable {
         status = c.string(.status)
         outcomeLabel = c.string(.outcomeLabel)
         direction = c.string(.direction)
+        movedBy = c.string(.movedBy)
+        historyId = c.decodeFlexibleInt(forKey: .historyId)
+        canUndo = c.decodeFlexibleBool(forKey: .canUndo) ?? false
     }
 }
 
