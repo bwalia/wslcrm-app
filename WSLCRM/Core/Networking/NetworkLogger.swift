@@ -14,7 +14,7 @@ struct NetworkLogger: Sendable {
     func request(_ request: URLRequest, id: String) {
         guard isEnabled else { return }
         let method = request.httpMethod ?? "?"
-        let url = request.url?.absoluteString ?? "?"
+        let url = Self.redactedURL(request.url?.absoluteString ?? "?")
         let namespace = request.value(forHTTPHeaderField: "X-Namespace-Id") ?? "-"
         let body = request.httpBody.map(Self.redactedBody) ?? ""
         log.debug("→ [\(id, privacy: .public)] \(method, privacy: .public) \(url, privacy: .public) ns=\(namespace, privacy: .public) \(body, privacy: .public)")
@@ -37,8 +37,14 @@ struct NetworkLogger: Sendable {
         log.error("✕ [\(id, privacy: .public)] \(String(describing: error), privacy: .public)")
     }
 
+    /// An agreement's signing link is its own credential, and it's in the path.
+    static func redactedURL(_ url: String) -> String {
+        url.replacingOccurrences(of: #"(/contracts/sign/)[^/?]+"#, with: "$1‹redacted›", options: .regularExpression)
+    }
+
     static let sensitiveKeys: Set<String> = [
         "password", "token", "refresh_token", "session_token", "otp", "access_token", "pin", "new_password",
+        "signing_url",
     ]
 
     /// Redacts sensitive fields and truncates long bodies. Handles JSON and form-encoded

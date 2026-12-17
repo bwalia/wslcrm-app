@@ -35,8 +35,12 @@ struct RootView: View {
                     WorkspacePickerView(isInitialChoice: true)
                 }
             case .signedIn:
-                MainTabView()
-                    .id(session.workspaceGeneration)
+                if session.isSupplier {
+                    SupplierPortalView()
+                } else {
+                    MainTabView()
+                        .id(session.workspaceGeneration)
+                }
             case .unreachable:
                 UnreachableView()
             }
@@ -48,7 +52,7 @@ struct RootView: View {
         .onChange(of: session.phase) { _, phase in
             if phase == .signedIn {
                 sync.replaySoon()
-                Task { await push.registerIfAllowed() }
+                if !session.isSupplier { Task { await push.registerIfAllowed() } }
             }
             if phase == .signedOut { MyWorkRefresh.cancel() }
         }

@@ -1,0 +1,84 @@
+{
+ "data": {
+  "items": [
+   {
+    "deal_value": 64000,
+    "currency": "GBP",
+    "commission": "10% of the net value of each sale",
+    "close_reason": null,
+    "kind": "offer",
+    "region": "London",
+    "state_label": "Available to claim",
+    "customer": null,
+    "id": "d257620c-b8d2-47c0-b040-b57b49356f69",
+    "reference": "LO-00004",
+    "state": "available",
+    "title": "Render farm for a design studio",
+    "closes_at": "2026-12-31 13:55:21.685902+00",
+    "offered_at": "2026-12-17 13:55:21.685902+00",
+    "claim_expires_at": null,
+    "withdrawn_reason": null
+   },
+   {
+    "deal_value": 96000,
+    "currency": "GBP",
+    "commission": "10% of the net value of each sale",
+    "close_reason": null,
+    "kind": "offer",
+    "region": "Cambridge",
+    "state_label": "Another partner is claiming it",
+    "customer": null,
+    "id": "a2b9e9a7-de3e-45ba-98ac-d19d3a4e99c2",
+    "reference": "LO-00003",
+    "state": "being_claimed",
+    "title": "Two 8-GPU training servers",
+    "closes_at": "2026-12-31 13:55:21.412802+00",
+    "offered_at": "2026-12-17 13:55:21.412802+00",
+    "claim_expires_at": null,
+    "withdrawn_reason": null
+   },
+   {
+    "deal_value": 18500,
+    "currency": "GBP",
+    "commission": "10% of the net value of each sale",
+    "close_reason": null,
+    "kind": "offer",
+    "region": "Bristol",
+    "state_label": "Available to claim",
+    "customer": null,
+    "id": "8e555a38-2c75-4728-85d5-30ee8cf65c5f",
+    "reference": "LO-00002",
+    "state": "available",
+    "title": "Private AI server for a law firm",
+    "closes_at": "2026-12-31 13:55:21.328255+00",
+    "offered_at": "2026-12-17 13:55:21.328255+00",
+    "claim_expires_at": null,
+    "withdrawn_reason": null
+   },
+   {
+    "deal_value": 42000,
+    "currency": "GBP",
+    "commission": "10% of the net value of each sale",
+    "close_reason": null,
+    "kind": "offer",
+    "region": "Leeds",
+    "state_label": "Available to claim",
+    "customer": null,
+    "id": "a15b3b72-14d5-44d8-80d0-ff08ff754ceb",
+    "reference": "LO-00001",
+    "state": "available",
+    "title": "20 AI workstations for a college lab",
+    "closes_at": "2026-12-31 13:55:21.24838+00",
+    "offered_at": "2026-12-17 13:55:21.24838+00",
+    "claim_expires_at": null,
+    "withdrawn_reason": null
+   }
+  ],
+  "counts": {
+   "available": 4,
+   "mine": 0,
+   "closed": 0
+  }
+ },
+ "success": true
+}

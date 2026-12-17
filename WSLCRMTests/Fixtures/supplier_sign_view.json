@@ -1,0 +1,85 @@
+{
+ "data": {
+  "download_available": false,
+  "parties": [
+   {
+    "role": "counterparty",
+    "status": "viewed",
+    "kind": "signer",
+    "group": 1,
+    "party_label": "Counterparty",
+    "signed_at": null,
+    "company": "Sample Supplier Ltd",
+    "name": "Alex Morgan",
+    "label": "Partner",
+    "party": "counterparty"
+   },
+   {
+    "role": "company",
+    "status": "waiting",
+    "kind": "signer",
+    "group": 2,
+    "party_label": "Company",
+    "signed_at": null,
+    "company": "Workstation AI (demo company)",
+    "name": "Jordan Person",
+    "label": "Company",
+    "party": "company"
+   }
+  ],
+  "ai": {
+   "can_ask": false,
+   "summary": null,
+   "can_propose_changes": true
+  },
+  "signer": {
+   "title": "Sales director",
+   "role": "counterparty",
+   "email": "alex@sample-supplier.net",
+   "kind": "signer",
+   "party": "counterparty",
+   "email_verified": true,
+   "status": "viewed",
+   "signed_at": null,
+   "declined_at": null,
+   "name": "Alex Morgan",
+   "label": "Partner",
+   "group": 1
+  },
+  "message": null,
+  "state": "ready",
+  "workspace": {
+   "logo_url": null,
+   "name": "Workstation AI"
+  },
+  "groups": 2,
+  "return_url": null,
+  "party_list": [
+   {
+    "is_company": true,
+    "name": "Workstation AI (demo company)",
+    "label": "Company",
+    "key": "company"
+   },
+   {
+    "is_company": false,
+    "name": "Sample Supplier Ltd",
+    "label": "Counterparty",
+    "key": "counterparty"
+   }
+  ],
+  "can_sign": true,
+  "can_decline": true,
+  "email_code_required": false,
+  "consent_text": "I agree to sign electronically and that my electronic signature is legally binding",
+  "contract": {
+   "title": "Lead introduction LO-00004: Sample Supplier Ltd",
+   "body_sha256": "acb601cb1e37706478c4f7a897df599e6ead77e8022b6b7e15ecb5bae474ef23",
+   "status": "viewed",
+   "body_html": "<h1 style=\"text-align: center\">Lead Introduction and Commission Agreement</h1>\n<p style=\"text-align: center\"><strong>This Agreement is dated 17 December 2026 (the \"Effective Date\").</strong></p>\n\n<h2>Parties</h2>\n<ol>\n<li><strong>Workstation AI (demo company)</strong> (company number 01234567) whose registered office is at 1 Example Street, Exampletown EX1 1AA (the \"<strong>Introducer</strong>\"); and</li>\n<li><strong>Sample Supplier Ltd</strong>  (the \"<strong>Partner</strong>\").</li>\n</ol>\n\n<h2>Background</h2>\n<p>(A) The Introducer has received an enquiry from a prospective customer (the \"<strong>Customer</strong>\") for the following opportunity: Render farm for a design studio (the \"<strong>Opportunity</strong>\"), reference LO-00004.</p>\n<p>(B) The Partner has asked to be introduced to the Customer and agrees to pay the Introducer a commission on the terms below.</p>\n\n<h2>Agreed terms</h2>\n\n<h3>1. The introduction</h3>\n<p>1.1 On signature of this Agreement by both parties the Introducer shall introduce the Partner to the Customer, or make the Customer's details available to the Partner where the Customer has agreed to this.</p>\n<p>1.2 The Introducer gives no warranty that the Customer will buy anything from the Partner, or about the Customer's needs, budget or creditworthiness.</p>\n\n<h3>2. Commission</h3>\n<p>2.1 The Partner shall pay the Introducer a commission of <strong>10% of the net value of each sale</strong> (the \"<strong>Commission</strong>\") on every contract, order or sale between the Partner (or any of its group companies) and the Customer (or any of its group companies) made within <strong>12 months</strong> of the Effective Date (each a \"<strong>Sale</strong>\").</p>\n<p>2.2 Where the Commission is a percentage it is calculated on the net value of each Sale, excluding VAT and delivery charges, and is payable on Sales invoiced during that period even if delivery or payment falls later.</p>\n<p>2.3 The Partner shall tell the Introducer in writing (which includes updating the lead in the Introducer's supplier portal) within 7 days of winning or losing the Opportunity, with the net value of any Sale.</p>\n<p>2.4 The Introducer shall invoice the Commission once a Sale is reported or otherwise known to it. The Partner shall pay each invoice within <strong>30 days</strong> of its date. VAT, if applicable, is payable in addition.</p>\n<p>2.5 The Partner shall keep accurate records of Sales and, on reasonable request, give the Introducer the information it needs to check the Commission.</p>\n\n<h3>3. Non-circumvention</h3>\n<p>3.1 The Partner shall not, directly or indirectly, seek to avoid paying the Commission, including by dealing with the Customer through a third party or by delaying a Sale until after the period in clause 2.1.</p>\n\n<h3>4. Personal data</h3>\n<p>4.1 Each party is an independent controller of any personal data of the Customer it receives. The Partner shall process the Customer's personal data in accordance with the UK GDPR and the Data Protection Act 2018, only to respond to and fulfil the Opportunity, and shall not use it for any other marketing.</p>\n<p>4.2 The Partner shall treat the Customer's details and any conversation records shared with it as confidential.</p>\n\n<h3>5. General</h3>\n<p>5.1 This Agreement is the entire agreement between the parties about the Opportunity. No variation is effective unless in writing and signed by both parties. Nothing in it creates a partnership, joint venture or agency.</p>\n<p>5.2 A person who is not a party has no right under the Contracts (Rights of Third Parties) Act 1999 to enforce any term of this Agreement.</p>\n<p>5.3 This Agreement may be signed electronically and in counterparts. Each party agrees that an electronic signature applied through the signing service used for this Agreement is as valid and binding as a handwritten signature.</p>\n<p>5.4 This Agreement and any dispute arising out of or in connection with it are governed by the law of England and Wales, and the courts of England and Wales have exclusive jurisdiction.</p>\n\n<p><strong>For Workstation AI (demo company):</strong> Jordan Person, Director<br>\n<strong>For Sample Supplier Ltd:</strong> Alex Morgan (alex@sample-supplier.net)</p>\n",
+   "expires_at": "2027-01-02T14:23:16Z",
+   "completed": false
+  }
+ },
+ "success": true
+}

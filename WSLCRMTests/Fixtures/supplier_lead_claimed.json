@@ -1,0 +1,51 @@
+{
+ "data": {
+  "signing_url": "http://localhost:8039/sign/test-token",
+  "lead": {
+   "commission": "10% of the net value of each sale",
+   "can": {
+    "claim": false,
+    "sign": true,
+    "decline": true,
+    "report": false
+   },
+   "state_label": "Sign the agreement",
+   "customer": null,
+   "reference": "LO-00004",
+   "state": "sign_agreement",
+   "brief": "About 12 GPU nodes for 3D rendering, delivered in the first quarter. Software: Blender and Houdini. Budget agreed.",
+   "closes_at": null,
+   "offered_at": "2026-12-17 13:55:21.685902+00",
+   "claim_expires_at": "2026-12-19 14:23:16.063976+00",
+   "deal_value": 64000,
+   "currency": "GBP",
+   "claim_hours": 48,
+   "close_reason": null,
+   "region": "London",
+   "title": "Render farm for a design studio",
+   "withdrawn_reason": null,
+   "id": "d257620c-b8d2-47c0-b040-b57b49356f69",
+   "message": null,
+   "contact_note": null,
+   "contact_shared": false,
+   "agreement": {
+    "claimed_by": null,
+    "status": "sent",
+    "you_signed": false,
+    "claimed_by_you": true
+   },
+   "terms": {
+    "payment_terms_days": 30,
+    "commission": "10% of the net value of each sale",
+    "commission_type": "percent",
+    "commission_value": 10,
+    "template_key": "lead_introduction",
+    "commission_months": 12,
+    "currency": "GBP"
+   },
+   "won_value": null,
+   "your_reference": null
+  }
+ },
+ "success": true
+}
