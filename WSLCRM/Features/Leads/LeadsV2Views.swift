@@ -53,6 +53,13 @@ struct LeadsHealthSection: View {
                 Text("Ask whoever runs your workspace to set one up. Until then, leads still arrive; only the AI's reading of them waits.")
                     .font(.wsCaption).foregroundStyle(.secondaryText)
             }
+        } else if let href, href.hasPrefix("/dashboard/leads/"), !href.contains("?") {
+            // "Open Tom Price": the one lead waiting for first contact.
+            NavigationLink(label) { LeadDetailView(leadUuid: String(href.dropFirst("/dashboard/leads/".count))) }
+                .font(.wsCaption)
+        } else if let href, href.hasPrefix("/dashboard/leads?") {
+            // "Show them" filters the web's list; here the leads are on this same screen, below.
+            EmptyView()
         } else {
             Text(label).font(.wsCaption).foregroundStyle(.secondaryText)
         }
