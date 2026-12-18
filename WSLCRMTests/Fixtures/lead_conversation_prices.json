@@ -1,0 +1,183 @@
+{
+  "data": {
+    "journey": [
+      {
+        "state": "done",
+        "key": "asked",
+        "label": "Asked"
+      },
+      {
+        "state": "done",
+        "key": "answered",
+        "label": "Answered"
+      },
+      {
+        "state": "now",
+        "key": "price",
+        "label": "Price"
+      },
+      {
+        "state": "todo",
+        "key": "won",
+        "label": "Won"
+      },
+      {
+        "state": "todo",
+        "key": "ordered",
+        "label": "Ordered"
+      },
+      {
+        "state": "todo",
+        "key": "delivered",
+        "label": "Delivered"
+      },
+      {
+        "state": "todo",
+        "key": "paid",
+        "label": "Paid"
+      }
+    ],
+    "now": {
+      "late": false,
+      "title": "Send Jane the price",
+      "detail": "Boston Ltd sent prices.",
+      "button": "Send the price",
+      "key": "send_price",
+      "action": "price",
+      "group": "todo"
+    },
+    "items": [
+      {
+        "side": "them",
+        "channel": "website",
+        "kind": "message",
+        "text": "Can you price two NVIDIA DGX Spark and a rack kit? We need them by March.",
+        "channel_label": "Website",
+        "at": "2026-12-18T09:01:07Z",
+        "id": "lead-235bbc6b-3a02-4ca5-af7b-c50056f62317"
+      },
+      {
+        "via_inbox": false,
+        "side": "us",
+        "subject": "Price request: NVIDIA DGX Spark",
+        "id": "1d5e9da0-5baf-4e92-93da-a8f337ba0a15",
+        "who": "Sam Seller",
+        "to_name": "Delta Partners",
+        "channel": "email",
+        "at": "2026-12-18T09:01:16Z",
+        "text": "Hi Delta Partners,\n\nCould you price 2 × NVIDIA DGX Spark and 1 rack kit?\n\nThanks",
+        "channel_label": "Email",
+        "kind": "message",
+        "private": true
+      },
+      {
+        "via_inbox": false,
+        "side": "us",
+        "subject": "Your enquiry with Harbour Studio Ltd",
+        "id": "5f180bff-725d-41d1-b92a-41fcb81b5b92",
+        "who": "Sam Seller",
+        "to_name": null,
+        "channel": "email",
+        "at": "2026-12-18T09:01:16Z",
+        "text": "Hi Jane,\n\nThank you. We are getting prices and will send them today.\n\nSam",
+        "channel_label": "Email",
+        "kind": "message",
+        "private": false
+      },
+      {
+        "via_inbox": false,
+        "side": "us",
+        "subject": "Price request: NVIDIA DGX Spark",
+        "id": "6bbbdb8f-5b94-4223-a2be-5a716ea270f0",
+        "who": "Sam Seller",
+        "to_name": "Boston Ltd",
+        "channel": "email",
+        "at": "2026-12-18T09:01:16Z",
+        "text": "Hi Sam,\n\nCould you price 2 × NVIDIA DGX Spark and 1 rack kit?\n\nThanks",
+        "channel_label": "Email",
+        "kind": "message",
+        "private": true
+      },
+      {
+        "supplier_prices": {
+          "error": null,
+          "uuid": "0e508900-ed1c-49a9-adfe-b3ba1681a6f4",
+          "dropped": 1,
+          "prices": [
+            {
+              "name": "NVIDIA DGX Spark",
+              "quote": "2 in stock at 3,650 each",
+              "qty": 2,
+              "unit_price": 3650,
+              "item_id": "5ba4bb9b-52b3-4d90-a5bf-c591ee9cde6d"
+            },
+            {
+              "name": "Rack kit",
+              "quote": "Rack kit 250",
+              "qty": 1,
+              "unit_price": 250,
+              "item_id": "8937ec3a-c11c-49be-859f-d8c766dc4953"
+            }
+          ],
+          "status": "ready",
+          "supplier_name": "Boston Ltd",
+          "used_at": null
+        },
+        "side": "supplier",
+        "subject": null,
+        "who": "Boston Ltd",
+        "id": "91166a3b-c207-4cf0-9d0a-9ef2b22c1d6a",
+        "channel": "email",
+        "at": "2026-12-18T09:01:17Z",
+        "text": "Hi,\n\nWe have 2 in stock at 3,650 each. Rack kit 250.\n\nSam",
+        "channel_label": "Email",
+        "kind": "message",
+        "private": true
+      }
+    ],
+    "supplier_prices": [
+      {
+        "error": null,
+        "prices": [
+          {
+            "name": "NVIDIA DGX Spark",
+            "quote": "2 in stock at 3,650 each",
+            "qty": 2,
+            "unit_price": 3650,
+            "item_id": "5ba4bb9b-52b3-4d90-a5bf-c591ee9cde6d"
+          },
+          {
+            "name": "Rack kit",
+            "quote": "Rack kit 250",
+            "qty": 1,
+            "unit_price": 250,
+            "item_id": "8937ec3a-c11c-49be-859f-d8c766dc4953"
+          }
+        ],
+        "uuid": "0e508900-ed1c-49a9-adfe-b3ba1681a6f4",
+        "dropped": 1,
+        "supplier_name": "Boston Ltd",
+        "used_at": null,
+        "status": "ready",
+        "at": "2026-12-18T09:01:28Z",
+        "activity_uuid": "91166a3b-c207-4cf0-9d0a-9ef2b22c1d6a"
+      }
+    ],
+    "reply": {
+      "from": null,
+      "thread_uuid": null,
+      "to": "jane@l1s-buyer.net",
+      "draft": null,
+      "why_not": null,
+      "subject": "Your enquiry with Harbour Studio Ltd",
+      "phone": "07700 900123",
+      "via": "email"
+    },
+    "pass_on": {
+      "partners": true,
+      "portal": false
+    },
+    "can_work": true
+  },
+  "success": true
+}

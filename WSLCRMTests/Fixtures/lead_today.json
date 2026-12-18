@@ -1,0 +1,42 @@
+{
+  "success": true,
+  "data": {
+    "counts": {
+      "won": 0,
+      "waiting": 0,
+      "todo": 1,
+      "closed": 0
+    },
+    "waiting": [],
+    "todo": [
+      {
+        "name": "Jane Doe",
+        "phone": "07700 900123",
+        "uuid": "235bbc6b-3a02-4ca5-af7b-c50056f62317",
+        "owner_name": "Sam Seller",
+        "estimated_value": null,
+        "owner_user_uuid": "9bc94b2c-ac0f-4efa-b90c-787b3fd86097",
+        "company_name": "Acme Robotics",
+        "stage": "new",
+        "source_label": "Website",
+        "ai_score": null,
+        "since": "2026-12-18T09:01:07Z",
+        "stage_label": "New",
+        "now": {
+          "title": "Answer Jane",
+          "group": "todo",
+          "detail": "Jane is waiting for your answer.",
+          "button": "Answer Jane",
+          "late": false,
+          "key": "answer",
+          "action": "reply",
+          "quote": "Can you price two NVIDIA DGX Spark and a rack kit? We need them by March."
+        },
+        "email": "jane@l1s-buyer.net"
+      }
+    ],
+    "currency": "GBP",
+    "won": [],
+    "more": false
+  }
+}
