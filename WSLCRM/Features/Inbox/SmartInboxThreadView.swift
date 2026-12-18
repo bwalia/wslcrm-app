@@ -143,6 +143,10 @@ struct SmartInboxThreadView: View {
             }
         }
 
+        if let lead = t.lead, session.permissions.can(.read, moduleName: "crm_leads") {
+            leadStrip(lead)
+        }
+
         if let lookalike = t.flags.lookalike {
             Section {
                 Label {
@@ -449,16 +453,41 @@ struct SmartInboxThreadView: View {
         return line
     }
 
-    /// The main actions: make a lead (or open it), done (or back to the inbox), undo a CoPilot lead.
+    /// The lead this conversation belongs to: its stage, its one next step, and the way to it.
+    private func leadStrip(_ lead: SmartInboxLeadRef) -> some View {
+        Section {
+            NavigationLink(value: RecordSearchTarget.lead(lead.uuid)) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Label(lead.name ?? "The lead", systemImage: "person.crop.circle.badge.checkmark")
+                            .font(.wsSubheadline.weight(.semibold))
+                        if let stage = lead.stageLabel {
+                            StatusBadge(text: stage, systemImage: "flag", tone: .info)
+                        }
+                    }
+                    if let next = lead.next {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            if next.late { StatusBadge(text: "Late", systemImage: "exclamationmark.circle.fill", tone: .danger) }
+                            Text("Next: \(next.title)").font(.wsSubheadline)
+                        }
+                    }
+                    Text("Open the lead").font(.wsFootnote.weight(.semibold)).foregroundStyle(Tone.brand.textColor)
+                }
+                .padding(.vertical, 2)
+                .accessibilityElement(children: .combine)
+            }
+            .accessibilityIdentifier("inbox.openLead")
+        } header: {
+            Text("Lead")
+        }
+    }
+
+    /// The main actions: make a lead, done (or back to the inbox), undo a CoPilot lead.
     @ViewBuilder
     private func actionRow(_ d: SmartInboxThreadDetail) -> some View {
         let t = d.thread
-        if let lead = t.lead, session.permissions.can(.read, moduleName: "crm_leads") {
-            NavigationLink(value: RecordSearchTarget.lead(lead.uuid)) {
-                Label("Open the lead\(lead.name.map { ": \($0)" } ?? "")", systemImage: "person.crop.circle.badge.checkmark")
-            }
-            .accessibilityIdentifier("inbox.openLead")
-        } else if t.lead == nil, canMakeLead, t.contactEmail != nil, t.route != .bill, t.route != .spam {
+        // A conversation with a lead has the lead's strip under the title (`leadStrip`).
+        if t.lead == nil, canMakeLead, t.contactEmail != nil, t.route != .bill, t.route != .spam {
             Button { Task { await makeLead(d) } } label: {
                 busyLabel("lead", "Make a lead", systemImage: "person.crop.circle.badge.plus")
             }

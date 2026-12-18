@@ -1,0 +1,33 @@
+{
+  "data": {
+    "lines": [
+      {
+        "each": 3650,
+        "quantity": 2,
+        "name": "NVIDIA DGX Spark",
+        "total": 7300
+      },
+      {
+        "each": 250,
+        "quantity": 1,
+        "name": "Rack kit",
+        "total": 250
+      }
+    ],
+    "via": "email",
+    "total": 9060,
+    "to": "jane@l1s-buyer.net",
+    "subject": "Your price from Harbour Studio Ltd",
+    "currency": "GBP",
+    "vat_amount": 1510,
+    "net": 7550,
+    "text": "Hi Jane,\n\nThank you for your enquiry. Here is your price:\n\nKind regards,\nSam Seller\n\n2 × NVIDIA DGX Spark, £3,650.00 each: £7,300.00\nRack kit: £250.00\n\nBefore VAT: £7,550.00\nVAT (20%): £1,510.00\nTotal: £9,060.00\n\nThis price is good until 1 January 2027.",
+    "vat": "add",
+    "valid_until": "2027-01-01",
+    "net_text": "£7,550.00",
+    "vat_text": "£1,510.00",
+    "total_text": "£9,060.00",
+    "preview": true
+  },
+  "success": true
+}

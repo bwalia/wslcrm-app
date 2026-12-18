@@ -1,0 +1,80 @@
+{
+  "success": true,
+  "data": {
+    "signatures": [],
+    "many": true,
+    "suppliers": [
+      {
+        "name": "Boston Ltd",
+        "uuid": "d7846ccc-6227-4e87-ab51-9b87cab3cf66",
+        "on_lead": false,
+        "contact_name": "Sam Hughes",
+        "email": "sam@l1s-sink.net"
+      },
+      {
+        "name": "Delta Partners",
+        "uuid": "c807aaa8-5af3-4443-9917-89e328c8f06f",
+        "on_lead": false,
+        "contact_name": null,
+        "email": "orders@l1s-sink.net"
+      },
+      {
+        "name": "No Mail Ltd",
+        "uuid": "ff1bb1cd-d38e-4bf7-8a9e-6a08fed400a2",
+        "on_lead": false,
+        "contact_name": "Nina",
+        "email": null
+      }
+    ],
+    "shares_customer": false,
+    "subject": "Price request",
+    "audience": "supplier",
+    "to": null,
+    "customer": {
+      "name": "Jane Doe",
+      "phone": "07700 900123",
+      "email": "jane@l1s-buyer.net"
+    },
+    "templates": [
+      {
+        "audience": "supplier",
+        "name": "Pass on the lead (introduce the customer)",
+        "subject": "New enquiry for you: {{customer.company}}",
+        "builtin": true,
+        "is_default": false,
+        "uuid": "builtin:supplier:introduce",
+        "body": "Hi {{supplier.first_name}},\n\nI'd like to introduce {{customer.name}} of {{customer.company}}, who is looking for:\n\n{{items}}\n\n{{need}}\n\nTheir details:\n{{customer.contact}}\n\nCould you please get in touch with them with your availability, price and delivery time? Please keep me copied in your replies.\n\nKind regards,",
+        "step": null
+      },
+      {
+        "audience": "supplier",
+        "name": "Ask for a price (customer kept private)",
+        "subject": "Price request",
+        "builtin": true,
+        "is_default": false,
+        "uuid": "builtin:supplier:price_request",
+        "body": "Hi {{supplier.first_name}},\n\nPlease could you quote for the following:\n\n{{items}}\n\nFor each item, please let us know: whether it's in stock (or the lead time), your price ex VAT, when you could deliver, and how long the price is valid.\n\nKind regards,",
+        "step": null
+      },
+      {
+        "audience": "supplier",
+        "name": "Place the order",
+        "subject": "Order: {{customer.company}}",
+        "builtin": true,
+        "is_default": false,
+        "uuid": "builtin:supplier:place_order",
+        "body": "Hi {{supplier.first_name}},\n\nPlease go ahead with this order:\n\n{{items}}\n\nPlease confirm the delivery date and send us the tracking reference once it's on its way.\n\nKind regards,",
+        "step": "ordered"
+      }
+    ],
+    "supplier": null,
+    "fallback_signature": "Sam Seller\nHarbour Studio Ltd",
+    "message": "Hi {supplier},\n\nPlease could you quote for the following:\n\n1. 2 x NVIDIA DGX Spark\n2. 1 x Rack kit\n\nFor each item, please let us know: whether it's in stock (or the lead time), your price ex VAT, when you could deliver, and how long the price is valid.\n\nKind regards,",
+    "template": {
+      "builtin": true,
+      "name": "Ask for a price (customer kept private)",
+      "uuid": "builtin:supplier:price_request"
+    },
+    "signature_uuid": null
+  }
+}
