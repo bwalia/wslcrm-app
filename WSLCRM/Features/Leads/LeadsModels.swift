@@ -488,14 +488,27 @@ struct LeadMeeting: Identifiable, Hashable, Sendable {
     var type: String?
     var description: String?
     var attendeeCount: Int
+    /// How it is held: a provider's key (`zoom`), `link`, or nil (phone, in person, a viewing). Older servers leave it out.
+    var provider: String?
+    var providerLabel: String?
+    var audioOnly: Bool = false
+    /// The host can press Start: planned, and the provider gives a host link (Zoom today).
+    var canStart: Bool = false
+    /// Notes from Snazzy Pro or a person. The transcript is not here (`LeadsAPI.meetingNote`).
+    var notes: [LeadMeetingNote] = []
+    /// Only in the answer to booking: the host's start link, to open at once. Never stored.
+    var hostUrl: String?
 
     var isPlanned: Bool { status == "planned" }
+    /// A provider made this meeting and its link (Zoom today), so moving it moves it there and its kind is fixed.
+    var isMadeByProvider: Bool { provider != nil && provider != "link" }
 }
 
 extension LeadMeeting: Decodable {
     enum CodingKeys: String, CodingKey {
         case uuid, subject, status, outcome, startsAt, durationMinutes, location, meetingUrl, typeLabel, invite
         case type, description, attendees
+        case provider, providerLabel, audioOnly, canStart, notes, hostUrl
     }
 
     private struct Invite: Decodable { var enabled: Bool?; var upToDate: Bool?; var error: String? }
@@ -518,7 +531,96 @@ extension LeadMeeting: Decodable {
         type = c.string(.type)
         description = c.string(.description)
         attendeeCount = ((try? c.decodeIfPresent([JSONValue].self, forKey: .attendees)) ?? []).count
+        provider = c.string(.provider)
+        providerLabel = c.string(.providerLabel)
+        audioOnly = c.decodeFlexibleBool(forKey: .audioOnly) ?? false
+        canStart = c.decodeFlexibleBool(forKey: .canStart) ?? false
+        notes = c.decodeLossyArray(LeadMeetingNote.self, forKey: .notes)
+        hostUrl = c.string(.hostUrl)
     }
+}
+
+/// A note on a meeting (`notes[]`, or `GET /api/v2/crm/meetings/:uuid/notes/:note_uuid` with the transcript).
+struct LeadMeetingNote: Identifiable, Hashable, Sendable {
+    var id: String { uuid }
+    let uuid: String
+    /// `snazzy` or `person`.
+    var source: String
+    var sourceLabel: String
+    var summary: String?
+    var nextStep: String?
+    var hasTranscript: Bool
+    var durationSeconds: Int?
+    var authorName: String?
+    var createdAt: Date?
+    var updatedAt: Date?
+    /// Only from the single-note call.
+    var transcript: String?
+
+    var isFromSnazzy: Bool { source == "snazzy" }
+
+    /// "21 min" for a call that lasted 21 minutes; nil when unknown.
+    var durationText: String? {
+        guard let seconds = durationSeconds, seconds > 0 else { return nil }
+        let minutes = max(1, Int((Double(seconds) / 60).rounded()))
+        return minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min"
+    }
+}
+
+extension LeadMeetingNote: Decodable {
+    enum CodingKeys: String, CodingKey {
+        case uuid, source, sourceLabel, summary, nextStep, hasTranscript, durationSeconds, authorName, createdAt
+        case updatedAt, transcript
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        uuid = try c.decode(String.self, forKey: .uuid)
+        source = c.string(.source) ?? "person"
+        sourceLabel = c.string(.sourceLabel) ?? (source == "snazzy" ? "Snazzy Pro" : "Meeting notes")
+        summary = c.string(.summary)
+        nextStep = c.string(.nextStep)
+        transcript = c.string(.transcript)
+        hasTranscript = c.decodeFlexibleBool(forKey: .hasTranscript) ?? (transcript != nil)
+        durationSeconds = c.decodeFlexibleInt(forKey: .durationSeconds)
+        authorName = c.string(.authorName)
+        createdAt = c.decodeDate(forKey: .createdAt)
+        updatedAt = c.decodeDate(forKey: .updatedAt)
+    }
+}
+
+/// `GET /api/v2/crm/meetings`: a meeting with the lead it is on.
+struct LeadMeetingListItem: Identifiable, Hashable, Sendable {
+    var id: String { meeting.uuid }
+    var meeting: LeadMeeting
+    var leadUuid: String?
+    var leadName: String?
+    var leadCompany: String?
+}
+
+extension LeadMeetingListItem: Decodable {
+    private enum CodingKeys: String, CodingKey { case lead }
+    private struct LeadRef: Decodable { var uuid: String?; var name: String?; var company: String? }
+
+    init(from decoder: Decoder) throws {
+        meeting = try LeadMeeting(from: decoder)
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let lead = try? c.decodeIfPresent(LeadRef.self, forKey: .lead)
+        leadUuid = lead?.uuid
+        leadName = lead?.name
+        leadCompany = lead?.company
+    }
+}
+
+/// `PUT /api/v2/crm/meetings/:uuid/notes`. One note per meeting, source and person: sending again replaces it.
+struct LeadMeetingNotesBody: Encodable, Sendable {
+    var source: String = "person"
+    var summary: String
+    var nextStep: String?
+    var nextStepDue: Date?
+    var transcript: String?
+    var durationSeconds: Int?
+    var held: Bool?
 }
 
 // MARK: - Board, steps, timeline, team
@@ -781,8 +883,72 @@ struct LeadMeetingBody: Encodable, Sendable {
     /// Booking only: extra people invited, and whether invites go out.
     var guests: [Guest]?
     var sendInvite: Bool?
+    /// Booking only: `zoom` or `link` (left out: the workspace's default for a video call without a link).
+    var provider: String?
+    /// Booking only: it starts now ("Meet now"); the server ignores `starts_at`.
+    var now: Bool?
+    /// An audio call (Zoom: video off for everyone).
+    var audioOnly: Bool?
 
     struct Guest: Encodable, Sendable, Equatable { var email: String }
+}
+
+// MARK: - Connected apps (`/api/v2/me/app-links`)
+
+/// `POST /api/v2/me/app-links`: a one-time code an app (Snazzy Pro) redeems. Valid 10 minutes, once.
+struct AppLinkCode: Decodable, Sendable, Equatable {
+    var code: String
+    var expiresAt: Date?
+    var expiresIn: Int?
+    var app: String
+    var appLabel: String
+    /// `snazzypro://connect?server=…&code=…`: opens the app with the code filled in.
+    var link: URL?
+
+    enum CodingKeys: String, CodingKey { case code, expiresAt, expiresIn, app, appLabel, link }
+
+    init(code: String, expiresAt: Date?, expiresIn: Int?, app: String, appLabel: String, link: URL?) {
+        self.code = code; self.expiresAt = expiresAt; self.expiresIn = expiresIn
+        self.app = app; self.appLabel = appLabel; self.link = link
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        code = try c.decode(String.self, forKey: .code)
+        expiresIn = c.decodeFlexibleInt(forKey: .expiresIn)
+        expiresAt = c.decodeDate(forKey: .expiresAt) ?? expiresIn.map { Date().addingTimeInterval(TimeInterval($0)) }
+        app = c.string(.app) ?? "snazzy"
+        appLabel = c.string(.appLabel) ?? (app == "snazzy" ? "Snazzy Pro" : app.capitalized)
+        link = c.string(.link).flatMap { URL(string: $0) }
+    }
+}
+
+/// An app this person connected with a code (`GET /api/v2/me/app-links`).
+struct ConnectedApp: Identifiable, Hashable, Sendable {
+    var id: String { uuid }
+    let uuid: String
+    var app: String
+    var appLabel: String
+    /// "Snazzy Pro on Sam's MacBook".
+    var name: String
+    var lastUsedAt: Date?
+    var createdAt: Date?
+    var expiresAt: Date?
+}
+
+extension ConnectedApp: Decodable {
+    enum CodingKeys: String, CodingKey { case uuid, app, appLabel, name, lastUsedAt, createdAt, expiresAt }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        uuid = try c.decode(String.self, forKey: .uuid)
+        app = c.string(.app) ?? "snazzy"
+        appLabel = c.string(.appLabel) ?? (app == "snazzy" ? "Snazzy Pro" : app.capitalized)
+        name = c.string(.name) ?? appLabel
+        lastUsedAt = c.decodeDate(forKey: .lastUsedAt)
+        createdAt = c.decodeDate(forKey: .createdAt)
+        expiresAt = c.decodeDate(forKey: .expiresAt)
+    }
 }
 
 struct LeadConvertBody: Encodable, Sendable {

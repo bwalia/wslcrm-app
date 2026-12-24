@@ -41,6 +41,10 @@ struct LeadDetailView: View {
     @State private var reportURL: URL?
     @State private var loadingReport = false
     @State private var cancellingMeeting: LeadMeeting?
+    /// The meeting whose host link is being fetched (Start).
+    @State private var startingMeeting: String?
+    /// "Meet now" is booking the call.
+    @State private var meetingNow = false
     @State private var cancelReason = ""
     @State private var showsWholeTimeline = false
     /// Leads v2: the stage engine's suggestions and every message from this person (empty where the server has none).
@@ -53,6 +57,7 @@ struct LeadDetailView: View {
     enum Sheet: Identifiable {
         case edit, call, step, meeting(LeadMeeting?), outcome(LeadMeeting), park(LeadStage), convert, assign
         case compose(LeadComposeStart), items, qualify, refer(partner: String?), property(Record)
+        case transcript(meeting: String, note: LeadMeetingNote)
 
         var id: String {
             switch self {
@@ -69,6 +74,7 @@ struct LeadDetailView: View {
             case .items: "items"
             case .qualify: "qualify"
             case .refer: "refer"
+            case .transcript(_, let note): "transcript-\(note.uuid)"
             }
         }
     }
@@ -481,6 +487,26 @@ struct LeadDetailView: View {
                 Button { sheet = .compose(LeadComposeStart()) } label: { Label("Email", systemImage: "envelope") }
                     .accessibilityIdentifier("lead.action.email")
             }
+            if lead.isOpen, canWork(lead), let way = meetNowProvider {
+                Menu {
+                    Button("Video call now", systemImage: "video") {
+                        Task { await meetNow(lead, provider: way.key, audioOnly: false) }
+                    }
+                    .accessibilityIdentifier("lead.meetNow.video")
+                    Button("Audio call now (no video)", systemImage: "phone") {
+                        Task { await meetNow(lead, provider: way.key, audioOnly: true) }
+                    }
+                    .accessibilityIdentifier("lead.meetNow.audio")
+                } label: {
+                    Label(meetingNow ? "Starting…" : "Meet now", systemImage: "video.badge.plus")
+                }
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .disabled(busy || meetingNow)
+                .accessibilityIdentifier("lead.action.meetNow")
+                .help("Start a \(way.label) call with them now")
+            }
             if lead.isOpen {
                 Button { sheet = .meeting(nil) } label: { Label("Book a meeting", systemImage: "calendar.badge.plus") }
                     .accessibilityIdentifier("lead.action.meeting")
@@ -745,11 +771,26 @@ struct LeadDetailView: View {
                         Text([Formatters.day(meeting.startsAt), Formatters.time(meeting.startsAt), "\(meeting.durationMinutes) min",
                               meeting.typeLabel].compactMap { $0 }.joined(separator: " · "))
                             .font(.wsSubheadline).foregroundStyle(.secondaryText)
+                        LeadMeetingBadges(meeting: meeting)
                         if let place = meeting.location { Text(place).font(.wsSubheadline) }
-                        if let link = meeting.meetingUrl, let url = URL(string: link) {
+                        if meeting.isMadeByProvider, meeting.canStart, canWork(lead) {
+                            // The host's link is asked for now: Zoom's start link only lasts about two hours.
+                            Button {
+                                Task { await startMeeting(meeting) }
+                            } label: {
+                                Label(startingMeeting == meeting.uuid ? "Starting…" : "Start the meeting", systemImage: "video.fill")
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(startingMeeting != nil)
+                            .frame(minHeight: rowHeight)
+                            .accessibilityIdentifier("lead.meeting.start.\(meeting.uuid)")
+                        } else if let link = meeting.meetingUrl, let url = URL(string: link) {
                             Link(destination: url) { Label("Join", systemImage: "video.fill") }.frame(minHeight: rowHeight)
                         }
                         Text(meetingStatus(meeting)).font(.wsCaption).foregroundStyle(.secondaryText)
+                        ForEach(meeting.notes) { note in
+                            LeadMeetingNoteRow(note: note) { sheet = .transcript(meeting: meeting.uuid, note: note) }
+                        }
                         if meeting.isPlanned, canWork(lead) {
                             HStack {
                                 if (meeting.startsAt ?? .distantFuture) < Date().addingTimeInterval(15 * 60) {
@@ -977,6 +1018,8 @@ struct LeadDetailView: View {
                 }
                 await reload(try await services.leads.lead(lead.uuid))
             }
+        case .transcript(let meetingUuid, let note):
+            MeetingTranscriptSheet(meetingUuid: meetingUuid, note: note)
         case .outcome(let meeting):
             MeetingOutcomeSheet { held, notes in
                 try await services.leads.meetingOutcome(meeting.uuid, held: held, notes: notes)
@@ -1227,6 +1270,50 @@ struct LeadDetailView: View {
         } catch {
             actionError = error.asAPIError
             notice = nil
+        }
+    }
+
+    /// How "Meet now" meets, as on the web: the first connected provider that makes the meeting itself (Zoom today),
+    /// so there is a link to open at once. nil: none is connected, or an older server that can't start a meeting now.
+    private var meetNowProvider: LeadSettingsBundle.MeetingProviders.Provider? {
+        bundle?.meetingProviders?.makers.first
+    }
+
+    /// "Meet now": books a call that starts now and opens it at once (for Zoom, the host's start link). The lead gets
+    /// the link to join in the invite.
+    private func meetNow(_ lead: Lead, provider: String, audioOnly: Bool) async {
+        guard !busy, !meetingNow else { return }
+        meetingNow = true
+        defer { meetingNow = false }
+        do {
+            let meeting = try await services.leads.bookMeeting(lead.uuid, BookMeetingSheet.meetNowBody(
+                provider: provider, audioOnly: audioOnly, minutes: bundle?.settings.meeting.defaultMinutes))
+            actionError = nil
+            let link = (meeting.hostUrl ?? meeting.meetingUrl).flatMap { URL(string: $0) }
+            if let link { openURL(link) }
+            let what = audioOnly ? "Audio call" : (meeting.providerLabel.map { "\($0) call" } ?? "Call")
+            let invited = (bundle?.settings.meeting.sendInvites ?? true) && lead.email != nil
+            notice = (link == nil ? "\(what) booked for now." : "\(what) started.")
+                + (invited ? " \(lead.firstName.nonEmpty ?? "The lead") is emailed the link to join." : "")
+            // The call is booked either way; a lead that doesn't reload now catches up on the next refresh.
+            if let fresh = try? await services.leads.lead(lead.uuid) { await reload(fresh) }
+        } catch {
+            actionError = error.asAPIError
+            notice = nil
+        }
+    }
+
+    /// Start: a fresh host link, opened in the provider's app (or the browser) at once.
+    private func startMeeting(_ meeting: LeadMeeting) async {
+        guard startingMeeting == nil else { return }
+        startingMeeting = meeting.uuid
+        defer { startingMeeting = nil }
+        do {
+            let url = try await services.leads.startMeeting(meeting.uuid)
+            actionError = nil
+            openURL(url)
+        } catch {
+            actionError = error.asAPIError
         }
     }
 

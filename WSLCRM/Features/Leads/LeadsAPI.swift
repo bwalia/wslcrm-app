@@ -196,6 +196,41 @@ struct LeadsAPI: Sendable {
                                                   json: Body(reason: reason?.trimmedOrNil)))
     }
 
+    /// A fresh host link (Zoom's start link lasts about two hours, so it is asked for when Start is pressed).
+    /// For a link meeting it is the meeting link.
+    func startMeeting(_ meetingUuid: String) async throws -> URL {
+        struct Answer: Decodable, Sendable { let url: String? }
+        let answer: Answer = try await data(.get("/api/v2/crm/meetings/\(meetingUuid)/start"))
+        guard let text = answer.url?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let url = URL(string: text), url.scheme != nil else {
+            throw APIError.validation(ServerError(status: 200, message: "There is no link to start this meeting yet. "
+                                                  + "Try again in a moment.", fieldErrors: [:], rawBody: ""))
+        }
+        return url
+    }
+
+    enum MeetingsWhen: String, Sendable { case recent, today, upcoming }
+
+    /// The person's own meetings (`whose = all`: every meeting on leads they may see), with the lead each is on.
+    func listMeetings(when: MeetingsWhen = .recent, everyone: Bool = false, limit: Int = 20) async throws -> [LeadMeetingListItem] {
+        var q = QueryBuilder()
+        q.add("when", when.rawValue)
+        q.add("whose", everyone ? "all" : "me")
+        q.add("limit", limit)
+        let list: LossyArray<LeadMeetingListItem> = try await data(.get("/api/v2/crm/meetings", query: q.items))
+        return list.elements
+    }
+
+    /// Notes on a meeting; sending again replaces this person's note. Answers with the meeting and its notes.
+    func saveNotes(_ meetingUuid: String, _ body: LeadMeetingNotesBody) async throws -> LeadMeeting {
+        try await data(.put("/api/v2/crm/meetings/\(meetingUuid)/notes", json: body))
+    }
+
+    /// One note with its transcript (the meeting's `notes` never carry it).
+    func meetingNote(_ meetingUuid: String, noteUuid: String) async throws -> LeadMeetingNote {
+        try await data(.get("/api/v2/crm/meetings/\(meetingUuid)/notes/\(noteUuid)"))
+    }
+
     func meetingOutcome(_ meetingUuid: String, held: Bool, notes: String? = nil) async throws {
         struct Body: Encodable, Sendable { let outcome: String; let notes: String? }
         try await client.sendDiscardingBody(.post("/api/v2/crm/meetings/\(meetingUuid)/outcome",
@@ -299,6 +334,25 @@ struct LeadsAPI: Sendable {
     /// Copy up to 500 more existing leads into the front door now.
     func intakeBackfill() async throws -> LeadBackfillResult {
         try await data(.post("\(Self.base)/intake/backfill", json: EmptyBody()))
+    }
+
+    // MARK: Connected apps (Snazzy Pro)
+
+    /// The apps this person has connected with a code.
+    func appLinks() async throws -> [ConnectedApp] {
+        let list: LossyArray<ConnectedApp> = try await data(.get("/api/v2/me/app-links"))
+        return list.elements
+    }
+
+    /// A one-time code (10 minutes) the app redeems; `link` opens the app with it filled in.
+    func createAppLink(app: String = "snazzy") async throws -> AppLinkCode {
+        struct Body: Encodable, Sendable { let app: String }
+        return try await data(.post("/api/v2/me/app-links", json: Body(app: app)))
+    }
+
+    /// Disconnects an app: its key stops working at once.
+    func deleteAppLink(_ uuid: String) async throws {
+        try await client.sendDiscardingBody(.delete("/api/v2/me/app-links/\(uuid)"))
     }
 
     private func data<T: Decodable & Sendable>(_ endpoint: Endpoint) async throws -> T {

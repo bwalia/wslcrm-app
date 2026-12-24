@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "data": {
+    "settings": {
+      "first_response_minutes": 5,
+      "working_hours": { "timezone": "Europe/London", "start": "09:00", "end": "17:30", "days": [1, 2, 3, 4, 5] },
+      "attempt_plan_hours": [4, 24],
+      "escalate_after_minutes": 60,
+      "auto_assign": true,
+      "round_robin_user_uuids": [],
+      "manager_user_uuids": [],
+      "ai_enabled": true,
+      "ai_provider_uuid": null,
+      "ai_daily_cost_usd": 5,
+      "ai_hot_score": 70,
+      "currency": "GBP",
+      "qualification_questions": [],
+      "lost_reasons": ["Not interested"],
+      "stage_labels": [],
+      "public_captcha": false,
+      "meeting": { "default_minutes": 20, "default_link": "", "send_invites": true, "lead_reminder_hours": 24, "staff_reminder_minutes": 60 }
+    },
+    "stage_labels": { "new": "New" },
+    "stages": ["new"],
+    "call_outcomes": { "connected": "Spoke to them" },
+    "meeting_types": { "video": "Video call", "phone": "Phone call" },
+    "ai_providers": [],
+    "web_research": false,
+    "can_edit": false,
+    "meeting_providers": {
+      "default_provider": "zoom",
+      "providers": [
+        { "key": "zoom", "label": "Zoom", "connected": true },
+        { "key": "link", "label": "Meeting link", "connected": true }
+      ]
+    }
+  }
+}
