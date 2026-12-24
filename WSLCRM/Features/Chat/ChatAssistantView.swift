@@ -51,7 +51,10 @@ final class ChatAssistantModel {
     let path: String?
     private(set) var turns: [ChatAgentTurn] = []
     private(set) var scope: ChatAgentScope?
-    private(set) var pendingSummary: String?
+    /// What the assistant is waiting on the person to confirm (one step, or several run in order by one OK).
+    private(set) var pending: ChatAgentPending?
+    /// A page or record a reply that has just finished opened (the person asked to go there): the screen opens it.
+    var autoOpen: AIAction?
     private(set) var running = false
     private(set) var loaded = false
     private(set) var sending = false
@@ -92,7 +95,8 @@ final class ChatAssistantModel {
     func welcome(workspace: String?) -> String {
         if isPageAssistant, let scope {
             return "I'm your \(scope.title) assistant. Ask me how anything here works, or tell me what to do and I'll "
-                + "do it — with your permissions. Each area keeps its own conversation."
+                + "do it — here or anywhere else in your workspace, with your permissions. Each area keeps its own "
+                + "conversation."
         }
         return "Hi! I'm your assistant. Tell me what you need and I'll do it in \(workspace ?? "your workspace") — "
             + "customers, leads and deals, projects and tasks, timesheets, invoices, inviting teammates and more. "
@@ -112,12 +116,21 @@ final class ChatAssistantModel {
     private func apply(_ conversation: ChatAgentConversation) {
         turns = conversation.turns
         if let fresh = conversation.scope { scope = fresh }
-        pendingSummary = conversation.pendingSummary
+        pending = conversation.pending
         running = conversation.status == .running
         if let watching, conversation.runUuid == watching, !running {
             self.watching = nil
-            changed = conversation.changed
+            changed = changed || conversation.changed
+            autoOpen = Self.opened(by: conversation.turns)
         }
+    }
+
+    /// The page or record the newest reply opened, if it says to open it now (never for history).
+    nonisolated static func opened(by turns: [ChatAgentTurn]) -> AIAction? {
+        guard let last = turns.last, !last.isUser, last.open, let action = last.action, action.kind != .choices else {
+            return nil
+        }
+        return action
     }
 
     func send(_ text: String) async {
@@ -131,7 +144,7 @@ final class ChatAssistantModel {
         defer { sending = false }
         turns.append(ChatAgentTurn(role: "user", content: content))
         draft = ""
-        pendingSummary = nil
+        pending = nil
         changed = false
         error = nil
         running = true
@@ -143,9 +156,10 @@ final class ChatAssistantModel {
             if running {
                 watching = conversation.runUuid
             } else {
-                // "Yes" to a waiting delete is settled at once.
-                pendingSummary = conversation.pendingSummary
+                // "Open the leads" or "yes" to a waiting card is answered at once.
+                pending = conversation.pending
                 changed = conversation.changed
+                autoOpen = Self.opened(by: conversation.turns)
             }
         } catch {
             running = false
@@ -166,8 +180,9 @@ final class ChatAssistantModel {
         do {
             let conversation = try await api.confirmAgent(approve: approve, path: path)
             apply(conversation)
-            pendingSummary = nil
             changed = conversation.changed
+            // After an OK it carries on with whatever is left of the request: wait for that answer like any other.
+            if running { watching = conversation.runUuid }
             notice = approve ? "Confirmed." : "Cancelled — nothing was changed."
         } catch {
             self.error = "Couldn't reach the assistant: \(ChatAPI.message(for: error))"
@@ -180,7 +195,7 @@ final class ChatAssistantModel {
         do {
             try await api.resetAgent(path: path)
             turns = []
-            pendingSummary = nil
+            pending = nil
             changed = false
             notice = "Started a new conversation."
         } catch {
@@ -264,10 +279,10 @@ private struct ChatAssistantScreen: View {
                         welcome(model)
                     }
                     ForEach(Array(model.turns.enumerated()), id: \.offset) { index, turn in
-                        turnView(turn, model: model).id("turn-\(index)")
+                        turnView(turn, model: model, isLast: index == model.turns.count - 1).id("turn-\(index)")
                     }
-                    if let summary = model.pendingSummary, !model.running {
-                        pendingCard(summary, model: model).id("pending")
+                    if let pending = model.pending, !model.running {
+                        pendingCard(pending, model: model).id("pending")
                     }
                     if model.running {
                         thinking.id("thinking")
@@ -290,7 +305,7 @@ private struct ChatAssistantScreen: View {
             .wsReadableWidth(920)
             .onChange(of: model.turns.count) { withAnimation(.snappy) { proxy.scrollTo("bottom", anchor: .bottom) } }
             .onChange(of: model.running) { withAnimation(.snappy) { proxy.scrollTo("bottom", anchor: .bottom) } }
-            .onChange(of: model.pendingSummary) { withAnimation(.snappy) { proxy.scrollTo("bottom", anchor: .bottom) } }
+            .onChange(of: model.pending) { withAnimation(.snappy) { proxy.scrollTo("bottom", anchor: .bottom) } }
         }
         .overlay(alignment: .top) {
             if let notice = model.notice {
@@ -353,8 +368,9 @@ private struct ChatAssistantScreen: View {
             }
             await model.loadModelStatus()
         }
-        .task {
-            // While a run is going: check now and then (the hub's agent:done usually comes first).
+        .task(id: model.running) {
+            // While a run is going: check now and then (the hub's agent:done usually comes first). Restarted when a
+            // run starts, so the first check isn't left waiting out the idle minute.
             while !Task.isCancelled {
                 let wait = model.running ? hub.pollInterval(live: 10, fallback: model.path == nil ? 6 : 2.5) : 60
                 try? await Task.sleep(for: .seconds(wait))
@@ -363,6 +379,11 @@ private struct ChatAssistantScreen: View {
             }
         }
         .onChange(of: model.turns) { speakNewReply(model) }
+        .onChange(of: model.autoOpen) {
+            guard let action = model.autoOpen else { return }
+            model.autoOpen = nil
+            go(action)
+        }
         .onChange(of: speakReplies) { if !speakReplies { speaker.stop() } }
         .onAppear {
             hub.hold(client: services.client, userUuid: session.user?.uuid, workspaceId: session.workspace?.internalId)
@@ -422,7 +443,7 @@ private struct ChatAssistantScreen: View {
     }
 
     @ViewBuilder
-    private func turnView(_ turn: ChatAgentTurn, model: ChatAssistantModel) -> some View {
+    private func turnView(_ turn: ChatAgentTurn, model: ChatAssistantModel, isLast: Bool) -> some View {
         if turn.isUser {
             HStack {
                 Spacer(minLength: 44)
@@ -448,6 +469,24 @@ private struct ChatAssistantScreen: View {
                     if !tasks.isEmpty {
                         ForEach(tasks) { task in taskCard(task) }
                     }
+                    let done = doneRows(turn)
+                    if !done.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(Array(done.enumerated()), id: \.offset) { _, row in doneRow(row.item, target: row.target) }
+                        }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel("What the assistant did")
+                    }
+                    let offered = offeredButtons(turn)
+                    let answers = isLast && !model.running ? turn.quickReplies : []
+                    if !offered.isEmpty || !answers.isEmpty {
+                        ChatFlowLayout(spacing: 8) {
+                            ForEach(Array(offered.enumerated()), id: \.offset) { _, button in
+                                offerButton(button.label, target: button.target)
+                            }
+                            ForEach(answers, id: \.self) { answer in quickReply(answer, model: model) }
+                        }
+                    }
                     HStack(spacing: 14) {
                         Button(speaker.speakingText == turn.content ? "Stop reading" : "Read aloud",
                                systemImage: speaker.speakingText == turn.content ? "stop.fill" : "speaker.wave.2") {
@@ -467,7 +506,7 @@ private struct ChatAssistantScreen: View {
                             ForEach(Array(acted.enumerated()), id: \.offset) { _, action in actionChip(action) }
                         }
                     }
-                    let screens = screensTouched(by: turn)
+                    let screens = done.isEmpty && offered.isEmpty ? screensTouched(by: turn) : []
                     if !screens.isEmpty {
                         ChatFlowLayout(spacing: 8) {
                             ForEach(screens, id: \.key) { entry in openChip(entry) }
@@ -477,6 +516,89 @@ private struct ChatAssistantScreen: View {
                 Spacer(minLength: 24)
             }
         }
+    }
+
+    /// What this reply created or changed that this person can open.
+    private func doneRows(_ turn: ChatAgentTurn) -> [(item: AIDoneItem, target: ChatLinkTarget)] {
+        turn.done.compactMap { item in ChatAgentRouting.target(for: item.action, menu: session.menu).map { (item, $0) } }
+    }
+
+    /// The reply's page or record ("Open Leads"), or its choices, that this person can open.
+    private func offeredButtons(_ turn: ChatAgentTurn) -> [(label: String, target: ChatLinkTarget)] {
+        guard !turn.isUser, let action = turn.action else { return [] }
+        if action.kind == .choices {
+            return action.choices.compactMap { choice in
+                ChatAgentRouting.target(for: choice.action, menu: session.menu).map { (choice.label, $0) }
+            }
+        }
+        return ChatAgentRouting.target(for: action, menu: session.menu).map { [("Open \(action.label)", $0)] } ?? []
+    }
+
+    /// Opens a page or record a reply named, natively, if this person's menu has it.
+    private func go(_ action: AIAction) {
+        if let target = ChatAgentRouting.target(for: action, menu: session.menu) { linkTarget = target }
+    }
+
+    private func doneRow(_ item: AIDoneItem, target: ChatLinkTarget) -> some View {
+        Button {
+            linkTarget = target
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.action.label).font(.wsSubheadline.weight(.semibold)).lineLimit(2)
+                    Text([item.tag, item.action.subtitle].compactMap { $0 }.joined(separator: " · "))
+                        .font(.wsCaption)
+                        .foregroundStyle(.secondaryText)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Text("Open").font(.wsFootnote.weight(.semibold)).foregroundStyle(Tone.success.textColor)
+                Image(systemName: "chevron.right").font(.wsCaption).foregroundStyle(.secondaryText)
+            }
+            .padding(10)
+            .frame(minHeight: 44)
+            .background(Tone.success.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Tone.success.color.opacity(0.3)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(item.tag): \(item.action.label). Open")
+        .accessibilityIdentifier("assistant.done")
+    }
+
+    private func offerButton(_ label: String, target: ChatLinkTarget) -> some View {
+        Button {
+            linkTarget = target
+        } label: {
+            Label(label, systemImage: "arrow.right")
+                .font(.wsFootnote.weight(.semibold))
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+                .foregroundStyle(Tone.brand.textColor)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(minHeight: 36)
+                .background(Tone.brand.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Tone.brand.color.opacity(0.3)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("assistant.offer")
+    }
+
+    private func quickReply(_ text: String, model: ChatAssistantModel) -> some View {
+        Button {
+            Task { await send(text, model: model) }
+        } label: {
+            Text(text)
+                .font(.wsFootnote.weight(.medium))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(minHeight: 36)
+                .overlay(Capsule().stroke(Palette.hairline))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Sends this to the assistant")
+        .accessibilityIdentifier("assistant.quickReply")
     }
 
     /// The screens this reply's actions worked in, that the person has: "Open Leads" beside what was done.
@@ -567,22 +689,37 @@ private struct ChatAssistantScreen: View {
         }
     }
 
-    private func pendingCard(_ summary: String, model: ChatAssistantModel) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private func pendingCard(_ pending: ChatAgentPending, model: ChatAssistantModel) -> some View {
+        let tone: Tone = pending.danger ? .danger : .brand
+        return VStack(alignment: .leading, spacing: 10) {
             Label {
-                Text(summary).font(.wsBody).fixedSize(horizontal: false, vertical: true)
+                if pending.steps.isEmpty {
+                    Text(pending.summary).font(.wsBody).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    // Several steps: listed one by one, and one OK runs them in order (stopping at the first that fails).
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(pending.steps.count) steps, done in this order:").font(.wsBody.weight(.semibold))
+                        ForEach(Array(pending.steps.enumerated()), id: \.offset) { index, step in
+                            Text("\(index + 1). \(step.summary)")
+                                .font(.wsBody)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("assistant.step")
+                        }
+                    }
+                }
             } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Tone.danger.textColor)
+                Image(systemName: pending.danger ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
+                    .foregroundStyle(tone.textColor)
             }
             Text("Nothing happens until you confirm.").font(.wsFootnote).foregroundStyle(.secondaryText)
             HStack(spacing: 10) {
-                Button(role: .destructive) {
+                Button(role: pending.danger ? .destructive : nil) {
                     Task { await model.decide(approve: true) }
                 } label: {
-                    if model.deciding { ProgressView() } else { Text("Confirm") }
+                    if model.deciding { ProgressView() } else { Text(pending.confirmTitle) }
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Tone.danger.solidColor)
+                .tint(tone.solidColor)
                 .accessibilityIdentifier("assistant.confirm")
                 Button("Cancel") { Task { await model.decide(approve: false) } }
                     .buttonStyle(.bordered)
@@ -591,8 +728,8 @@ private struct ChatAssistantScreen: View {
             .disabled(model.deciding)
         }
         .padding(12)
-        .background(Tone.danger.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Tone.danger.color.opacity(0.35)))
+        .background(tone.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(tone.color.opacity(0.35)))
         .padding(.leading, 36)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("The assistant is waiting for you to confirm")
@@ -847,11 +984,14 @@ struct ChatAssistantAreasSheet: View {
 enum ChatLinkTarget: Hashable, Identifiable {
     case task(String)
     case menu(MenuDestination, title: String)
+    /// A record the app has a screen for (a lead, customer, invoice, order…).
+    case record(RecordSearchTarget, title: String)
 
     var id: String {
         switch self {
         case .task(let uuid): "task:\(uuid)"
         case .menu(_, let title): "menu:\(title)"
+        case .record(let target, _): "record:\(target)"
         }
     }
 }
@@ -869,9 +1009,13 @@ enum ChatLinks {
     static func resolve(_ url: URL, dashboardHost: String?, menu: AppMenu) -> Resolution {
         guard let path = inAppPath(url, dashboardHost: dashboardHost) else { return .external }
         if let task = taskUuid(in: path) { return .native(.task(task)) }
-        if let item = menuItem(for: path, in: menu), let destination = MenuDestination.of(item) {
-            return .native(.menu(destination, title: item.name))
+        guard let item = menuItem(for: path, in: menu) else { return .notInApp(path) }
+        // A record the reply links to (`/dashboard/leads/<uuid>`) opens its own screen, under a page this person has.
+        if let record = RecordSearchTarget.resolve(path, menu: menu) {
+            if case .page(let destination) = record { return .native(.menu(destination, title: item.name)) }
+            return .native(.record(record, title: item.name))
         }
+        if let destination = MenuDestination.of(item) { return .native(.menu(destination, title: item.name)) }
         return .notInApp(path)
     }
 
@@ -914,6 +1058,8 @@ struct ChatLinkDestinationView: View {
         switch target {
         case .task(let uuid):
             TaskDetailView(uuid: uuid)
+        case .record(let record, _):
+            RecordSearchDestination(target: record)
         case .menu(let destination, _):
             switch destination {
             case .screen(let screen): screen.view

@@ -1,0 +1,652 @@
+{
+  "about": "What the API really sent, recorded by lapis/spec/search-assistant-e2e/run.sh with DUMP=1 (synthetic data; ids are from that run). fast_path: GET /api/v2/search/open?q= answers. turns: the assistant's last turn as GET /api/chat/agent/conversation returns it. conversations: whole answers (steps waiting for an OK, done items, the answer after Confirm) as every screen receives them. Every `action` validates against v1.schema.json and every conversation against its $defs.conversation: checked live by the e2e (contract.py) and offline by opsapi-dashboard/tests/action-schema.test.mjs; the iPhone app's contract test decodes the same file.",
+  "fast_path": [
+    {
+      "q": "open the content",
+      "data": {
+        "open": true,
+        "query": "open the content",
+        "action": {
+          "app": {
+            "page": "cms"
+          },
+          "target": {
+            "page": "cms"
+          },
+          "v": 1,
+          "label": "Content",
+          "type": "navigate",
+          "web": "/dashboard/cms"
+        },
+        "outcome": "opened",
+        "reply": "Opening Content."
+      }
+    },
+    {
+      "q": "blog tags",
+      "data": {
+        "open": true,
+        "query": "blog tags",
+        "action": {
+          "app": {
+            "page": "cms",
+            "tab": "tags"
+          },
+          "target": {
+            "page": "cms",
+            "tab": "tags"
+          },
+          "v": 1,
+          "label": "Content › Blog tags",
+          "type": "navigate",
+          "web": "/dashboard/cms?tab=tags"
+        },
+        "outcome": "opened",
+        "reply": "Opening Content › Blog tags."
+      }
+    },
+    {
+      "q": "open Kubernetes upgrades",
+      "data": {
+        "open": true,
+        "query": "open Kubernetes upgrades",
+        "action": {
+          "app": {
+            "page": "cms"
+          },
+          "target": {
+            "record": "cms.post",
+            "id": "89e7a803-1a4a-4290-af71-e344ce37e2d9"
+          },
+          "v": 1,
+          "label": "Kubernetes upgrades",
+          "type": "navigate",
+          "subtitle": "Blog post · draft",
+          "web": "/dashboard/cms/posts/89e7a803-1a4a-4290-af71-e344ce37e2d9"
+        },
+        "outcome": "opened",
+        "reply": "Opening Kubernetes upgrades."
+      }
+    },
+    {
+      "q": "open the kubernetes blog",
+      "data": {
+        "action": {
+          "options": [
+            {
+              "label": "Kubernetes upgrades (Blog post)",
+              "action": {
+                "app": {
+                  "page": "cms"
+                },
+                "target": {
+                  "record": "cms.post",
+                  "id": "89e7a803-1a4a-4290-af71-e344ce37e2d9"
+                },
+                "v": 1,
+                "label": "Kubernetes upgrades",
+                "type": "navigate",
+                "subtitle": "Blog post · draft",
+                "web": "/dashboard/cms/posts/89e7a803-1a4a-4290-af71-e344ce37e2d9"
+              }
+            },
+            {
+              "label": "Kubernetes on bare metal (Blog post)",
+              "action": {
+                "app": {
+                  "page": "cms"
+                },
+                "target": {
+                  "record": "cms.post",
+                  "id": "02928d3a-e6fc-4ba4-ac15-82fd8c521217"
+                },
+                "v": 1,
+                "label": "Kubernetes on bare metal",
+                "type": "navigate",
+                "subtitle": "Blog post · draft",
+                "web": "/dashboard/cms/posts/02928d3a-e6fc-4ba4-ac15-82fd8c521217"
+              }
+            }
+          ],
+          "type": "choices",
+          "v": 1,
+          "prompt": "Which one do you mean?"
+        },
+        "outcome": "choices",
+        "query": "open the kubernetes blog",
+        "reply": "Which one do you mean?"
+      }
+    },
+    {
+      "q": "open the kuberntes blog",
+      "data": {
+        "open": false,
+        "query": "open the kuberntes blog",
+        "action": {
+          "options": [
+            {
+              "label": "Kubernetes on bare metal (Blog post)",
+              "action": {
+                "app": {
+                  "page": "cms"
+                },
+                "target": {
+                  "record": "cms.post",
+                  "id": "02928d3a-e6fc-4ba4-ac15-82fd8c521217"
+                },
+                "v": 1,
+                "label": "Kubernetes on bare metal",
+                "type": "navigate",
+                "subtitle": "Blog post · draft",
+                "web": "/dashboard/cms/posts/02928d3a-e6fc-4ba4-ac15-82fd8c521217"
+              }
+            },
+            {
+              "label": "Kubernetes upgrades (Blog post)",
+              "action": {
+                "app": {
+                  "page": "cms"
+                },
+                "target": {
+                  "record": "cms.post",
+                  "id": "89e7a803-1a4a-4290-af71-e344ce37e2d9"
+                },
+                "v": 1,
+                "label": "Kubernetes upgrades",
+                "type": "navigate",
+                "subtitle": "Blog post · draft",
+                "web": "/dashboard/cms/posts/89e7a803-1a4a-4290-af71-e344ce37e2d9"
+              }
+            }
+          ],
+          "type": "choices",
+          "v": 1,
+          "prompt": "Did you mean one of these?"
+        },
+        "outcome": "suggested",
+        "reply": "I couldn't find \"kuberntes blog\". Did you mean one of these?"
+      }
+    },
+    {
+      "q": "open the moon base",
+      "data": {
+        "query": "open the moon base",
+        "outcome": "passed"
+      }
+    }
+  ],
+  "turns": [
+    {
+      "said": "Open the content",
+      "turn": {
+        "role": "assistant",
+        "open": true,
+        "content": "Opening Content.",
+        "action": {
+          "app": {
+            "page": "cms"
+          },
+          "web": "/dashboard/cms",
+          "type": "navigate",
+          "label": "Content",
+          "v": 1,
+          "target": {
+            "page": "cms"
+          }
+        }
+      }
+    },
+    {
+      "said": "can you open the blogs page please?",
+      "turn": {
+        "role": "assistant",
+        "open": true,
+        "content": "Opening Content › Blog posts.",
+        "action": {
+          "app": {
+            "tab": "posts",
+            "page": "cms"
+          },
+          "web": "/dashboard/cms?tab=posts",
+          "type": "navigate",
+          "label": "Content › Blog posts",
+          "v": 1,
+          "target": {
+            "tab": "posts",
+            "page": "cms"
+          }
+        }
+      }
+    },
+    {
+      "said": "go to the blog tags",
+      "turn": {
+        "role": "assistant",
+        "open": true,
+        "content": "Opening Content › Blog tags.",
+        "action": {
+          "app": {
+            "tab": "tags",
+            "page": "cms"
+          },
+          "web": "/dashboard/cms?tab=tags",
+          "type": "navigate",
+          "label": "Content › Blog tags",
+          "v": 1,
+          "target": {
+            "tab": "tags",
+            "page": "cms"
+          }
+        }
+      }
+    },
+    {
+      "said": "Open the blog about cooling",
+      "turn": {
+        "role": "assistant",
+        "open": true,
+        "content": "Opening Cooling a server room.",
+        "action": {
+          "app": {
+            "page": "cms"
+          },
+          "web": "/dashboard/cms/posts/7927cfc5-3cf5-4771-8ab4-02c551af9da3",
+          "type": "navigate",
+          "label": "Cooling a server room",
+          "v": 1,
+          "target": {
+            "record": "cms.post",
+            "id": "7927cfc5-3cf5-4771-8ab4-02c551af9da3"
+          },
+          "subtitle": "Blog post · draft"
+        }
+      }
+    },
+    {
+      "said": "open Kubernetes upgrades",
+      "turn": {
+        "role": "assistant",
+        "open": true,
+        "content": "Opening Kubernetes upgrades.",
+        "action": {
+          "app": {
+            "page": "cms"
+          },
+          "web": "/dashboard/cms/posts/89e7a803-1a4a-4290-af71-e344ce37e2d9",
+          "type": "navigate",
+          "label": "Kubernetes upgrades",
+          "v": 1,
+          "target": {
+            "record": "cms.post",
+            "id": "89e7a803-1a4a-4290-af71-e344ce37e2d9"
+          },
+          "subtitle": "Blog post · draft"
+        }
+      }
+    },
+    {
+      "said": "open the kubernetes blog",
+      "turn": {
+        "role": "assistant",
+        "content": "Which one do you mean?",
+        "action": {
+          "options": [
+            {
+              "label": "Kubernetes upgrades (Blog post)",
+              "action": {
+                "app": {
+                  "page": "cms"
+                },
+                "web": "/dashboard/cms/posts/89e7a803-1a4a-4290-af71-e344ce37e2d9",
+                "type": "navigate",
+                "label": "Kubernetes upgrades",
+                "v": 1,
+                "target": {
+                  "record": "cms.post",
+                  "id": "89e7a803-1a4a-4290-af71-e344ce37e2d9"
+                },
+                "subtitle": "Blog post · draft"
+              }
+            },
+            {
+              "label": "Kubernetes on bare metal (Blog post)",
+              "action": {
+                "app": {
+                  "page": "cms"
+                },
+                "web": "/dashboard/cms/posts/02928d3a-e6fc-4ba4-ac15-82fd8c521217",
+                "type": "navigate",
+                "label": "Kubernetes on bare metal",
+                "v": 1,
+                "target": {
+                  "record": "cms.post",
+                  "id": "02928d3a-e6fc-4ba4-ac15-82fd8c521217"
+                },
+                "subtitle": "Blog post · draft"
+              }
+            }
+          ],
+          "type": "choices",
+          "v": 1,
+          "prompt": "Which one do you mean?"
+        }
+      }
+    },
+    {
+      "said": "open the kuberntes blog",
+      "turn": {
+        "role": "assistant",
+        "content": "I couldn't find \"kuberntes blog\". Did you mean one of these?",
+        "action": {
+          "options": [
+            {
+              "label": "Kubernetes on bare metal (Blog post)",
+              "action": {
+                "app": {
+                  "page": "cms"
+                },
+                "web": "/dashboard/cms/posts/02928d3a-e6fc-4ba4-ac15-82fd8c521217",
+                "type": "navigate",
+                "label": "Kubernetes on bare metal",
+                "v": 1,
+                "target": {
+                  "record": "cms.post",
+                  "id": "02928d3a-e6fc-4ba4-ac15-82fd8c521217"
+                },
+                "subtitle": "Blog post · draft"
+              }
+            },
+            {
+              "label": "Kubernetes upgrades (Blog post)",
+              "action": {
+                "app": {
+                  "page": "cms"
+                },
+                "web": "/dashboard/cms/posts/89e7a803-1a4a-4290-af71-e344ce37e2d9",
+                "type": "navigate",
+                "label": "Kubernetes upgrades",
+                "v": 1,
+                "target": {
+                  "record": "cms.post",
+                  "id": "89e7a803-1a4a-4290-af71-e344ce37e2d9"
+                },
+                "subtitle": "Blog post · draft"
+              }
+            }
+          ],
+          "type": "choices",
+          "v": 1,
+          "prompt": "Did you mean one of these?"
+        }
+      }
+    },
+    {
+      "said": "open the content (no permission)",
+      "turn": {
+        "role": "assistant",
+        "content": "Your role doesn't include Content. A workspace admin can give you access."
+      }
+    },
+    {
+      "said": "I want to write the blog",
+      "turn": {
+        "role": "assistant",
+        "content": "I can write a blog post for you now. What would you like the post to be about?",
+        "action": {
+          "app": {
+            "tab": "posts",
+            "page": "cms"
+          },
+          "web": "/dashboard/cms?tab=posts",
+          "type": "navigate",
+          "label": "Content › Blog posts",
+          "v": 1,
+          "target": {
+            "tab": "posts",
+            "page": "cms"
+          }
+        }
+      }
+    }
+  ],
+  "conversations": [
+    {
+      "said": "do it: add lead Jo Bloggs",
+      "conversation": {
+        "turns": [
+          {
+            "role": "user",
+            "content": "do it: add lead Jo Bloggs jo-ae99fd@doesit.test"
+          },
+          {
+            "content": "Done: {\"result\":{\"data\":{\"success\":true,\"data\":{\"is_open\":true,\"owner_email\":\"owner-ae99fd@search.test\",\"updated_at\":\"2026-12-24 09:53:19.338959\",\"priority\":\"medium\",\"contact_attempts\":0,\"metadata\":{},\"id\":1,\"email\":\"jo-ae99fd@doesit.test\",\"status\":\"new\",\"commission\":{\"lines\":{},\"total_value\":0,\"edited_by",
+            "actions": [
+              {
+                "name": "use_area"
+              },
+              {
+                "name": "call_api",
+                "label": "POST /api/v2/crm/leads",
+                "method": "POST"
+              }
+            ],
+            "role": "assistant",
+            "done": [
+              {
+                "app": {
+                  "route": "lead",
+                  "id": "f238f0b7-1141-4d38-b7e6-553c42f0ca03",
+                  "page": "crm_leads"
+                },
+                "subtitle": "Lead · jo-ae99fd@doesit.test · new",
+                "web": "/dashboard/leads/f238f0b7-1141-4d38-b7e6-553c42f0ca03",
+                "v": 1,
+                "label": "Jo Bloggs",
+                "type": "navigate",
+                "target": {
+                  "record": "lead",
+                  "id": "f238f0b7-1141-4d38-b7e6-553c42f0ca03"
+                },
+                "done": "created"
+              }
+            ],
+            "action": {
+              "app": {
+                "page": "crm_leads"
+              },
+              "web": "/dashboard/leads",
+              "type": "navigate",
+              "label": "Leads",
+              "v": 1,
+              "target": {
+                "page": "crm_leads"
+              }
+            }
+          }
+        ],
+        "scope": {
+          "suggestions": [
+            "What should I do now?",
+            "What are my tasks today?",
+            "Log 4 hours on a project today",
+            "Where do I create an invoice?"
+          ],
+          "key": "general",
+          "title": "Assistant"
+        },
+        "status": "done",
+        "run_uuid": "cbb8c110-5f56-4c8c-99c7-5c41690ff00f",
+        "changed": true
+      }
+    },
+    {
+      "said": "do it: delete leads A and B",
+      "conversation": {
+        "turns": [
+          {
+            "role": "user",
+            "content": "do it: delete leads f238f0b7-1141-4d38-b7e6-553c42f0ca03 ade6467c-da40-4f17-928d-f1e9fac52c21"
+          },
+          {
+            "role": "assistant",
+            "actions": [
+              {
+                "name": "use_area"
+              }
+            ],
+            "content": "I'll do these 2 steps once you confirm:\n1. Delete lead A\n2. Delete lead B"
+          }
+        ],
+        "scope": {
+          "suggestions": [
+            "What should I do now?",
+            "What are my tasks today?",
+            "Log 4 hours on a project today",
+            "Where do I create an invoice?"
+          ],
+          "key": "general",
+          "title": "Assistant"
+        },
+        "status": "done",
+        "run_uuid": "72d28ded-8cee-433e-9333-c99d1bff498b",
+        "pending": {
+          "summary": "1. Delete lead A\n2. Delete lead B",
+          "kind": "danger",
+          "steps": [
+            {
+              "summary": "Delete lead A",
+              "kind": "danger"
+            },
+            {
+              "summary": "Delete lead B",
+              "kind": "danger"
+            }
+          ]
+        },
+        "changed": false
+      }
+    },
+    {
+      "said": "confirm the two deletes (after it carried on)",
+      "conversation": {
+        "turns": [
+          {
+            "role": "user",
+            "content": "Confirm"
+          },
+          {
+            "role": "assistant",
+            "actions": [
+              {
+                "name": "call_api",
+                "label": "DELETE /api/v2/crm/leads/f238f0b7-1141-4d38-b7e6-553c42f0ca03",
+                "method": "DELETE"
+              },
+              {
+                "name": "call_api",
+                "label": "DELETE /api/v2/crm/leads/ade6467c-da40-4f17-928d-f1e9fac52c21",
+                "method": "DELETE"
+              }
+            ],
+            "content": "Done:\n- Delete lead A\n- Delete lead B"
+          }
+        ],
+        "scope": {
+          "suggestions": [
+            "What should I do now?",
+            "What are my tasks today?",
+            "Log 4 hours on a project today",
+            "Where do I create an invoice?"
+          ],
+          "key": "general",
+          "title": "Assistant"
+        },
+        "status": "done",
+        "run_uuid": "85e0a7ff-e082-4c8c-abfb-4767265db548",
+        "changed": false
+      }
+    },
+    {
+      "said": "do it: email lead C",
+      "conversation": {
+        "turns": [
+          {
+            "role": "user",
+            "content": "do it: email lead 60605dd6-e448-4d93-b616-0fa84051716e"
+          },
+          {
+            "role": "assistant",
+            "actions": [
+              {
+                "name": "use_area"
+              }
+            ],
+            "content": "Please confirm: **Email the lead**."
+          }
+        ],
+        "scope": {
+          "suggestions": [
+            "What should I do now?",
+            "What are my tasks today?",
+            "Log 4 hours on a project today",
+            "Where do I create an invoice?"
+          ],
+          "key": "general",
+          "title": "Assistant"
+        },
+        "status": "done",
+        "run_uuid": "6a6cbf77-6f38-48a1-8584-e240e5ebaae3",
+        "pending": {
+          "summary": "Please confirm: Email the lead.",
+          "kind": "action"
+        },
+        "changed": false
+      }
+    },
+    {
+      "said": "cancel the email",
+      "conversation": {
+        "turns": [
+          {
+            "role": "user",
+            "content": "Cancel"
+          },
+          {
+            "role": "assistant",
+            "content": "Cancelled — nothing was changed."
+          }
+        ],
+        "scope": {
+          "suggestions": [
+            "What should I do now?",
+            "What are my tasks today?",
+            "Log 4 hours on a project today",
+            "Where do I create an invoice?"
+          ],
+          "key": "general",
+          "title": "Assistant"
+        },
+        "status": "done",
+        "run_uuid": "fc9d35f5-6fa4-4f25-8b7f-194b02dd374b",
+        "changed": false
+      }
+    },
+    {
+      "said": "(nothing said yet)",
+      "conversation": {
+        "turns": [],
+        "changed": false,
+        "scope": {
+          "suggestions": [
+            "Write a blog post about our new service",
+            "List my unpublished posts",
+            "Make this post's introduction shorter"
+          ],
+          "key": "cms",
+          "title": "Content"
+        },
+        "status": "idle"
+      }
+    }
+  ]
+}

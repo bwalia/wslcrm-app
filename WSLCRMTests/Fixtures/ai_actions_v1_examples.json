@@ -1,0 +1,94 @@
+{
+  "about": "The AI action contract v1 (docs/ai-actions/v1.schema.json, lapis/lib/actions.lua) by example. lapis/spec/actions_spec.lua checks the proposed ones with Actions.check and resolves them (fake catalogue answers below) to exactly the resolved ones; opsapi-dashboard/tests/actions.test.mjs checks the website accepts every resolved one and refuses every unsafe path. The iPhone app's contract test reads the same file. 'example.note' is a form registered only by the spec.",
+  "proposed": {
+    "valid": [
+      { "type": "navigate", "target": { "page": "cms", "tab": "posts" } },
+      { "type": "navigate", "target": { "record": "lead", "id": "5f0c2a8e-1b7d-4c1e-9a2b-3c4d5e6f7a8b" } },
+      {
+        "type": "choices", "prompt": "Which invoices do you mean?",
+        "options": [
+          { "label": "Invoices you send", "action": { "type": "navigate", "target": { "page": "invoices" } } },
+          { "label": "Bills from suppliers", "action": { "type": "navigate", "target": { "page": "purchase_invoices" } } }
+        ]
+      },
+      { "type": "prefill", "form": "example.note", "values": { "title": "Call Acme back", "pinned": true, "colour": "red" } },
+      { "v": 1, "type": "navigate", "target": { "page": "plugin:pets:dogs" } }
+    ],
+    "invalid": [
+      { "action": { "target": { "page": "cms" } }, "why": "no type" },
+      { "action": { "type": "open_url", "url": "https://example.com" }, "why": "not an action type" },
+      { "action": { "type": "navigate", "target": { "page": "cms", "record": "lead", "id": "x" } }, "why": "a page and a record" },
+      { "action": { "type": "navigate", "target": { "page": "../admin" } }, "why": "not a page key" },
+      { "action": { "type": "navigate", "target": { "record": "lead", "id": "a/../b" } }, "why": "not a plain id" },
+      { "action": { "type": "navigate", "target": { "record": "lead", "id": "x", "tab": "notes" } }, "why": "a record has no tab" },
+      { "action": { "type": "navigate", "target": { "page": "cms", "tab": "Blog Posts" } }, "why": "not a tab key" },
+      { "action": { "type": "navigate" }, "why": "no target" },
+      { "action": { "type": "choices", "options": [ { "label": "Only one", "action": { "type": "navigate", "target": { "page": "cms" } } } ] },
+        "why": "one option" },
+      { "action": { "type": "choices", "options": [
+          { "label": "a", "action": { "type": "navigate", "target": { "page": "a" } } },
+          { "label": "b", "action": { "type": "navigate", "target": { "page": "b" } } },
+          { "label": "c", "action": { "type": "navigate", "target": { "page": "c" } } },
+          { "label": "d", "action": { "type": "navigate", "target": { "page": "d" } } },
+          { "label": "e", "action": { "type": "navigate", "target": { "page": "e" } } } ] }, "why": "five options" },
+      { "action": { "type": "choices", "options": [
+          { "label": "a", "action": { "type": "choices", "options": [] } },
+          { "label": "b", "action": { "type": "navigate", "target": { "page": "b" } } } ] }, "why": "choices inside choices" },
+      { "action": { "type": "choices", "options": [
+          { "action": { "type": "navigate", "target": { "page": "a" } } },
+          { "label": "b", "action": { "type": "navigate", "target": { "page": "b" } } } ] }, "why": "an option without a label" },
+      { "action": { "type": "prefill", "values": { "title": "x" } }, "why": "no form" },
+      { "action": { "v": 2, "type": "navigate", "target": { "page": "cms" } }, "why": "a version this server doesn't speak" }
+    ]
+  },
+  "catalogue": {
+    "menu": [
+      { "key": "cms", "name": "Content", "path": "/dashboard/cms",
+        "tabs": [ { "key": "posts", "name": "Blog posts", "path": "/dashboard/cms?tab=posts" } ] },
+      { "key": "crm_leads", "name": "Leads", "path": "/dashboard/leads" },
+      { "key": "invoices", "name": "Invoices", "path": "/dashboard/invoices" },
+      { "key": "purchase_invoices", "name": "Purchase Invoices", "path": "/dashboard/purchase-invoices" },
+      { "key": "dashboard", "name": "Dashboard", "path": "/dashboard" },
+      { "key": "plugin:pets:dogs", "name": "Dogs", "path": "/dashboard/plugins/pets/dogs" }
+    ],
+    "lead": { "id": "5f0c2a8e-1b7d-4c1e-9a2b-3c4d5e6f7a8b", "title": "Jane Doe", "subtitle": "Acme Ltd · new" }
+  },
+  "resolved": [
+    { "from": 1, "action": {
+      "v": 1, "type": "navigate", "target": { "page": "cms", "tab": "posts" }, "label": "Content › Blog posts",
+      "web": "/dashboard/cms?tab=posts", "app": { "page": "cms", "tab": "posts" } } },
+    { "from": 2, "action": {
+      "v": 1, "type": "navigate", "target": { "record": "lead", "id": "5f0c2a8e-1b7d-4c1e-9a2b-3c4d5e6f7a8b" },
+      "label": "Jane Doe", "subtitle": "Lead · Acme Ltd · new", "web": "/dashboard/leads/5f0c2a8e-1b7d-4c1e-9a2b-3c4d5e6f7a8b",
+      "app": { "route": "lead", "id": "5f0c2a8e-1b7d-4c1e-9a2b-3c4d5e6f7a8b", "page": "crm_leads" } } },
+    { "from": 3, "action": {
+      "v": 1, "type": "choices", "prompt": "Which invoices do you mean?",
+      "options": [
+        { "label": "Invoices you send", "action": { "v": 1, "type": "navigate", "target": { "page": "invoices" }, "label": "Invoices",
+          "web": "/dashboard/invoices", "app": { "page": "invoices" } } },
+        { "label": "Bills from suppliers", "action": { "v": 1, "type": "navigate", "target": { "page": "purchase_invoices" },
+          "label": "Purchase Invoices", "web": "/dashboard/purchase-invoices", "app": { "page": "purchase_invoices" } } }
+      ] } },
+    { "from": 4, "action": {
+      "v": 1, "type": "prefill", "form": "example.note", "label": "New note", "web": "/dashboard/notes/new",
+      "app": { "page": "dashboard" }, "values": { "title": "Call Acme back", "pinned": true } } },
+    { "from": 5, "action": {
+      "v": 1, "type": "navigate", "target": { "page": "plugin:pets:dogs" }, "label": "Dogs",
+      "web": "/dashboard/plugins/pets/dogs", "app": { "page": "plugin:pets:dogs" } } }
+  ],
+  "refused": [
+    { "action": { "type": "navigate", "target": { "page": "roles" } }, "code": "UNKNOWN_PAGE",
+      "message": "OpsAPI doesn't have that." },
+    { "action": { "type": "navigate", "target": { "record": "spaceship", "id": "x1" } }, "code": "UNKNOWN_TYPE",
+      "message": "OpsAPI doesn't have that." },
+    { "action": { "type": "navigate", "target": { "record": "lead", "id": "not-theirs" } }, "code": "NOT_FOUND",
+      "message": "I couldn't find that lead here." },
+    { "action": { "type": "prefill", "form": "no.such.form" }, "code": "UNKNOWN_FORM", "message": "OpsAPI doesn't have that." }
+  ],
+  "web_paths": {
+    "safe": ["/dashboard", "/dashboard/cms?tab=posts", "/dashboard/leads/5f0c2a8e", "/dashboard/orders?order=abc",
+             "/dashboard/plugins/pets/dogs"],
+    "unsafe": ["https://evil.test/dashboard", "//evil.test/dashboard", "/dashboard//evil.test", "/dashboardx", "javascript:alert(1)",
+               "/dashboard\\..\\admin", "/api/v2/users", "", "dashboard/cms", "/dashboard/%2F%2Fevil.test", " /dashboard"]
+  }
+}
