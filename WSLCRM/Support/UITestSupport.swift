@@ -330,6 +330,9 @@ final class UITestStubServer: @unchecked Sendable {
     private var workforce = UITestWorkforceStub()
     private var smartInbox = UITestSmartInboxStub()
     private var supplier = UITestSupplierStub()
+    private var assistant = UITestAssistantStub()
+    /// `-UITestAssistant`: the assistant answers (and the AI chat is in the menu) for any role.
+    private let assistantOn = ProcessInfo.processInfo.arguments.contains(UITestAssistantStub.launchArgument)
     private var query = ""
 
     /// Writes the Property Deals stub received (for UI tests that check what reached the server).
@@ -397,6 +400,9 @@ final class UITestStubServer: @unchecked Sendable {
         if role == .supplier, let handled = supplier.route(method: method, path: path, query: query, json: json) {
             return handled
         }
+        if assistantOn, let handled = assistant.route(method: method, path: path, json: json) {
+            return handled
+        }
         switch (method, path) {
         case ("POST", "/auth/login"):
             let form = String(decoding: body, as: UTF8.self)
@@ -437,7 +443,8 @@ final class UITestStubServer: @unchecked Sendable {
         case ("GET", "/api/v2/user/menu"):
             // Mirrors what the server returns for the seeded role (see Role above). Phase work is
             // still allowed for an engineer because they're booked on the job.
-            let menu = role.menuKeys.enumerated().map { index, key in
+            let keys = role.menuKeys + (assistantOn && !role.menuKeys.contains(AppMenu.aiChatKey) ? [AppMenu.aiChatKey] : [])
+            let menu = keys.enumerated().map { index, key in
                 ["key": key, "name": key, "module": key, "priority": 30 + index] as [String: Any]
             }
             return (200, ["menu": menu,
