@@ -288,7 +288,7 @@ struct BookMeetingSheet: View {
     @State private var agenda: String
     @State private var guests = ""
     @State private var sendInvite: Bool
-    /// How to meet a video call: `zoom` or `link` (only asked when Zoom is connected).
+    /// How to meet a video call: a provider's key (`zoom`) or `link` (only asked when a provider is connected).
     @State private var how: String
     @State private var audioOnly: Bool
 
@@ -314,7 +314,7 @@ struct BookMeetingSheet: View {
     /// The server knows ways to meet and audio calls (older servers don't send `meeting_providers`).
     private var knowsProviders: Bool { bundle?.meetingProviders != nil }
 
-    /// The ways to meet that work here: Zoom only once it is connected.
+    /// The ways to meet that work here: a provider only once it is connected.
     private var ways: [LeadSettingsBundle.MeetingProviders.Provider] {
         (bundle?.meetingProviders?.providers ?? []).filter(\.connected)
     }
@@ -328,8 +328,13 @@ struct BookMeetingSheet: View {
         return asksHow ? how : nil
     }
 
-    /// Zoom makes the meeting and its link, so there is no link to type.
-    private var zoomMakesLink: Bool { kind == "video" && chosenProvider == "zoom" }
+    /// A provider (Zoom today) makes the meeting and its link, so there is no link to type.
+    private var providerMakesLink: Bool { kind == "video" && chosenProvider.map { $0 != "link" } == true }
+
+    /// The provider's name for the words on the sheet ("Zoom").
+    private var providerName: String {
+        meeting?.providerLabel ?? ways.first { $0.key == chosenProvider }?.label ?? "The meeting service"
+    }
 
     private var kinds: [(String, String)] {
         let types = bundle?.meetingTypes.isEmpty == false ? bundle!.meetingTypes
@@ -340,21 +345,21 @@ struct BookMeetingSheet: View {
 
     private var physical: Bool { kind == "in_person" || kind == "viewing" }
 
-    /// `provider`: the way to meet (zoom | link), nil for the server's default; it is only sent when booking, since it
+    /// `provider`: the way to meet (a provider's key or `link`), nil for the server's default; it is only sent when booking, since it
     /// can't change afterwards. `audioOnly`: nil for a server that doesn't know audio calls.
     static func body(kind: String, start: Date, minutes: Int, place: String, link: String, title: String, agenda: String,
                      guests: String, sendInvite: Bool, isNew: Bool, provider: String? = nil,
                      audioOnly: Bool? = nil) -> LeadMeetingBody {
         let physical = kind == "in_person" || kind == "viewing"
         let video = kind == "video"
-        // Zoom gives the link; a typed-in one would be ignored.
-        let zoom = video && provider == "zoom"
+        // The provider (Zoom today) gives the link; a typed-in one would be ignored.
+        let made = video && provider != nil && provider != "link"
         let guestList = guests.split(whereSeparator: { $0 == "," || $0 == ";" || $0.isWhitespace })
             .map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         return LeadMeetingBody(
             startsAt: start, durationMinutes: minutes, type: kind,
             location: place.trimmingCharacters(in: .whitespaces).nonEmpty,
-            meetingUrl: physical || zoom ? nil : link.trimmingCharacters(in: .whitespaces).nonEmpty,
+            meetingUrl: physical || made ? nil : link.trimmingCharacters(in: .whitespaces).nonEmpty,
             title: title.trimmingCharacters(in: .whitespaces).nonEmpty,
             notes: agenda.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty,
             guests: isNew && !guestList.isEmpty ? guestList.map { LeadMeetingBody.Guest(email: $0) } : nil,
@@ -380,6 +385,8 @@ struct BookMeetingSheet: View {
                 Picker("Kind", selection: $kind) {
                     ForEach(kinds, id: \.0) { Text($0.1).tag($0.0) }
                 }
+                // A provider's meeting stays a video call (the server refuses another kind): cancel it and book again.
+                .disabled(meeting?.isMadeByProvider == true)
                 if asksHow {
                     Picker("How to meet", selection: $how) {
                         ForEach(ways) { Text($0.label).tag($0.key) }
@@ -400,9 +407,9 @@ struct BookMeetingSheet: View {
             Section {
                 if physical {
                     TextField("Where (needed)", text: $place).textContentType(.fullStreetAddress)
-                } else if zoomMakesLink {
-                    Label(meeting == nil ? "Zoom makes the meeting and its link. The invite carries the link to join."
-                          : "This is a Zoom meeting. Moving it here moves it in Zoom too.",
+                } else if providerMakesLink {
+                    Label(meeting == nil ? "\(providerName) makes the meeting and its link. The invite carries the link to join."
+                          : "This is a \(providerName) meeting. Moving it here moves it in \(providerName) too.",
                           systemImage: "video.fill")
                         .font(.wsSubheadline).foregroundStyle(.secondaryText)
                 } else {

@@ -84,7 +84,8 @@ struct ConnectedAppsView: View {
     @ViewBuilder
     private func codeCard(_ code: AppLinkCode) -> some View {
         VStack(spacing: 12) {
-            Text("Type this code in Snazzy Pro when it asks for one")
+            // The same steps, in the same words, as the web page and Snazzy Pro itself.
+            Text("On your Mac, open Snazzy Pro, then Settings → WSL CRM. Type this code and press Connect.")
                 .font(.wsSubheadline)
                 .foregroundStyle(.secondaryText)
                 .multilineTextAlignment(.center)

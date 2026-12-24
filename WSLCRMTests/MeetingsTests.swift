@@ -17,7 +17,7 @@ final class MeetingsTests: XCTestCase {
         XCTAssertNil(meeting.providerLabel)
         XCTAssertFalse(meeting.audioOnly)
         XCTAssertFalse(meeting.canStart, "no Start button without the server saying so")
-        XCTAssertFalse(meeting.isZoom)
+        XCTAssertFalse(meeting.isMadeByProvider)
         XCTAssertTrue(meeting.notes.isEmpty)
         XCTAssertNil(meeting.hostUrl)
         XCTAssertEqual(meeting.meetingUrl, "https://meet.example.com/park-demo", "Join still works")
@@ -31,7 +31,7 @@ final class MeetingsTests: XCTestCase {
         XCTAssertEqual(audio.leadUuid, "lead-1")
         XCTAssertEqual(audio.leadName, "Chloe Park")
         XCTAssertEqual(audio.leadCompany, "Park & Co Architects")
-        XCTAssertTrue(audio.meeting.isZoom)
+        XCTAssertTrue(audio.meeting.isMadeByProvider)
         XCTAssertEqual(audio.meeting.providerLabel, "Zoom")
         XCTAssertTrue(audio.meeting.audioOnly)
         XCTAssertEqual(audio.meeting.typeLabel, "Audio call")
@@ -50,7 +50,7 @@ final class MeetingsTests: XCTestCase {
 
         let link = list[1].meeting
         XCTAssertEqual(link.provider, "link")
-        XCTAssertFalse(link.isZoom)
+        XCTAssertFalse(link.isMadeByProvider)
         XCTAssertTrue(link.canStart)
         XCTAssertEqual(link.durationMinutes, 45, "a number sent as text")
         XCTAssertTrue(link.notes.isEmpty, "lua-cjson's {} is an empty list")
@@ -82,7 +82,7 @@ final class MeetingsTests: XCTestCase {
         let ways = try XCTUnwrap(bundle.meetingProviders)
         XCTAssertEqual(ways.defaultProvider, "zoom")
         XCTAssertEqual(ways.providers.map(\.key), ["zoom", "link"])
-        XCTAssertTrue(ways.zoomConnected)
+        XCTAssertEqual(ways.makers.map(\.key), ["zoom"])
         XCTAssertEqual(ways.preferred, "zoom")
         XCTAssertEqual(bundle.settings.meeting.defaultMinutes, 20)
         XCTAssertEqual(bundle.meetingTypes["video"], "Video call", "the other fields still decode")
@@ -96,13 +96,21 @@ final class MeetingsTests: XCTestCase {
         typealias Ways = LeadSettingsBundle.MeetingProviders
         let disconnected = Ways(defaultProvider: "zoom", providers: [.init(key: "zoom", label: "Zoom", connected: false),
                                                                     .init(key: "link", label: "Meeting link", connected: true)])
-        XCTAssertFalse(disconnected.zoomConnected)
+        XCTAssertTrue(disconnected.makers.isEmpty, "a disconnected Zoom makes no meetings")
         XCTAssertEqual(disconnected.preferred, "link", "Zoom isn't offered once it is disconnected")
         let linkFirst = Ways(defaultProvider: "link", providers: [.init(key: "zoom", label: "Zoom", connected: true),
                                                                  .init(key: "link", label: "Meeting link", connected: true)])
         XCTAssertEqual(linkFirst.preferred, "link", "the workspace's own choice wins")
         let unknownDefault = Ways(defaultProvider: nil, providers: [.init(key: "zoom", label: "Zoom", connected: true)])
         XCTAssertEqual(unknownDefault.preferred, "zoom")
+
+        // Another provider the server adds later works with no app change: it makes meetings once connected.
+        let other = Ways(defaultProvider: "link", providers: [.init(key: "link", label: "Meeting link", connected: true),
+                                                             .init(key: "teams", label: "Teams", connected: true)])
+        XCTAssertEqual(other.makers.map(\.label), ["Teams"])
+        XCTAssertEqual(other.preferred, "link", "the default still wins for a booking")
+        let onlyOther = Ways(defaultProvider: nil, providers: [.init(key: "teams", label: "Teams", connected: true)])
+        XCTAssertEqual(onlyOther.preferred, "teams")
 
         // A garbled `meeting_providers` never breaks the settings.
         let garbled = EasyCRMTests.settings.replacingOccurrences(of: #""can_edit":true}"#,

@@ -211,7 +211,7 @@ struct LeadSettingsBundle: Decodable, Sendable {
     /// Which ways to meet work in this workspace. Older servers don't send it (nil).
     var meetingProviders: MeetingProviders?
 
-    /// `meeting_providers`: show "Zoom" only when it is connected, and pre-select the default.
+    /// `meeting_providers`: show a provider (Zoom today) only when it is connected, and pre-select the default.
     struct MeetingProviders: Decodable, Sendable, Hashable {
         var defaultProvider: String?
         var providers: [Provider]
@@ -248,12 +248,14 @@ struct LeadSettingsBundle: Decodable, Sendable {
             providers = c.decodeLossyArray(Provider.self, forKey: .providers)
         }
 
-        var zoomConnected: Bool { providers.contains { $0.key == "zoom" && $0.connected } }
+        /// The connected ways that make the meeting and its link themselves (Zoom today; any the server adds later).
+        /// `link` is the workspace's own pasted link, so it never counts.
+        var makers: [Provider] { providers.filter { $0.connected && $0.key != "link" } }
 
-        /// The provider a new video meeting starts on: the default when it works, else Zoom if connected, else a link.
+        /// The provider a new video meeting starts on: the default when it works, else the first maker, else a link.
         var preferred: String {
             if let key = defaultProvider, providers.contains(where: { $0.key == key && $0.connected }) { return key }
-            return zoomConnected ? "zoom" : "link"
+            return makers.first?.key ?? "link"
         }
     }
 

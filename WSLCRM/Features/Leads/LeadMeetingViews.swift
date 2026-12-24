@@ -8,7 +8,7 @@ struct LeadMeetingBadges: View {
         if meeting.providerLabel != nil || meeting.audioOnly {
             HStack(spacing: 6) {
                 if let label = meeting.providerLabel {
-                    Pill(text: label, systemImage: meeting.isZoom ? "video.fill" : "link")
+                    Pill(text: label, systemImage: meeting.isMadeByProvider ? "video.fill" : "link")
                 }
                 if meeting.audioOnly { Pill(text: "Audio only", systemImage: "phone.fill") }
             }

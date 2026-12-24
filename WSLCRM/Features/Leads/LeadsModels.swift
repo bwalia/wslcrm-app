@@ -488,11 +488,11 @@ struct LeadMeeting: Identifiable, Hashable, Sendable {
     var type: String?
     var description: String?
     var attendeeCount: Int
-    /// How it is held: `zoom`, `link`, or nil (phone, in person, a viewing). Older servers leave it out.
+    /// How it is held: a provider's key (`zoom`), `link`, or nil (phone, in person, a viewing). Older servers leave it out.
     var provider: String?
     var providerLabel: String?
     var audioOnly: Bool = false
-    /// The host can press Start: planned, and the provider gives a host link (Zoom).
+    /// The host can press Start: planned, and the provider gives a host link (Zoom today).
     var canStart: Bool = false
     /// Notes from Snazzy Pro or a person. The transcript is not here (`LeadsAPI.meetingNote`).
     var notes: [LeadMeetingNote] = []
@@ -500,7 +500,8 @@ struct LeadMeeting: Identifiable, Hashable, Sendable {
     var hostUrl: String?
 
     var isPlanned: Bool { status == "planned" }
-    var isZoom: Bool { provider == "zoom" }
+    /// A provider made this meeting and its link (Zoom today), so moving it moves it there and its kind is fixed.
+    var isMadeByProvider: Bool { provider != nil && provider != "link" }
 }
 
 extension LeadMeeting: Decodable {

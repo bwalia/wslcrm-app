@@ -490,11 +490,11 @@ struct LeadDetailView: View {
             if lead.isOpen, canWork(lead), let way = meetNowProvider {
                 Menu {
                     Button("Video call now", systemImage: "video") {
-                        Task { await meetNow(lead, provider: way, audioOnly: false) }
+                        Task { await meetNow(lead, provider: way.key, audioOnly: false) }
                     }
                     .accessibilityIdentifier("lead.meetNow.video")
                     Button("Audio call now (no video)", systemImage: "phone") {
-                        Task { await meetNow(lead, provider: way, audioOnly: true) }
+                        Task { await meetNow(lead, provider: way.key, audioOnly: true) }
                     }
                     .accessibilityIdentifier("lead.meetNow.audio")
                 } label: {
@@ -505,7 +505,7 @@ struct LeadDetailView: View {
                 .fixedSize()
                 .disabled(busy || meetingNow)
                 .accessibilityIdentifier("lead.action.meetNow")
-                .help(way == "zoom" ? "Start a Zoom call with them now" : "Start a call on your meeting link now")
+                .help("Start a \(way.label) call with them now")
             }
             if lead.isOpen {
                 Button { sheet = .meeting(nil) } label: { Label("Book a meeting", systemImage: "calendar.badge.plus") }
@@ -773,7 +773,7 @@ struct LeadDetailView: View {
                             .font(.wsSubheadline).foregroundStyle(.secondaryText)
                         LeadMeetingBadges(meeting: meeting)
                         if let place = meeting.location { Text(place).font(.wsSubheadline) }
-                        if meeting.isZoom, meeting.canStart, canWork(lead) {
+                        if meeting.isMadeByProvider, meeting.canStart, canWork(lead) {
                             // The host's link is asked for now: Zoom's start link only lasts about two hours.
                             Button {
                                 Task { await startMeeting(meeting) }
@@ -1273,14 +1273,10 @@ struct LeadDetailView: View {
         }
     }
 
-    /// How "Meet now" meets: Zoom when it is the way to meet here (or the only one that works), else the workspace's
-    /// own meeting link. nil: neither works, or an older server that can't start a meeting now.
-    private var meetNowProvider: String? {
-        guard let ways = bundle?.meetingProviders else { return nil }
-        if ways.preferred == "zoom" { return "zoom" }
-        let hasLink = !(bundle?.settings.meeting.defaultLink.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
-        if hasLink { return "link" }
-        return ways.zoomConnected ? "zoom" : nil
+    /// How "Meet now" meets, as on the web: the first connected provider that makes the meeting itself (Zoom today),
+    /// so there is a link to open at once. nil: none is connected, or an older server that can't start a meeting now.
+    private var meetNowProvider: LeadSettingsBundle.MeetingProviders.Provider? {
+        bundle?.meetingProviders?.makers.first
     }
 
     /// "Meet now": books a call that starts now and opens it at once (for Zoom, the host's start link). The lead gets
@@ -1295,7 +1291,7 @@ struct LeadDetailView: View {
             actionError = nil
             let link = (meeting.hostUrl ?? meeting.meetingUrl).flatMap { URL(string: $0) }
             if let link { openURL(link) }
-            let what = audioOnly ? "Audio call" : (meeting.isZoom ? "Zoom call" : "Call")
+            let what = audioOnly ? "Audio call" : (meeting.providerLabel.map { "\($0) call" } ?? "Call")
             let invited = (bundle?.settings.meeting.sendInvites ?? true) && lead.email != nil
             notice = (link == nil ? "\(what) booked for now." : "\(what) started.")
                 + (invited ? " \(lead.firstName.nonEmpty ?? "The lead") is emailed the link to join." : "")
@@ -1307,7 +1303,7 @@ struct LeadDetailView: View {
         }
     }
 
-    /// Start: a fresh host link, opened in Zoom (or the browser) at once.
+    /// Start: a fresh host link, opened in the provider's app (or the browser) at once.
     private func startMeeting(_ meeting: LeadMeeting) async {
         guard startingMeeting == nil else { return }
         startingMeeting = meeting.uuid
