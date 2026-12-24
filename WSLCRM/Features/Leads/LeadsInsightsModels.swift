@@ -208,6 +208,54 @@ struct LeadSettingsBundle: Decodable, Sendable {
     var aiProviders: [AIProvider]
     var webResearch: Bool
     var canEdit: Bool
+    /// Which ways to meet work in this workspace. Older servers don't send it (nil).
+    var meetingProviders: MeetingProviders?
+
+    /// `meeting_providers`: show "Zoom" only when it is connected, and pre-select the default.
+    struct MeetingProviders: Decodable, Sendable, Hashable {
+        var defaultProvider: String?
+        var providers: [Provider]
+
+        struct Provider: Decodable, Sendable, Hashable, Identifiable {
+            var id: String { key }
+            var key: String
+            var label: String
+            var connected: Bool
+
+            enum CodingKeys: String, CodingKey { case key, label, connected }
+
+            init(key: String, label: String, connected: Bool) {
+                self.key = key; self.label = label; self.connected = connected
+            }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                key = try c.decode(String.self, forKey: .key)
+                label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? key.capitalized
+                connected = c.decodeFlexibleBool(forKey: .connected) ?? false
+            }
+        }
+
+        enum CodingKeys: String, CodingKey { case defaultProvider, providers }
+
+        init(defaultProvider: String?, providers: [Provider]) {
+            self.defaultProvider = defaultProvider; self.providers = providers
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            defaultProvider = try? c.decodeIfPresent(String.self, forKey: .defaultProvider)
+            providers = c.decodeLossyArray(Provider.self, forKey: .providers)
+        }
+
+        var zoomConnected: Bool { providers.contains { $0.key == "zoom" && $0.connected } }
+
+        /// The provider a new video meeting starts on: the default when it works, else Zoom if connected, else a link.
+        var preferred: String {
+            if let key = defaultProvider, providers.contains(where: { $0.key == key && $0.connected }) { return key }
+            return zoomConnected ? "zoom" : "link"
+        }
+    }
 
     struct AIProvider: Decodable, Sendable, Identifiable, Hashable {
         var id: String { uuid }
@@ -228,7 +276,7 @@ struct LeadSettingsBundle: Decodable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case settings, stageLabels, callOutcomes, meetingTypes, aiProviders, webResearch, canEdit
+        case settings, stageLabels, callOutcomes, meetingTypes, aiProviders, webResearch, canEdit, meetingProviders
     }
 
     init(from decoder: Decoder) throws {
@@ -240,6 +288,7 @@ struct LeadSettingsBundle: Decodable, Sendable {
         aiProviders = c.decodeLossyArray(AIProvider.self, forKey: .aiProviders)
         webResearch = c.decodeFlexibleBool(forKey: .webResearch) ?? false
         canEdit = c.decodeFlexibleBool(forKey: .canEdit) ?? false
+        meetingProviders = try? c.decodeIfPresent(MeetingProviders.self, forKey: .meetingProviders)
     }
 
     /// Keys are the server's values (`no_answer`); the snake_case key strategy may have turned them into

@@ -1,0 +1,74 @@
+{
+  "success": true,
+  "data": [
+    {
+      "uuid": "m-zoom-1",
+      "subject": "Audio call with Chloe Park",
+      "description": "Servers for March",
+      "status": "completed",
+      "outcome": "held",
+      "starts_at": "2026-12-24T10:00:00Z",
+      "ends_at": "2026-12-24T10:30:00Z",
+      "duration_minutes": 30,
+      "location": null,
+      "meeting_url": "https://zoom.us/j/123456789?pwd=abc",
+      "type": "video",
+      "type_label": "Audio call",
+      "lead_uuid": "lead-1",
+      "provider": "zoom",
+      "provider_label": "Zoom",
+      "audio_only": true,
+      "can_start": false,
+      "invite": { "enabled": true, "sent_sequence": 0, "up_to_date": true, "error": null },
+      "notes": [
+        {
+          "uuid": "note-1",
+          "source": "snazzy",
+          "source_label": "Snazzy Pro",
+          "summary": "Wants 2 servers in March; budget £40k.",
+          "next_step": "Send the quote",
+          "has_transcript": true,
+          "duration_seconds": 1260,
+          "author_name": "Ravi Rep",
+          "created_at": "2026-12-24T10:31:00Z",
+          "updated_at": "2026-12-24T10:31:00Z"
+        },
+        { "source": "person", "summary": "A note without an id is skipped, not fatal" }
+      ],
+      "lead": { "uuid": "lead-1", "name": "Chloe Park", "company": "Park & Co Architects" }
+    },
+    {
+      "uuid": "m-link-2",
+      "subject": "Video call with Sam Lee",
+      "status": "planned",
+      "outcome": null,
+      "starts_at": "2026-12-24 15:00:00+00",
+      "duration_minutes": "45",
+      "meeting_url": "https://meet.example.com/sam",
+      "type": "video",
+      "type_label": "Video call",
+      "provider": "link",
+      "provider_label": "Meeting link",
+      "audio_only": false,
+      "can_start": true,
+      "invite": { "enabled": false, "sent_sequence": null, "up_to_date": false, "error": null },
+      "notes": {},
+      "lead": { "uuid": "lead-2", "name": "Sam Lee", "company": null }
+    },
+    {
+      "uuid": "m-zoom-3",
+      "subject": "Video call with Jo Bloggs",
+      "status": "planned",
+      "starts_at": "2026-12-25T09:00:00Z",
+      "duration_minutes": 30,
+      "meeting_url": "https://zoom.us/j/987654321",
+      "type": "video",
+      "type_label": "Video call",
+      "provider": "zoom",
+      "provider_label": "Zoom",
+      "audio_only": false,
+      "can_start": true,
+      "notes": []
+    }
+  ]
+}

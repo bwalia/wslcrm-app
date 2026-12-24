@@ -288,6 +288,9 @@ struct BookMeetingSheet: View {
     @State private var agenda: String
     @State private var guests = ""
     @State private var sendInvite: Bool
+    /// How to meet a video call: `zoom` or `link` (only asked when Zoom is connected).
+    @State private var how: String
+    @State private var audioOnly: Bool
 
     init(lead: Lead, meeting: LeadMeeting? = nil, bundle: LeadSettingsBundle? = nil,
          save: @escaping (LeadMeetingBody) async throws -> Void) {
@@ -304,7 +307,29 @@ struct BookMeetingSheet: View {
         _title = State(initialValue: "")
         _agenda = State(initialValue: meeting?.description ?? "")
         _sendInvite = State(initialValue: bundle?.settings.meeting.sendInvites ?? true)
+        _how = State(initialValue: meeting?.provider ?? bundle?.meetingProviders?.preferred ?? "link")
+        _audioOnly = State(initialValue: meeting?.audioOnly ?? false)
     }
+
+    /// The server knows ways to meet and audio calls (older servers don't send `meeting_providers`).
+    private var knowsProviders: Bool { bundle?.meetingProviders != nil }
+
+    /// The ways to meet that work here: Zoom only once it is connected.
+    private var ways: [LeadSettingsBundle.MeetingProviders.Provider] {
+        (bundle?.meetingProviders?.providers ?? []).filter(\.connected)
+    }
+
+    /// "How to meet" is asked for a new video call when there is more than one way (it can't change once booked).
+    private var asksHow: Bool { meeting == nil && kind == "video" && ways.count > 1 }
+
+    /// The provider this video call uses, when the person chose one (nil: the server's default, as before).
+    private var chosenProvider: String? {
+        if let meeting { return meeting.provider }
+        return asksHow ? how : nil
+    }
+
+    /// Zoom makes the meeting and its link, so there is no link to type.
+    private var zoomMakesLink: Bool { kind == "video" && chosenProvider == "zoom" }
 
     private var kinds: [(String, String)] {
         let types = bundle?.meetingTypes.isEmpty == false ? bundle!.meetingTypes
@@ -315,30 +340,55 @@ struct BookMeetingSheet: View {
 
     private var physical: Bool { kind == "in_person" || kind == "viewing" }
 
+    /// `provider`: the way to meet (zoom | link), nil for the server's default; it is only sent when booking, since it
+    /// can't change afterwards. `audioOnly`: nil for a server that doesn't know audio calls.
     static func body(kind: String, start: Date, minutes: Int, place: String, link: String, title: String, agenda: String,
-                     guests: String, sendInvite: Bool, isNew: Bool) -> LeadMeetingBody {
+                     guests: String, sendInvite: Bool, isNew: Bool, provider: String? = nil,
+                     audioOnly: Bool? = nil) -> LeadMeetingBody {
         let physical = kind == "in_person" || kind == "viewing"
+        let video = kind == "video"
+        // Zoom gives the link; a typed-in one would be ignored.
+        let zoom = video && provider == "zoom"
         let guestList = guests.split(whereSeparator: { $0 == "," || $0 == ";" || $0.isWhitespace })
             .map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         return LeadMeetingBody(
             startsAt: start, durationMinutes: minutes, type: kind,
             location: place.trimmingCharacters(in: .whitespaces).nonEmpty,
-            meetingUrl: physical ? nil : link.trimmingCharacters(in: .whitespaces).nonEmpty,
+            meetingUrl: physical || zoom ? nil : link.trimmingCharacters(in: .whitespaces).nonEmpty,
             title: title.trimmingCharacters(in: .whitespaces).nonEmpty,
             notes: agenda.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty,
             guests: isNew && !guestList.isEmpty ? guestList.map { LeadMeetingBody.Guest(email: $0) } : nil,
-            sendInvite: isNew ? sendInvite : nil)
+            sendInvite: isNew ? sendInvite : nil,
+            provider: isNew && video ? provider : nil,
+            audioOnly: video ? audioOnly : nil)
+    }
+
+    /// "Meet now": a video (or audio) call that starts now, on `provider`, with the workspace's usual length.
+    static func meetNowBody(provider: String, audioOnly: Bool, minutes: Int?) -> LeadMeetingBody {
+        LeadMeetingBody(startsAt: Date(), durationMinutes: minutes ?? 30, type: "video", provider: provider, now: true,
+                        audioOnly: audioOnly)
     }
 
     var body: some View {
         LeadSheet(title: meeting == nil ? "Book a meeting" : "Move the meeting", action: meeting == nil ? "Book" : "Save and send update",
                   canSave: !physical || !place.trimmingCharacters(in: .whitespaces).isEmpty) {
             try await save(Self.body(kind: kind, start: start, minutes: minutes, place: place, link: link, title: title,
-                                     agenda: agenda, guests: guests, sendInvite: sendInvite, isNew: meeting == nil))
+                                     agenda: agenda, guests: guests, sendInvite: sendInvite, isNew: meeting == nil,
+                                     provider: chosenProvider, audioOnly: knowsProviders ? audioOnly : nil))
         } content: {
             Section {
                 Picker("Kind", selection: $kind) {
                     ForEach(kinds, id: \.0) { Text($0.1).tag($0.0) }
+                }
+                if asksHow {
+                    Picker("How to meet", selection: $how) {
+                        ForEach(ways) { Text($0.label).tag($0.key) }
+                    }
+                    .accessibilityIdentifier("bookMeeting.how")
+                }
+                if knowsProviders, kind == "video" {
+                    Toggle("Audio only (no video)", isOn: $audioOnly)
+                        .accessibilityIdentifier("bookMeeting.audioOnly")
                 }
                 DatePicker("Starts", selection: $start, in: Date()..., displayedComponents: [.date, .hourAndMinute])
                 Picker("Length", selection: $minutes) {
@@ -350,6 +400,11 @@ struct BookMeetingSheet: View {
             Section {
                 if physical {
                     TextField("Where (needed)", text: $place).textContentType(.fullStreetAddress)
+                } else if zoomMakesLink {
+                    Label(meeting == nil ? "Zoom makes the meeting and its link. The invite carries the link to join."
+                          : "This is a Zoom meeting. Moving it here moves it in Zoom too.",
+                          systemImage: "video.fill")
+                        .font(.wsSubheadline).foregroundStyle(.secondaryText)
                 } else {
                     TextField("Meeting link (https://…)", text: $link).keyboardType(.URL).textInputAutocapitalization(.never)
                 }
