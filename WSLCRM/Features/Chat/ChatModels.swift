@@ -685,8 +685,11 @@ struct ChatAgentTurn: Decodable, Hashable, Sendable {
         actions = c.decodeLossyArray(ChatAgentAction.self, forKey: .actions)
         action = try? c.decodeIfPresent(AIAction.self, forKey: .action)
         open = c.decodeFlexibleBool(forKey: .open) ?? false
+        var seen = Set<String>()
         quickReplies = Array(c.decodeLossyArray(String.self, forKey: .quickReplies)
-            .compactMap { $0.trimmedOrNil }.filter { $0.count <= 80 }.prefix(4))
+            .compactMap { $0.trimmedOrNil }.filter { $0.count <= 80 }
+            .filter { seen.insert($0.lowercased()).inserted } // the same answer twice is one chip
+            .prefix(4))
         done = Array(c.decodeLossyArray(AIDoneItem.self, forKey: .done).prefix(6))
         server = c.decodeFlexibleBool(forKey: .server) ?? false
     }

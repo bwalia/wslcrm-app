@@ -125,6 +125,12 @@ final class ChatAssistantModel {
         }
     }
 
+    /// What the person asked last: Try again sends it once more.
+    var lastQuestion: String? { Self.lastQuestion(in: turns) }
+    nonisolated static func lastQuestion(in turns: [ChatAgentTurn]) -> String? {
+        turns.last(where: { $0.isUser })?.content.trimmedOrNil
+    }
+
     /// The page or record the newest reply opened, if it says to open it now (never for history).
     nonisolated static func opened(by turns: [ChatAgentTurn]) -> AIAction? {
         guard let last = turns.last, !last.isUser, last.open, let action = last.action, action.kind != .choices else {
@@ -153,12 +159,13 @@ final class ChatAssistantModel {
             if !conversation.turns.isEmpty { turns = conversation.turns }
             if let fresh = conversation.scope { scope = fresh }
             running = conversation.status == .running
+            // "yes" to a waiting card ran its steps, even when the run then carries on.
+            changed = conversation.changed
             if running {
                 watching = conversation.runUuid
             } else {
                 // "Open the leads" or "yes" to a waiting card is answered at once.
                 pending = conversation.pending
-                changed = conversation.changed
                 autoOpen = Self.opened(by: conversation.turns)
             }
         } catch {
@@ -185,7 +192,12 @@ final class ChatAssistantModel {
             if running { watching = conversation.runUuid }
             notice = approve ? "Confirmed." : "Cancelled — nothing was changed."
         } catch {
-            self.error = "Couldn't reach the assistant: \(ChatAPI.message(for: error))"
+            // Already settled by another tap (here, on the website or another device): show where it stands, no error.
+            if case .validation(let server) = error.asAPIError, server.status == 409 {
+                pending = nil
+            } else {
+                self.error = "Couldn't reach the assistant: \(ChatAPI.message(for: error))"
+            }
             await refresh()
         }
     }
@@ -375,6 +387,8 @@ private struct ChatAssistantScreen: View {
                 let wait = model.running ? hub.pollInterval(live: 10, fallback: model.path == nil ? 6 : 2.5) : 60
                 try? await Task.sleep(for: .seconds(wait))
                 guard !Task.isCancelled else { return }
+                // A message still on its way: a check now would read the conversation from before it.
+                if model.sending { continue }
                 if model.running { await model.refresh() } else { await model.loadModelStatus() }
             }
         }
@@ -479,8 +493,10 @@ private struct ChatAssistantScreen: View {
                     }
                     let offered = offeredButtons(turn)
                     let answers = isLast && !model.running ? turn.quickReplies : []
-                    if !offered.isEmpty || !answers.isEmpty {
+                    let retry = isLast && turn.server && !model.running ? model.lastQuestion : nil
+                    if !offered.isEmpty || !answers.isEmpty || retry != nil {
                         ChatFlowLayout(spacing: 8) {
+                            if let retry { tryAgain(retry, model: model) }
                             ForEach(Array(offered.enumerated()), id: \.offset) { _, button in
                                 offerButton(button.label, target: button.target)
                             }
@@ -585,9 +601,30 @@ private struct ChatAssistantScreen: View {
         .accessibilityIdentifier("assistant.offer")
     }
 
+    /// A reply the server wrote (the assistant was unavailable or stopped): ask the same again in one tap.
+    private func tryAgain(_ question: String, model: ChatAssistantModel) -> some View {
+        Button {
+            onStarted?()
+            Task { await model.send(question) }
+        } label: {
+            Label("Try again", systemImage: "arrow.clockwise")
+                .font(.wsFootnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(minHeight: 36)
+                .background(Tone.brand.solidColor, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Asks the assistant the same again")
+        .accessibilityIdentifier("assistant.tryAgain")
+    }
+
     private func quickReply(_ text: String, model: ChatAssistantModel) -> some View {
         Button {
-            Task { await send(text, model: model) }
+            // A suggested answer goes to the assistant as it is (the contract): never taken for "open X" here.
+            onStarted?()
+            Task { await model.send(text) }
         } label: {
             Text(text)
                 .font(.wsFootnote.weight(.medium))
@@ -1044,6 +1081,9 @@ enum ChatLinks {
         return items
             .filter { item in
                 guard let prefix = item.path?.trimmedOrNil else { return false }
+                // Home (`/dashboard`, on nearly every menu) is a page of its own, not the area of every link under it:
+                // a link to `/dashboard/invoices/<uuid>` needs the Invoices page on this person's menu.
+                if prefix == "/dashboard" || prefix == "/dashboard/" { return path == "/dashboard" || path == "/dashboard/" }
                 return path == prefix || path.hasPrefix(prefix.hasSuffix("/") ? prefix : prefix + "/")
             }
             .max { ($0.path?.count ?? 0) < ($1.path?.count ?? 0) }

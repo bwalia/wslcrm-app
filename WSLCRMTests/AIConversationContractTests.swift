@@ -159,5 +159,14 @@ final class AIConversationContractTests: XCTestCase {
         XCTAssertEqual(ChatAssistantModel.opened(by: [opens])?.label, "Leads")
         XCTAssertNil(ChatAssistantModel.opened(by: [opens, ChatAgentTurn(role: "user", content: "and now?")]))
         XCTAssertEqual(opens.quickReplies, ["Thanks", "Show new ones", "a", "b"], "empty ones dropped, four at most")
+        let twice = try decode(ChatAgentTurn.self, ["role": "assistant", "content": "Done.",
+            "quick_replies": ["Show leads", "show leads", "Yes"]])
+        XCTAssertEqual(twice.quickReplies, ["Show leads", "Yes"], "the same answer twice is one chip")
+    }
+
+    func testTryAgainAsksWhatThePersonAskedLast() {
+        let turns = [ChatAgentTurn(role: "user", content: "add a lead"),
+                     ChatAgentTurn(role: "assistant", content: "The assistant isn't available right now.", server: true)]
+        XCTAssertEqual(ChatAssistantModel.lastQuestion(in: turns), "add a lead")
     }
 }
