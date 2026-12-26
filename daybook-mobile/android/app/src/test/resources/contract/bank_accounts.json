@@ -1,0 +1,21 @@
+{
+ "data": [
+  {
+   "account_name": "D Wilson t/a Wilson Plumbing",
+   "account_number": "<masked>",
+   "account_type": "BUSINESS",
+   "bank_name": "Starling Bank",
+   "created_at": "2026-12-25 18:28:56.835196",
+   "currency": "GBP",
+   "id": "374c8732-63fb-4fff-bc46-b52672f90f21",
+   "is_active": true,
+   "is_primary": true,
+   "sort_code": "<masked>",
+   "statement_count": 12,
+   "updated_at": "2026-12-25 18:28:56.835196"
+  }
+ ],
+ "page": 1,
+ "per_page": 20,
+ "total": 1
+}

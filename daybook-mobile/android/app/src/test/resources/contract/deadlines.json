@@ -1,0 +1,59 @@
+{
+ "data": [
+  {
+   "company_uuid": "7c7e4535-d3a6-4d0c-98e0-c76c386f4898",
+   "deadlines": {
+    "companies_house_accounts": "2026-12-31",
+    "companies_house_accounts_verified": false,
+    "payment": "2027-01-01",
+    "payment_source": "https://www.gov.uk/pay-corporation-tax",
+    "return_filing": "2027-03-31",
+    "return_filing_source": "https://www.gov.uk/company-tax-returns",
+    "s455_repayment_cutoff": "2026-12-31"
+   },
+   "end_date": "2026-03-31",
+   "name": "Northgate Consulting Ltd",
+   "period_uuid": "029ebf08-b638-4f6d-9b83-a9466714be21",
+   "start_date": "2025-04-01",
+   "status": "computed",
+   "total_payable": 30549.11
+  },
+  {
+   "company_uuid": "80b7ad07-e140-4956-b21c-5fe30611e4de",
+   "deadlines": {
+    "companies_house_accounts": "2026-12-31",
+    "companies_house_accounts_verified": false,
+    "payment": "2027-01-01",
+    "payment_source": "https://www.gov.uk/pay-corporation-tax",
+    "return_filing": "2027-03-31",
+    "return_filing_source": "https://www.gov.uk/company-tax-returns",
+    "s455_repayment_cutoff": "2026-12-31"
+   },
+   "end_date": "2026-03-31",
+   "name": "Harbour Street Café Ltd",
+   "period_uuid": "eb605c19-252b-43d0-bb56-91239c923fa9",
+   "start_date": "2025-04-01",
+   "status": "computed",
+   "total_payable": 2337.76
+  },
+  {
+   "company_uuid": "3eb2fa46-27d5-466a-bf5f-5cef4844ea9f",
+   "deadlines": {
+    "companies_house_accounts": "2026-12-31",
+    "companies_house_accounts_verified": false,
+    "payment": "2027-01-01",
+    "payment_source": "https://www.gov.uk/pay-corporation-tax",
+    "return_filing": "2027-03-31",
+    "return_filing_source": "https://www.gov.uk/company-tax-returns",
+    "s455_repayment_cutoff": "2026-12-31"
+   },
+   "end_date": "2026-03-31",
+   "name": "Oldfield Holdings Ltd",
+   "period_uuid": "fa58c5e3-e6b4-45fa-8438-d4966d65f200",
+   "start_date": "2025-04-01",
+   "status": "computed",
+   "total_payable": 0
+  }
+ ],
+ "success": true
+}

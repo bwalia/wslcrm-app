@@ -1,0 +1,119 @@
+{
+ "data": {
+  "calculated_at": "2026-12-25 18:28:59.896098+00",
+  "employer": {
+   "name": "Price Strategy Ltd",
+   "uuid": "ce81ad18-a644-48cc-a6a0-9b3b08c595e9"
+  },
+  "employment_allowance_claimed": 0,
+  "lines": [
+   {
+    "employee": {
+     "first_name": "Owen",
+     "last_name": "Price",
+     "ni_category": "A",
+     "payroll_id": "PS01",
+     "tax_code": "1257L",
+     "uuid": "75366e57-17a8-4bd0-8b6f-2d4b19342c7e"
+    },
+    "employer_cost": 1204.63,
+    "gross_pay": 1047.5,
+    "inputs": {
+     "elements": [
+      {
+       "amount": 1047.5,
+       "code": "BASIC",
+       "kind": "earning",
+       "name": "Basic pay"
+      }
+     ]
+    },
+    "net_pay": 1047.5,
+    "ni_employee": 0,
+    "ni_employer": 157.13,
+    "pension_employee": 0,
+    "pension_employer": 0,
+    "result": {
+     "basis": "cumulative",
+     "bik": 0,
+     "deductions": 0,
+     "employer_cost": 1204.63,
+     "expenses": 0,
+     "explanation": [
+      "Tax-free pay for month 8 on code 1257L: £8386.08.",
+      "Taxable pay to date £0.00 -> tax to date £0.00.",
+      "Director (annual method): NI due to date £0.00 employee, £507.00 employer on £8380.00 earnings to date."
+     ],
+     "gross_pay": 1047.5,
+     "net_pay": 1047.5,
+     "ni_bands": {
+      "at_lel": 6708,
+      "lel_to_pt": 1672,
+      "pt_to_uel": 0
+     },
+     "ni_category": "A",
+     "ni_earnings": 1047.5,
+     "ni_employee": 0,
+     "ni_employer": 157.13,
+     "pension_basis": "none",
+     "pension_employee": 0,
+     "pension_employee_net": 0,
+     "pension_employer": 0,
+     "postgraduate_loan": 0,
+     "salary_sacrifice": 0,
+     "student_loan": 0,
+     "tax": 0,
+     "tax_code": "1257L",
+     "taxable_pay": 1047.5,
+     "warnings": [],
+     "ytd": {
+      "at_lel": 6708,
+      "bik": 0,
+      "gross_pay": 8380,
+      "lel_to_pt": 1672,
+      "ni_earnings": 8380,
+      "ni_employee": 0,
+      "ni_employer": 507,
+      "pension_paid": 0,
+      "postgraduate_loan": 0,
+      "pt_to_uel": 0,
+      "student_loan": 0,
+      "tax": 0,
+      "taxable_pay": 8380
+     }
+    },
+    "student_loan": 0,
+    "tax": 0,
+    "uuid": "447f3df2-79d0-442a-b36c-84b79b205b7a"
+   }
+  ],
+  "pay_date": "2026-11-30",
+  "period_number": 8,
+  "rti_live": false,
+  "schedule": {
+   "frequency": "monthly",
+   "name": "Monthly payroll"
+  },
+  "status": "calculated",
+  "tax_year": "2026-27",
+  "totals": {
+   "employees": 1,
+   "employer_cost": 1204.63,
+   "employment_allowance": 0,
+   "errors": 0,
+   "gross_pay": 1047.5,
+   "hmrc_liability": 157.13,
+   "net_pay": 1047.5,
+   "ni_employee": 0,
+   "ni_employer": 157.13,
+   "pension_employee": 0,
+   "pension_employer": 0,
+   "postgraduate_loan": 0,
+   "student_loan": 0,
+   "tax": 0,
+   "warnings": 0
+  },
+  "uuid": "ad8c636f-36e5-4b04-affa-00be524d0c25"
+ },
+ "success": true
+}

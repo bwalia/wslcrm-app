@@ -1,0 +1,41 @@
+{
+ "expense_categories": [
+  {
+   "avg_amount": 271.11,
+   "category": "materials_supplies",
+   "first_date": "2025-04-15",
+   "last_date": "2026-03-27",
+   "total_amount": 6777.76,
+   "transaction_count": 25
+  },
+  {
+   "avg_amount": 800,
+   "category": "transfer",
+   "first_date": "2025-05-27",
+   "last_date": "2026-03-27",
+   "total_amount": 4800,
+   "transaction_count": 6
+  },
+  {
+   "avg_amount": 1850,
+   "category": "tax_payments",
+   "first_date": "2025-07-31",
+   "last_date": "2026-01-28",
+   "total_amount": 3700,
+   "transaction_count": 2
+  }
+ ],
+ "income_categories": [
+  {
+   "avg_amount": 1258.19,
+   "category": "sales_income",
+   "first_date": "2025-04-09",
+   "last_date": "2026-03-23",
+   "total_amount": 69200.94,
+   "transaction_count": 55
+  }
+ ],
+ "tax_year": "2025-26",
+ "total_expenses": 22028.5,
+ "total_income": 69200.94
+}

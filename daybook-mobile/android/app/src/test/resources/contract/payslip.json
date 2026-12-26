@@ -1,0 +1,71 @@
+{
+ "data": {
+  "bik": 0,
+  "deductions": [
+   {
+    "amount": 170.4,
+    "label": "Income Tax"
+   },
+   {
+    "amount": 68.22,
+    "label": "National Insurance"
+   },
+   {
+    "amount": 55.23,
+    "label": "Pension (relief at source)"
+   }
+  ],
+  "employee": {
+   "name": "Sam Rivers",
+   "ni_category": "A",
+   "payroll_id": "CC01",
+   "tax_code": "1257L"
+  },
+  "employer": {
+   "name": "Corner Cup Café Ltd"
+  },
+  "employer_contributions": {
+   "ni": 222.57,
+   "pension": 41.42
+  },
+  "employer_name": "Corner Cup Café Ltd",
+  "explanation": [
+   "Pension (relief at source): you pay £55.23; the scheme claims £13.81 tax relief, so £69.04 goes in.",
+   "Tax-free pay for month 7 on code 1257L: £7337.82.",
+   "Taxable pay to date £5571.78 -> tax to date £1114.20."
+  ],
+  "gross_pay": 1900.8,
+  "net_pay": 1606.95,
+  "payments": [
+   {
+    "amount": 1900.8,
+    "hours": 144,
+    "label": "Basic pay",
+    "rate": 13.2
+   }
+  ],
+  "period": {
+   "frequency": "monthly",
+   "number": 7,
+   "pay_date": "2026-10-30",
+   "tax_year": "2026-27"
+  },
+  "total_deductions": 293.85,
+  "ytd": {
+   "at_lel": 3913,
+   "bik": 0,
+   "gross_pay": 12909.6,
+   "lel_to_pt": 3423,
+   "ni_earnings": 12909.6,
+   "ni_employee": 445.89,
+   "ni_employer": 1498.59,
+   "pension_paid": 0,
+   "postgraduate_loan": 0,
+   "pt_to_uel": 5573.6,
+   "student_loan": 0,
+   "tax": 1114.2,
+   "taxable_pay": 12909.6
+  }
+ },
+ "success": true
+}

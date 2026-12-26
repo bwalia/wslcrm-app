@@ -1,0 +1,64 @@
+{
+ "data": {
+  "box1": 7901.37,
+  "box2": 0,
+  "box3": 7901.37,
+  "box4": 1111.1,
+  "box5": 6790.27,
+  "box6": 39506,
+  "box7": 16611,
+  "box8": 0,
+  "box9": 0,
+  "calculation": {
+   "audit": {
+    "box1": [
+     "t7243031",
+     "t7243036",
+     "t7243038"
+    ],
+    "box2": [],
+    "box3": [],
+    "box4": [
+     "t7243030",
+     "t7243034",
+     "t7243039"
+    ],
+    "box5": [],
+    "box6": [
+     "t7243031",
+     "t7243036",
+     "t7243038"
+    ],
+    "box7": [
+     "t7243030",
+     "t7243032",
+     "t7243033"
+    ],
+    "box8": [],
+    "box9": []
+   },
+   "notes": [
+    "16 purchase line(s) with VAT reclaimed."
+   ],
+   "valid": true,
+   "warnings": []
+  },
+  "created_at": "2026-12-25 18:28:55.91274",
+  "direction": "pay",
+  "due_date": "2025-08-07",
+  "id": 4053,
+  "line_count": 92,
+  "period_end": "2025-06-30",
+  "period_key": "25A1",
+  "period_start": "2025-04-01",
+  "registration_id": 2027,
+  "scheme": "standard",
+  "status": "submitted",
+  "submitted_at": "2026-08-27 18:28:55.91274",
+  "submitted_by": 3,
+  "uncoded_count": 0,
+  "updated_at": "2026-12-25 18:28:55.91274",
+  "uuid": "d9cc222e-2ec9-44e8-8101-c5999bf4afc5"
+ },
+ "success": true
+}

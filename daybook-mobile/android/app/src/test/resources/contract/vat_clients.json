@@ -1,0 +1,14 @@
+{
+ "data": [
+  {
+   "business_name": "Corner Cup Café",
+   "created_at": "2026-06-08 18:28:55.91274",
+   "last_checked_at": "2026-12-25 18:28:55.91274",
+   "scheme": "standard",
+   "stagger": "quarterly_mar",
+   "status": "active",
+   "uuid": "a218c225-eba2-4533-b9e6-55c5f89b7cf8"
+  }
+ ],
+ "success": true
+}

@@ -1,0 +1,28 @@
+{
+ "data": {
+  "amount": 597.55,
+  "balance": 50812.44,
+  "category": "materials_supplies",
+  "classification_confirmed_by": 0,
+  "classification_status": "CLASSIFIED",
+  "classified_by": "rule_engine",
+  "confidence_score": 0.95,
+  "confirmation_status": "CONFIRMED",
+  "confirmed_at": "2026-10-27 18:28:56.835196",
+  "confirmed_by": 0,
+  "created_at": "2026-12-25 18:28:56.835196",
+  "description": "SCREWFIX DIRECT",
+  "hmrc_category": "cost_of_goods",
+  "id": "bbb90bc5-0abb-4a6f-b16c-b3056cf706f8",
+  "in_training": false,
+  "is_manually_reviewed": false,
+  "is_tax_deductible": true,
+  "is_vat_applicable": false,
+  "llm_response": "{\"reasoning\":\"Plumbers' merchant: parts and materials used on jobs.\",\"category\":\"materials_supplies\",\"confidence\":0.95}",
+  "reviewed_by": 0,
+  "statement_id": "d47baa80-9b1f-4784-af0f-b1f6bfe4664f",
+  "transaction_date": "2026-03-27",
+  "transaction_type": "DEBIT",
+  "updated_at": "2026-12-25 18:28:56.835196"
+ }
+}
