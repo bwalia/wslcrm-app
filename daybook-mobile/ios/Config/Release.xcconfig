@@ -1,0 +1,8 @@
+// Release builds. There is no separate live server yet: this is the published demo service.
+#include "Daybook.xcconfig"
+DAYBOOK_ID_SUFFIX = 
+BRAND_DISPLAY_NAME = Daybook
+API_ENVIRONMENT_NAME = Production
+API_BASE_URL = https:/$()/demo-api.daybook.co.uk
+APS_ENVIRONMENT = production
+#include? "Local.xcconfig"

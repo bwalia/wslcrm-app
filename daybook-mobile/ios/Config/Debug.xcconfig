@@ -1,0 +1,8 @@
+// Debug builds use the int servers.
+#include "Daybook.xcconfig"
+DAYBOOK_ID_SUFFIX = .int
+BRAND_DISPLAY_NAME = Daybook Int
+API_ENVIRONMENT_NAME = Int
+API_BASE_URL = https:/$()/int-demo-api.daybook.co.uk
+APS_ENVIRONMENT = development
+#include? "Local.xcconfig"

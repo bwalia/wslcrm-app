@@ -1,0 +1,7 @@
+// Everything that names the app. A firm-branded version would need only this file, the colours in
+// Daybook/Brand and Daybook/Resources/Assets.xcassets.
+// `//` starts a comment in an xcconfig, so addresses are written without "https://" or as https:/$()/host.
+BRAND_NAME = Daybook
+BRAND_MARK = BrandMark-Daybook
+BRAND_ACCENT_COLOR = AccentColor
+BRAND_PRIVACY_POLICY = daybook.co.uk/privacy/

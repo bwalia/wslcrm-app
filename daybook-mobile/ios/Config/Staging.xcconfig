@@ -1,0 +1,8 @@
+// Staging (tester) builds use the acc servers.
+#include "Daybook.xcconfig"
+DAYBOOK_ID_SUFFIX = .acc
+BRAND_DISPLAY_NAME = Daybook Acc
+API_ENVIRONMENT_NAME = Acc
+API_BASE_URL = https:/$()/acc-demo-api.daybook.co.uk
+APS_ENVIRONMENT = production
+#include? "Local.xcconfig"

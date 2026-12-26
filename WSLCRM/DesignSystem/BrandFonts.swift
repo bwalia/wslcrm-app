@@ -12,12 +12,21 @@ import UIKit
 /// respected exactly as it was with the system font.
 enum BrandFont {
     enum Face: String, CaseIterable {
+        #if DAYBOOK // Source Sans 3 and Source Serif 4, as on daybook.co.uk
+        case regular = "SourceSans3-Regular"
+        case medium = "SourceSans3-Medium"
+        case semibold = "SourceSans3-Semibold"
+        case bold = "SourceSans3-Bold"
+        case displaySemibold = "SourceSerif4-Semibold"
+        case display = "SourceSerif4-Bold"
+        #else
         case regular = "Poppins-Regular"
         case medium = "Poppins-Medium"
         case semibold = "Poppins-SemiBold"
         case bold = "Poppins-Bold"
         case displaySemibold = "Unbounded-SemiBold"
         case display = "Unbounded-Bold"
+        #endif
         case mono = "JetBrainsMono-Regular"
         case monoMedium = "JetBrainsMono-Medium"
     }

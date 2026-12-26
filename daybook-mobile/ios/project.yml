@@ -1,0 +1,99 @@
+# Daybook for iPhone. `xcodegen generate` in this folder makes Daybook.xcodeproj (not committed).
+#
+# It compiles the shared app code in ../../WSLCRM under Daybook's own entry point, tabs, colours,
+# fonts and icon. Workstation's entry point and artwork are left out below; what a person can open
+# is decided by Daybook/App/DaybookTabs.swift.
+name: Daybook
+options:
+  bundleIdPrefix: uk.co.daybook
+  deploymentTarget: { iOS: "18.0" }
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+configs: { Debug: debug, Staging: release, Release: release }
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Staging: Config/Staging.xcconfig
+  Release: Config/Release.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  Daybook:
+    type: application
+    platform: iOS
+    sources:
+      - path: Daybook
+        excludes: ["Resources/Info.plist"]
+      - path: ../../WSLCRM
+        name: Shared
+        excludes: ["App/WSLCRMApp.swift", "Resources/**"]
+      - path: ../../WSLCRM/Resources/Fonts
+        name: SharedFonts
+        includes: ["JetBrainsMono-*.ttf"]
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DAYBOOK"
+        PRODUCT_NAME: Daybook
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.daybook.app$(DAYBOOK_ID_SUFFIX)
+        INFOPLIST_FILE: Daybook/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: $(BRAND_DISPLAY_NAME)
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.finance
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Use Face ID to unlock Daybook."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Scan a bank statement or a receipt."
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Choose a photo of a statement or a receipt."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Save a document you chose to keep to your Photos."
+        # Shared code that Daybook doesn't open still links these; Apple requires a reason for each.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Daybook doesn't use your location."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Dictate a question to the assistant."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Turn a dictated question into text on this device."
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+
+  DaybookTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [DaybookTests]
+    dependencies: [{ target: Daybook }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.daybook.app.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Daybook.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Daybook"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+  DaybookUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [DaybookUITests]
+    dependencies: [{ target: Daybook }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.daybook.app.uitests
+        TEST_TARGET_NAME: Daybook
+
+schemes:
+  Daybook:
+    build: { targets: { Daybook: all, DaybookTests: [test], DaybookUITests: [test] } }
+    run: { config: Debug }
+    test: { config: Debug, targets: [DaybookTests, DaybookUITests] }
+    archive: { config: Release }
+  Daybook-Staging:
+    build: { targets: { Daybook: all } }
+    run: { config: Staging }
+    archive: { config: Staging }

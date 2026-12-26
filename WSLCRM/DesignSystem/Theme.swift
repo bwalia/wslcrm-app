@@ -3,6 +3,7 @@ import UIKit
 
 // MARK: - Palette
 
+#if !DAYBOOK // Daybook's own colours: daybook-mobile/ios/Daybook/Brand/Palette.swift
 /// The brand's surfaces, from the website theme (ws-theme.css). The accent itself stays the
 /// build's own (`Color.accentColor`: Workstation pink, DBS blue), so a white-label build keeps
 /// its colour; navy and indigo are the dark "brand moment" surfaces both builds share.
@@ -55,6 +56,7 @@ enum Palette {
         return tileColors[sum % tileColors.count]
     }
 }
+#endif
 
 // MARK: - Surfaces
 

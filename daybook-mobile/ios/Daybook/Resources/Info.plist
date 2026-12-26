@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>WSLBrandName</key><string>$(BRAND_NAME)</string>
+	<key>WSLBrandMark</key><string>$(BRAND_MARK)</string>
+	<key>WSLBrandAccentColor</key><string>$(BRAND_ACCENT_COLOR)</string>
+	<key>WSLBrandPrivacyPolicy</key><string>$(BRAND_PRIVACY_POLICY)</string>
+	<key>WSLAPIBaseURL</key><string>$(API_BASE_URL)</string>
+	<key>WSLAPIEnvironmentName</key><string>$(API_ENVIRONMENT_NAME)</string>
+	<key>WSLAPNSEnvironment</key><string>$(APS_ENVIRONMENT)</string>
+</dict>
+</plist>
