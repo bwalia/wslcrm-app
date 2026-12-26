@@ -46,6 +46,7 @@ class LiveDemosTest(@Suppress("unused") private val name: String, private val de
         val estimate = books.overview().estimate!!
         assertTrue(estimate.transactions > 0 && estimate.total != null && estimate.dueJanuary != null)
         books.quarters()
+        assertTrue(books.hmrcIsTest())
         val ai = books.aiWork()
         assertTrue(ai.flagged.isNotEmpty() && ai.sorted.isNotEmpty() && ai.mode!!.label.isNotEmpty())
         val home = books.home()

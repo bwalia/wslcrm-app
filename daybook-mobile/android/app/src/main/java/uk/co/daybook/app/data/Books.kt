@@ -69,6 +69,10 @@ class Books(private val session: Session, private val today: () -> LocalDate = L
         )
     }
 
+    /** True only when the server itself says it uses HMRC's test service. Not knowing is never "test". */
+    suspend fun hmrcIsTest(): Boolean =
+        optional(false) { decode<HmrcStatus>(session.get("/api/v2/hmrc/status")).sandbox == true }
+
     // Books
 
     /** [toCheck] keeps only the lines somebody should look at, least certain first. */

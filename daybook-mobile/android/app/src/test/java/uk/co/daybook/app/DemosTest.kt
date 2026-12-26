@@ -44,11 +44,11 @@ class DemosTest {
     fun `tour steps lead to the screen they talk about`() {
         val list = DemoCatalogue("https://example.test", OkHttpClient(), bundled).offline.demos.associateBy { it.slug }
         fun routes(slug: String) = list.getValue(slug).steps.map { it.route }
-        assertEquals(listOf(Routes.QUEUE, Routes.VAT_CLIENTS, Routes.TO_CHECK, Routes.ESTIMATE, Routes.READ_ONLY), routes("practice"))
-        assertEquals(listOf(Routes.TRANSACTIONS, Routes.TO_CHECK, Routes.CATEGORIES, Routes.ESTIMATE, Routes.READ_ONLY), routes("plumbers"))
-        assertEquals(listOf(Routes.TRANSACTIONS, Routes.TO_CHECK, Routes.ESTIMATE, Routes.READ_ONLY), routes("landlords"))
-        assertEquals(listOf(Routes.EMPLOYERS, Routes.EMPLOYERS, Routes.PAYSLIPS), routes("payroll"))
-        assertTrue(routes("companies").all { it == Routes.COMPANIES })
+        assertEquals(listOf(Routes.QUEUE, Routes.TRANSACTIONS, Routes.TO_CHECK, Routes.VAT_CLIENTS, Routes.READ_ONLY), routes("practice"))
+        assertEquals(listOf(Routes.TRANSACTIONS, Routes.TO_CHECK, Routes.CATEGORIES, Routes.READ_ONLY), routes("plumbers"))
+        assertEquals(listOf(Routes.TRANSACTIONS, Routes.ESTIMATE, Routes.TO_CHECK, Routes.READ_ONLY), routes("landlords"))
+        assertEquals(listOf(Routes.EMPLOYERS, Routes.EMPLOYERS, Routes.EMPLOYERS, Routes.PAYSLIPS, Routes.READ_ONLY), routes("payroll"))
+        assertEquals(List(4) { Routes.COMPANIES } + Routes.READ_ONLY, routes("companies"))
     }
 
     @Test

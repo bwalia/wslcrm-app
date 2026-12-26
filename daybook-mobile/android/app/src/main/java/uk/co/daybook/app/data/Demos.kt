@@ -51,12 +51,13 @@ fun tourRoute(step: String): String {
     val text = step.lowercase()
     fun has(vararg words: String) = words.any { it in text }
     return when {
-        has("try to change", "try to approve") -> Routes.READ_ONLY
+        has("this is a demo", "try to change", "try to approve") -> Routes.READ_ONLY
+        has("filing queue", "filing request", "client is at") -> Routes.QUEUE
+        has("paid run") -> Routes.EMPLOYERS
         has("payslip", "my pay") -> Routes.PAYSLIPS
         has("pay run", "payroll", "employers", "november run") -> Routes.EMPLOYERS
         has("vat return", "vat ") -> Routes.VAT_CLIENTS
-        has("filing queue", "client is at") -> Routes.QUEUE
-        has("corporation tax", "computation", "company", "northgate", "harbour street") -> Routes.COMPANIES
+        has("corporation tax", "computation", "company", "companies", "northgate", "harbour street") -> Routes.COMPANIES
         has("tax estimate", "tax credit") -> Routes.ESTIMATE
         has("category report", "kept out", "personal spending") -> Routes.CATEGORIES
         has("flagged", "review queue", "wasn't sure") -> Routes.TO_CHECK

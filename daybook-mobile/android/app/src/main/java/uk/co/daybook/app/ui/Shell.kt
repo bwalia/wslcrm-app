@@ -24,8 +24,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -42,11 +44,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import uk.co.daybook.app.AppViewModel
-import uk.co.daybook.app.BuildConfig
 import uk.co.daybook.app.data.Place
 import uk.co.daybook.app.data.Routes
 
 const val DEMO_NOTICE = "Demo: nothing here reaches HMRC's live records"
+private const val TEST_NOTICE = "Test: nothing here reaches HMRC's live records"
 
 /** What every screen inside a workspace can reach. */
 class Shell(val app: AppViewModel, val place: Place, val canGoBack: Boolean, val go: (String) -> Unit, val back: () -> Unit)
@@ -77,8 +79,13 @@ fun WorkspaceShell(app: AppViewModel, place: Place) {
     var lit by rememberSaveable { mutableStateOf(Routes.HOME) }
     LaunchedEffect(route) { tabs.firstOrNull { it.route == route }?.let { lit = it.route } }
 
+    // Said only when the server confirms it, so an app talking to a live server can't claim to be a test.
+    val testService by remember(place) { place.watch<Boolean>("hmrcIsTest") }.collectAsState()
+    val generation by place.generation.collectAsState()
+    LaunchedEffect(place, generation) { place.load<Boolean>("hmrcIsTest") { hmrcIsTest() } }
+
     Column(Modifier.fillMaxSize().background(LocalPalette.current.bg)) {
-        Notice(if (place.isDemo) DEMO_NOTICE else BuildConfig.NOTICE, onLeave = if (place.isDemo) app::closeDemo else null)
+        Notice(if (place.isDemo) DEMO_NOTICE else if (testService.value == true) TEST_NOTICE else "", onLeave = if (place.isDemo) app::closeDemo else null)
         Box(Modifier.weight(1f).windowInsetsPadding(sides())) {
             NavHost(nav, Routes.HOME) {
                 for (screen in screens) {

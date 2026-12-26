@@ -16,7 +16,6 @@ fun com.android.build.api.dsl.BuildType.server(ring: String) {
     val api = daybook("api.$ring")
     require(api.startsWith("https://")) { "api.$ring must be an https address" }
     buildConfigField("String", "API_URL", quoted(api))
-    buildConfigField("String", "NOTICE", quoted(daybook("notice.$ring")))
 }
 
 android {

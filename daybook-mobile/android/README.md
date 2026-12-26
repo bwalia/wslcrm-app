@@ -53,6 +53,7 @@ running the emulator.
 - **Refresh.** One at a time, in the session's own scope, and never written back after signing out.
 - **Lock.** After 5 minutes away, a person's own account needs a fingerprint, face or screen lock.
 - **Screenshots** are blocked on sign-in and everywhere inside a workspace. The one exception is a demo in a debug build.
-- **The strip at the top** comes from `daybook.properties` for a person's own account, and is always shown in a demo.
+- **The strip at the top** is always shown in a demo. In a person's own account it says "Test" only when the server says it uses
+  HMRC's test service.
 - **Demo list.** Read from `daybook.co.uk/demos.json`. The copy in `assets/` has no password, so without a connection people
   can browse the demos but not open one. The server address always comes from the app, never from the list.

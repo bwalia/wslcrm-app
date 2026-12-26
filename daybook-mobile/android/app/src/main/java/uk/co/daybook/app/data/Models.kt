@@ -412,3 +412,6 @@ data class HomeSummary(
     val employers: List<Employer>,
     val payslips: List<PayslipSummary>,
 )
+
+@Serializable
+data class HmrcStatus(val sandbox: Boolean? = null)
