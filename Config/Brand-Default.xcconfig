@@ -18,3 +18,8 @@ BRAND_VAT_NUMBER =
 // Shown on the app's Privacy screen (App Review 5.1.1). No "https://": "//" starts a comment in an xcconfig.
 BRAND_PRIVACY_POLICY = workstation.co.uk/en/privacy-policy
 BRAND_PRIVACY_EMAIL = privacy@workstation.co.uk
+BRAND_BUNDLE_ID = uk.co.workstation.wslcrm
+BRAND_URL_SCHEME = wslcrm
+BRAND_ALTERNATE_ICONS = AppIcon-Ocean AppIcon-Forest AppIcon-Sunset AppIcon-Violet AppIcon-Graphite
+// The Daybook edition's own files (WSLCRM/Daybook) stay out of every other build.
+EXCLUDED_SOURCE_FILE_NAMES = $(SRCROOT)/WSLCRM/Daybook/* $(SRCROOT)/WSLCRM/Daybook/Resources/* $(SRCROOT)/WSLCRM/Daybook/Resources/Fonts/*

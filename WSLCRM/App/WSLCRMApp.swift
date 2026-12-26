@@ -13,7 +13,7 @@ struct WSLCRMApp: App {
         let environment = environment
         let appDelegate = appDelegate
         WindowGroup {
-            RootView()
+            AppRoot()
                 .modifier(BrandBodyFont())
                 .modifier(ThemeModifier())
                 .environment(appDelegate.router)
@@ -30,6 +30,17 @@ struct WSLCRMApp: App {
         }
         #if targetEnvironment(macCatalyst)
         .commands { MacCommands() }
+        #endif
+    }
+}
+
+/// The person's own session, or in Daybook the demo they opened over it.
+private struct AppRoot: View {
+    var body: some View {
+        #if DAYBOOK
+        DaybookRootView()
+        #else
+        RootView()
         #endif
     }
 }

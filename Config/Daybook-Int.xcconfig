@@ -1,0 +1,3 @@
+// Daybook for testers: the integration server, where HMRC is always its sandbox.
+#include "Int.xcconfig"
+#include "Brand-Daybook.xcconfig"
