@@ -1,0 +1,40 @@
+name: Daybook iPhone videos
+
+# Films the Daybook use-case videos on the self-hosted Mac's iPhone Simulator (daybook-mobile/videos).
+# This repo is public, so it runs only when someone with write access pushes to this one branch, never on a
+# pull request. It uses no secrets, signs nothing and uploads nothing to Apple.
+on:
+  push:
+    branches: [film/daybook-iphone]
+
+concurrency:
+  group: daybook-iphone-videos
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  film:
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 90
+    env:
+      LANG: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Film one first
+        run: daybook-mobile/videos/record-iphone.sh plumbers
+      - name: Film the other nine
+        run: daybook-mobile/videos/record-iphone.sh cleaners companies drivers electricians hairdressers landlords payroll practice riders
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daybook-iphone-videos
+          path: |
+            build/daybook-videos/iphone
+            build/daybook-videos/build.log
+            build/daybook-videos/raw/**/*.log
+            build/daybook-videos/raw/**/*.json
+          if-no-files-found: ignore
+          retention-days: 14
