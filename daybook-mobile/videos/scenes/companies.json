@@ -1,0 +1,132 @@
+{
+ "slug": "companies",
+ "title": "Corporation Tax for clients on a phone",
+ "demo": "companies",
+ "cover": 2,
+ "android_before": [
+  {
+   "tap": "Explore a demo"
+  },
+  {
+   "sleep": 1
+  },
+  {
+   "find": "Limited company clients"
+  }
+ ],
+ "closing": "Daybook does the sums.",
+ "end": "You check. You approve.",
+ "scenes": [
+  {
+   "chapter": "Meet the companies",
+   "say": "Three limited companies, and three year ends to finish. Here they are on a phone.",
+   "caption": "Three companies, one phone",
+   "android": [
+    {
+     "sleep": 1
+    },
+    {
+     "tap": "Limited company clients"
+    },
+    {
+     "wait": "Leave demo"
+    },
+    {
+     "sleep": 3
+    }
+   ],
+   "ios": [
+    {
+     "demo": "companies"
+    }
+   ]
+  },
+  {
+   "chapter": "Dates to pay and file",
+   "say": "Each company shows when to pay, and when to file.",
+   "caption": "When to pay, and when to file",
+   "android": [
+    {
+     "tab": "Returns"
+    },
+    {
+     "tapexact": "Corporation Tax"
+    },
+    {
+     "sleep": 2.5
+    }
+   ],
+   "ios": [
+    {
+     "open": "corporation_tax"
+    },
+    {
+     "sleep": 2.5
+    }
+   ]
+  },
+  {
+   "chapter": "What Northgate owes",
+   "only": "android",
+   "say": "Northgate Consulting owes about 30,550 pounds for the year.",
+   "caption": "Northgate: £30,549.11 to pay",
+   "android": [
+    {
+     "tap": "Northgate"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "tap": "1 Apr 2025"
+    },
+    {
+     "sleep": 2
+    }
+   ]
+  },
+  {
+   "chapter": "How it is worked out",
+   "only": "android",
+   "say": "Scroll down for the working. Entertaining and speeding fines are added back, capital allowances come off, and marginal relief lowers the rate.",
+   "caption": "Every adjustment, with its figure",
+   "android": [
+    {
+     "scroll": 5
+    }
+   ]
+  },
+  {
+   "chapter": "The year end, step by step",
+   "only": "ios",
+   "say": "Open a year end to go through it step by step: the books, adjustments, allowances and losses, then the computation.",
+   "caption": "The year end, step by step",
+   "ios": [
+    {
+     "id": "ct.latestPeriod."
+    },
+    {
+     "sleep": 2
+    },
+    {
+     "scroll": 3
+    }
+   ]
+  },
+  {
+   "chapter": "Not filed from here",
+   "say": "Daybook prepares the return. Filing Corporation Tax from Daybook is not available yet.",
+   "caption": "Prepared here. Not filed from here yet.",
+   "android": [
+    {
+     "scroll": 2
+    }
+   ],
+   "ios": [
+    {
+     "scroll": 1
+    }
+   ]
+  }
+ ]
+}

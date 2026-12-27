@@ -1,0 +1,161 @@
+{
+ "slug": "hairdressers",
+ "title": "A hairdresser's tax year on a phone",
+ "demo": "hairdressers",
+ "cover": 2,
+ "android_before": [
+  {
+   "tap": "Explore a demo"
+  },
+  {
+   "sleep": 1
+  },
+  {
+   "find": "mobile hairdresser"
+  }
+ ],
+ "scenes": [
+  {
+   "chapter": "Meet Chloe",
+   "say": "Chloe is a mobile hairdresser. She keeps her books wherever she is working.",
+   "caption": "One tap opens the demo",
+   "android": [
+    {
+     "sleep": 1
+    },
+    {
+     "tap": "mobile hairdresser"
+    },
+    {
+     "wait": "Leave demo"
+    },
+    {
+     "sleep": 3
+    }
+   ],
+   "ios": [
+    {
+     "demo": "hairdressers"
+    }
+   ]
+  },
+  {
+   "chapter": "What to set aside",
+   "only": "android",
+   "say": "Home shows what to set aside for tax: about 1,700 pounds, as an estimate.",
+   "caption": "£1,729.53 to set aside, estimated",
+   "android": [
+    {
+     "scroll": 1
+    }
+   ]
+  },
+  {
+   "chapter": "What to look at",
+   "only": "ios",
+   "say": "A short tour says what to look at, and each step opens the right screen.",
+   "caption": "A short tour shows the way",
+   "ios": []
+  },
+  {
+   "chapter": "Every line sorted",
+   "say": "Card takings in. Colour, products and bookings out. Every bank line already has a category, and the AI says how sure it is.",
+   "caption": "172 bank lines, all sorted",
+   "android": [
+    {
+     "tab": "Books"
+    },
+    {
+     "tapexact": "Transactions"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "scroll": 2
+    }
+   ],
+   "ios": [
+    {
+     "open": "tax_transactions"
+    },
+    {
+     "scroll": 3
+    }
+   ]
+  },
+  {
+   "chapter": "The AI asks",
+   "say": "A hairdryer cost £299. Used on clients, it is equipment. At home, it is not a business cost. The AI asks, and Chloe decides.",
+   "caption": "A hairdryer: for clients, or home?",
+   "android": [
+    {
+     "tab": "Books"
+    },
+    {
+     "tapexact": "To check"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "tap": "DYSON SUPERSONIC"
+    },
+    {
+     "sleep": 3
+    },
+    {
+     "scroll": 1
+    }
+   ],
+   "ios": [
+    {
+     "search": "DYSON SUPERSONIC"
+    },
+    {
+     "text": "DYSON SUPERSONIC"
+    },
+    {
+     "sleep": 3
+    }
+   ]
+  },
+  {
+   "chapter": "How the tax is worked out",
+   "only": "android",
+   "say": "The estimate shows every step: income, costs, allowance and tax. It is worked out by fixed rules, not by the AI.",
+   "caption": "Every step of the sum, shown",
+   "android": [
+    {
+     "tab": "Returns"
+    },
+    {
+     "tapexact": "Tax estimate"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "scroll": 2
+    }
+   ]
+  },
+  {
+   "chapter": "File My Tax",
+   "only": "ios",
+   "say": "File My Tax walks Chloe through the rest: check the figures, connect to HMRC, then sign. Nothing is sent from a demo.",
+   "caption": "Chloe checks and signs",
+   "ios": [
+    {
+     "tab": "File My Tax"
+    },
+    {
+     "sleep": 2
+    },
+    {
+     "scroll": 3
+    }
+   ]
+  }
+ ]
+}

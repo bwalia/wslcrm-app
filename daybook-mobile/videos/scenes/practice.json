@@ -1,0 +1,151 @@
+{
+ "slug": "practice",
+ "title": "A practice's clients on a phone",
+ "demo": "practice",
+ "cover": 2,
+ "android_before": [
+  {
+   "tap": "Explore a demo"
+  },
+  {
+   "sleep": 1
+  },
+  {
+   "find": "accountancy practice"
+  }
+ ],
+ "end": "Your team signs.",
+ "scenes": [
+  {
+   "chapter": "Meet the practice",
+   "say": "This is Harbour and Lane, a small accountancy practice. Its clients are all on one phone.",
+   "caption": "A whole practice, in your pocket",
+   "android": [
+    {
+     "sleep": 1
+    },
+    {
+     "tap": "accountancy practice"
+    },
+    {
+     "wait": "Leave demo"
+    },
+    {
+     "sleep": 3
+    }
+   ],
+   "ios": [
+    {
+     "demo": "practice"
+    }
+   ]
+  },
+  {
+   "chapter": "The filing queue",
+   "say": "Every client's return sits in one queue: who has just sent it, who is being reviewed, and who still owes an answer.",
+   "caption": "Who is waiting, and for what",
+   "android": [
+    {
+     "tab": "Returns"
+    },
+    {
+     "tapexact": "Filing queue"
+    },
+    {
+     "sleep": 2
+    },
+    {
+     "scroll": 1
+    }
+   ],
+   "ios": [
+    {
+     "open": "tax_filing_requests"
+    },
+    {
+     "sleep": 2
+    }
+   ]
+  },
+  {
+   "chapter": "One client's figures",
+   "say": "Open Tom Reid to see his return. The figures come from fixed rules, not the AI, and three lines are still waiting for a person to check.",
+   "caption": "Tom's return, worked out line by line",
+   "android": [
+    {
+     "tap": "Tom Reid"
+    },
+    {
+     "sleep": 2
+    },
+    {
+     "scroll": 2
+    }
+   ],
+   "ios": [
+    {
+     "text": "Tom Reid"
+    },
+    {
+     "sleep": 2
+    },
+    {
+     "scroll": 2
+    }
+   ]
+  },
+  {
+   "chapter": "VAT clients",
+   "say": "VAT clients are here too. Corner Cup Café's returns show what is due, and when.",
+   "caption": "A café's VAT, quarter by quarter",
+   "android": [
+    {
+     "tab": "Returns"
+    },
+    {
+     "tapexact": "VAT clients"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "tap": "Corner Cup"
+    },
+    {
+     "sleep": 2
+    }
+   ],
+   "ios": [
+    {
+     "open": "tax_vat_clients"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "text": "Corner Cup"
+    },
+    {
+     "sleep": 2
+    }
+   ]
+  },
+  {
+   "chapter": "The nine boxes",
+   "only": "android",
+   "say": "Open a quarter for all nine boxes. This one has not been sent, and nothing goes to HMRC until a person says so.",
+   "caption": "All nine boxes, ready to check",
+   "android": [
+    {
+     "tap": "1 Jul 2025"
+    },
+    {
+     "sleep": 2
+    },
+    {
+     "scroll": 1
+    }
+   ]
+  }
+ ]
+}

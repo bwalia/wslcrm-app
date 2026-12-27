@@ -1,0 +1,135 @@
+#if DAYBOOK
+import XCTest
+
+/// Films one Daybook use case: follows a script from `daybook-mobile/videos/scenes` through a live demo.
+/// `daybook-mobile/videos/record-iphone.sh` runs it while recording the Simulator. Skipped otherwise.
+final class DaybookVideoUITests: XCTestCase {
+    private struct Script: Decodable {
+        let slug: String
+        let scenes: [Scene]
+    }
+
+    private struct Scene: Decodable {
+        let only: String?
+        /// How long the spoken words last, so the screen stays up for them.
+        let seconds: Double?
+        let ios: [Step]?
+    }
+
+    /// One thing to do. Exactly one of these is set.
+    private struct Step: Decodable {
+        let demo: String?
+        let open: String?
+        let tab: String?
+        let search: String?
+        let text: String?
+        let id: String?
+        let scroll: Int?
+        let sleep: Double?
+    }
+
+    private struct Mark: Encodable {
+        let start: Double
+        let end: Double
+    }
+
+    override func setUp() { continueAfterFailure = false }
+
+    @MainActor
+    func testFilm() throws {
+        guard let json = ProcessInfo.processInfo.environment["DAYBOOK_VIDEO"] else {
+            throw XCTSkip("Only for filming: see daybook-mobile/videos/README.md")
+        }
+        let script = try JSONDecoder().decode(Script.self, from: Data(json.utf8))
+        let app = XCUIApplication()
+        app.launchArguments = ["-WSLResetSession"]
+        app.launch()
+        let demos = app.buttons["welcome.demos"]
+        XCTAssertTrue(demos.waitForExistence(timeout: 30))
+        demos.tap()
+        let row = app.buttons["demo.\(script.slug)"]
+        for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+
+        var marks: [Mark] = []
+        for scene in script.scenes where scene.only == nil || scene.only == "ios" {
+            let start = Date()
+            for step in scene.ios ?? [] { perform(step, app) }
+            pause((scene.seconds ?? 5) + 0.5 - Date().timeIntervalSince(start))
+            marks.append(Mark(start: start.timeIntervalSince1970, end: Date().timeIntervalSince1970))
+        }
+        let attachment = XCTAttachment(data: try JSONEncoder().encode(marks), uniformTypeIdentifier: "public.json")
+        attachment.name = "daybook-marks"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func perform(_ step: Step, _ app: XCUIApplication) {
+        if let slug = step.demo {
+            pause(1)
+            app.buttons["demo.\(slug)"].tap()
+            XCTAssertTrue(app.buttons["tour.done"].waitForExistence(timeout: 60), "the demo didn't open")
+        }
+        if let key = step.open {
+            backToTour(app)
+            tap(app.buttons["menu.item.\(key)"].firstMatch, "the tour has no \(key)", app)
+        }
+        if let name = step.tab {
+            backToTour(app)
+            app.buttons["tour.done"].tap()
+            tap(app.tabBars.buttons[name].firstMatch, "no \(name) tab", app)
+        }
+        if let words = step.search {
+            let field = app.searchFields.firstMatch
+            for _ in 0..<6 where !(field.exists && field.isHittable) { app.swipeDown() }
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "nowhere to search")
+            field.tap()
+            field.typeText(words + "\n")
+        }
+        if let words = step.text {
+            // Rows can be buttons or plain text, and the search box holds the same words.
+            let match = NSPredicate(format: "label CONTAINS[c] %@", words)
+            let button = app.buttons.matching(match).firstMatch
+            let text = app.staticTexts.matching(match).firstMatch
+            _ = text.waitForExistence(timeout: 12)
+            tap(button.exists ? button : text, "\(words) isn't on screen", app)
+        }
+        if let prefix = step.id {
+            tap(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch,
+                "nothing called \(prefix)", app)
+        }
+        for _ in 0..<(step.scroll ?? 0) {
+            app.swipeUp(velocity: 700)
+            pause(0.8)
+        }
+        if let seconds = step.sleep { pause(seconds) }
+    }
+
+    /// The tour is a sheet with its own screens. Get back to its list, opening it again if it was closed.
+    @MainActor
+    private func backToTour(_ app: XCUIApplication) {
+        let done = app.buttons["tour.done"]
+        let cancel = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Done', 'Close', 'Cancel'}")).firstMatch
+        for _ in 0..<4 where !done.exists {
+            if cancel.exists, cancel.isHittable { cancel.tap() }
+            else if app.buttons["demo.tour"].exists, app.buttons["demo.tour"].isHittable { app.buttons["demo.tour"].tap() }
+            else { app.navigationBars.buttons.firstMatch.tap() }
+            _ = done.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "couldn't get back to the tour")
+    }
+
+    @MainActor
+    private func tap(_ element: XCUIElement, _ problem: String, _ app: XCUIApplication) {
+        _ = element.waitForExistence(timeout: 15)
+        for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp(velocity: 700) }
+        XCTAssertTrue(element.exists && element.isHittable, problem)
+        element.tap()
+        pause(1)
+    }
+
+    private func pause(_ seconds: Double) {
+        if seconds > 0 { Thread.sleep(forTimeInterval: seconds) }
+    }
+}
+#endif

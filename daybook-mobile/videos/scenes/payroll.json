@@ -1,0 +1,154 @@
+{
+ "slug": "payroll",
+ "title": "Payroll for your clients on a phone",
+ "demo": "payroll",
+ "cover": 2,
+ "android_before": [
+  {
+   "tap": "Explore a demo"
+  },
+  {
+   "sleep": 1
+  },
+  {
+   "find": "payroll bureau"
+  }
+ ],
+ "end": "You check. You approve.",
+ "closing": "The app adds up.",
+ "scenes": [
+  {
+   "chapter": "Meet the bureau",
+   "say": "A payroll bureau looks after three employers. Every one of them is on this phone.",
+   "caption": "Three employers, one phone",
+   "android": [
+    {
+     "sleep": 1
+    },
+    {
+     "tap": "payroll bureau"
+    },
+    {
+     "wait": "Leave demo"
+    },
+    {
+     "sleep": 3
+    }
+   ],
+   "ios": [
+    {
+     "demo": "payroll"
+    }
+   ]
+  },
+  {
+   "chapter": "Pay runs waiting",
+   "only": "android",
+   "say": "Each employer shows its latest pay run. All three are waiting for someone to approve them.",
+   "caption": "Pay runs waiting for approval",
+   "android": [
+    {
+     "tab": "More"
+    },
+    {
+     "tap": "Employers and pay runs"
+    },
+    {
+     "sleep": 2.5
+    }
+   ]
+  },
+  {
+   "chapter": "Pay runs waiting",
+   "only": "ios",
+   "say": "Payroll shows the pay runs in progress, and what each employer owes.",
+   "caption": "Pay runs in progress",
+   "ios": [
+    {
+     "open": "payroll"
+    },
+    {
+     "sleep": 2
+    }
+   ]
+  },
+  {
+   "chapter": "The November run",
+   "say": "Open the café's November run. Tax, National Insurance and take-home pay are already worked out.",
+   "caption": "November's pay, worked out",
+   "android": [
+    {
+     "tap": "Corner Cup"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "tap": "30 Nov 2026"
+    },
+    {
+     "sleep": 2
+    },
+    {
+     "scroll": 2
+    }
+   ],
+   "ios": [
+    {
+     "text": "Corner Cup"
+    },
+    {
+     "sleep": 2
+    },
+    {
+     "scroll": 2
+    }
+   ]
+  },
+  {
+   "chapter": "One person's pay",
+   "say": "Tap a name to see how that person's pay was worked out, from gross to take-home.",
+   "caption": "From gross to take-home",
+   "android": [
+    {
+     "tap": "Maya Chen"
+    },
+    {
+     "sleep": 3
+    }
+   ],
+   "ios": [
+    {
+     "id": "payroll.line."
+    },
+    {
+     "sleep": 3
+    }
+   ]
+  },
+  {
+   "chapter": "My payslips",
+   "say": "And staff can see their own payslips, any time.",
+   "caption": "Staff see their own payslips",
+   "android": [
+    {
+     "tab": "More"
+    },
+    {
+     "tap": "My payslips"
+    },
+    {
+     "sleep": 2.5
+    }
+   ],
+   "ios": [
+    {
+     "open": "my_pay"
+    },
+    {
+     "sleep": 2.5
+    }
+   ]
+  }
+ ]
+}

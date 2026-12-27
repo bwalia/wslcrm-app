@@ -1,0 +1,161 @@
+{
+ "slug": "riders",
+ "title": "A delivery rider's tax year on a phone",
+ "demo": "riders",
+ "cover": 2,
+ "android_before": [
+  {
+   "tap": "Explore a demo"
+  },
+  {
+   "sleep": 1
+  },
+  {
+   "find": "delivery rider"
+  }
+ ],
+ "scenes": [
+  {
+   "chapter": "Meet Jake",
+   "say": "Jake delivers for three apps on a moped. All the payouts land in one place.",
+   "caption": "One tap opens the demo",
+   "android": [
+    {
+     "sleep": 1
+    },
+    {
+     "tap": "delivery rider"
+    },
+    {
+     "wait": "Leave demo"
+    },
+    {
+     "sleep": 3
+    }
+   ],
+   "ios": [
+    {
+     "demo": "riders"
+    }
+   ]
+  },
+  {
+   "chapter": "What to set aside",
+   "only": "android",
+   "say": "Home shows what to set aside for tax: about 390 pounds, as an estimate.",
+   "caption": "£392.24 to set aside, estimated",
+   "android": [
+    {
+     "scroll": 1
+    }
+   ]
+  },
+  {
+   "chapter": "What to look at",
+   "only": "ios",
+   "say": "A short tour says what to look at, and each step opens the right screen.",
+   "caption": "A short tour shows the way",
+   "ios": []
+  },
+  {
+   "chapter": "Every line sorted",
+   "say": "Payouts in. Fuel, insurance and kit out. Every bank line already has a category, and the AI says how sure it is.",
+   "caption": "149 bank lines, all sorted",
+   "android": [
+    {
+     "tab": "Books"
+    },
+    {
+     "tapexact": "Transactions"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "scroll": 2
+    }
+   ],
+   "ios": [
+    {
+     "open": "tax_transactions"
+    },
+    {
+     "scroll": 3
+    }
+   ]
+  },
+  {
+   "chapter": "The AI asks",
+   "say": "A riding jacket cost £69. Protective kit can be a business cost. Everyday clothing cannot. Daybook explains, and Jake decides.",
+   "caption": "A riding jacket: kit, or clothes?",
+   "android": [
+    {
+     "tab": "Books"
+    },
+    {
+     "tapexact": "To check"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "tap": "WATERPROOF RIDING"
+    },
+    {
+     "sleep": 3
+    },
+    {
+     "scroll": 1
+    }
+   ],
+   "ios": [
+    {
+     "search": "WATERPROOF RIDING"
+    },
+    {
+     "text": "WATERPROOF RIDING"
+    },
+    {
+     "sleep": 3
+    }
+   ]
+  },
+  {
+   "chapter": "How the tax is worked out",
+   "only": "android",
+   "say": "The estimate shows every step: income, costs, allowance and tax. It is worked out by fixed rules, not by the AI.",
+   "caption": "Every step of the sum, shown",
+   "android": [
+    {
+     "tab": "Returns"
+    },
+    {
+     "tapexact": "Tax estimate"
+    },
+    {
+     "sleep": 1.5
+    },
+    {
+     "scroll": 2
+    }
+   ]
+  },
+  {
+   "chapter": "File My Tax",
+   "only": "ios",
+   "say": "File My Tax walks Jake through the rest: check the figures, connect to HMRC, then sign. Nothing is sent from a demo.",
+   "caption": "Jake checks and signs",
+   "ios": [
+    {
+     "tab": "File My Tax"
+    },
+    {
+     "sleep": 2
+    },
+    {
+     "scroll": 3
+    }
+   ]
+  }
+ ]
+}
