@@ -17,6 +17,12 @@ struct LoginView: View {
     static let staysSignedIn = MacSupport.isMac ? "You stay signed in on this Mac until you sign out."
         : "You stay signed in on \(MacSupport.thisDevice) until you sign out."
 
+    #if DAYBOOK
+    static let promise = "Your books, tax and VAT returns. The AI sorts them; you check and sign."
+    #else
+    static let promise = MacSupport.isMac ? "Your whole business, in one place." : "Your whole business, in your pocket."
+    #endif
+
     /// Accounts are made by invitation (there's no sign-up in the app or on the dashboard): say how to get one.
     static let newHereAdvice = "You need an invitation to sign in. Ask your employer, or whoever runs your company's "
         + "workspace, to invite your email address. Their email has a link to set up your account; then sign in here."
@@ -24,10 +30,17 @@ struct LoginView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                AuthHero(subtitle: MacSupport.isMac ? "Your whole business, in one place." : "Your whole business, in your pocket.",
+                AuthHero(subtitle: Self.promise,
                          showsEnvironment: endpoint.buildName != "Production" || endpoint.isOverridden) {
                     showingEndpoint = true
                 }
+
+                #if DAYBOOK
+                DaybookExploreCard()
+                    .padding(.horizontal, 16)
+                    .padding(.top, -28)
+                    .padding(.bottom, 44)
+                #endif
 
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Sign in")
@@ -130,7 +143,9 @@ struct LoginView: View {
             // Signing in again: the email is already there, so it's the password, which Passwords fills with
             // Face ID / Touch ID.
             if identifier.isEmpty { identifier = session.lastIdentifier }
+            #if !DAYBOOK // The keyboard would cover the demos and videos.
             focused = identifier.isEmpty ? .identifier : .password
+            #endif
         }
     }
 

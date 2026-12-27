@@ -1,0 +1,521 @@
+{
+ "groups": [
+  {
+   "title": "Tax and VAT returns, start to finish",
+   "videos": [
+    {
+     "id": "V02",
+     "title": "Landlord Self Assessment, filed with HMRC",
+     "summary": "A landlord tells the AI assistant about their lets, uploads twelve monthly statements and lets the agent sort 275 transactions. The tax is worked out, the landlord connects to HMRC and the return is filed through Making Tax Digital.",
+     "duration": "5:55",
+     "file": "https://daybook.co.uk/media/videos/landlord-self-assessment-filed.mp4",
+     "captions": "https://daybook.co.uk/media/videos/landlord-self-assessment-filed.vtt",
+     "page": "https://daybook.co.uk/videos/landlord-self-assessment-filed/"
+    },
+    {
+     "id": "V03",
+     "title": "Landlord VAT return under Making Tax Digital",
+     "summary": "Every bank line gets a VAT treatment, a rules engine works out the 9 boxes (never the AI), and the return is submitted to HMRC. Partial exemption and the annual adjustment are included.",
+     "duration": "2:36",
+     "file": "https://daybook.co.uk/media/videos/landlord-vat-return.mp4",
+     "captions": "https://daybook.co.uk/media/videos/landlord-vat-return.vtt",
+     "page": "https://daybook.co.uk/videos/landlord-vat-return/"
+    },
+    {
+     "id": "V06",
+     "title": "Sole trader: AI bookkeeping to HMRC filing",
+     "summary": "A self-employed consultant uploads two statements. The agent keeps personal spending out of the business figures, HMRC works out the tax and the return is filed.",
+     "duration": "2:24",
+     "file": "https://daybook.co.uk/media/videos/sole-trader-ai-bookkeeping-to-filing.mp4",
+     "captions": "https://daybook.co.uk/media/videos/sole-trader-ai-bookkeeping-to-filing.vtt",
+     "page": "https://daybook.co.uk/videos/sole-trader-ai-bookkeeping-to-filing/"
+    },
+    {
+     "id": "V05",
+     "title": "Bank statements to HMRC-ready figures",
+     "summary": "The landlord picks \"Do it with the AI assistant\". It asks about mortgage interest, treats residential and commercial loans differently, and updates the estimate as it reads the statements.",
+     "duration": "3:36",
+     "file": "https://daybook.co.uk/media/videos/bank-statements-to-hmrc-figures.mp4",
+     "captions": "https://daybook.co.uk/media/videos/bank-statements-to-hmrc-figures.vtt",
+     "page": "https://daybook.co.uk/videos/bank-statements-to-hmrc-figures/"
+    },
+    {
+     "id": "V19",
+     "title": "Connecting to HMRC for Income Tax and VAT",
+     "summary": "The National Insurance number (stored encrypted), connecting to HMRC through HMRC's own sign-in page so Daybook never sees the HMRC password, what a connected account looks like, and VAT's separate connection.",
+     "duration": "1:06",
+     "file": "https://daybook.co.uk/media/videos/connecting-to-hmrc.mp4",
+     "captions": "https://daybook.co.uk/media/videos/connecting-to-hmrc.vtt",
+     "page": "https://daybook.co.uk/videos/connecting-to-hmrc/"
+    },
+    {
+     "id": "V90",
+     "title": "Client walkthrough: Corner Cup Café, VAT and Income Tax",
+     "summary": "A VAT-registered café: coding a quarter's lines, the nine boxes from a rules engine, filing the VAT return (HMRC sandbox), and the Income Tax side in progress.",
+     "duration": "2:37",
+     "youtube": "M4Xvm-corWA",
+     "page": "https://daybook.co.uk/videos/walkthrough-corner-cup-cafe-vat/"
+    },
+    {
+     "id": "V12",
+     "title": "Acting as agent: VAT for your clients",
+     "summary": "HMRC agent authorisation, the client list, and preparing a client's VAT return under the agent link.",
+     "duration": "2:08",
+     "youtube": "tpHhTMB18ao",
+     "page": "https://daybook.co.uk/videos/acting-as-agent-vat/"
+    },
+    {
+     "id": "V54",
+     "title": "MTD for Income Tax: the tax return at the end of the year",
+     "summary": "The end-of-year step in Making Tax Digital for Income Tax, once called the final declaration: adjustments, reliefs and other income, checking HMRC's calculation, declaring, the 31 January deadline, and amending within 12 months.",
+     "duration": "1:40",
+     "file": "https://daybook.co.uk/media/videos/mtd-income-tax-the-tax-return.mp4",
+     "captions": "https://daybook.co.uk/media/videos/mtd-income-tax-the-tax-return.vtt",
+     "page": "https://daybook.co.uk/videos/mtd-income-tax-the-tax-return/"
+    },
+    {
+     "id": "V13",
+     "title": "Quarterly updates at scale",
+     "summary": "One list of every client's return. For returns the practice files, figures set out by HMRC box for its filing software. For clients who file themselves: confirm the lines, get the period from HMRC, build the update from the sorted lines, check it, and send it to HMRC's sandbox to get HMRC's calculation back.",
+     "duration": "1:50",
+     "file": "https://daybook.co.uk/media/videos/quarterly-updates-at-scale.mp4",
+     "captions": "https://daybook.co.uk/media/videos/quarterly-updates-at-scale.vtt",
+     "page": "https://daybook.co.uk/videos/quarterly-updates-at-scale/"
+    },
+    {
+     "id": "V18",
+     "title": "Your tax estimate, explained",
+     "summary": "Reading the estimate: income, allowable expenses, profit, Income Tax, Class 4 National Insurance and the amount due by 31 January (including the first payment on account); the working band by band and by HMRC box; and why HMRC's own figure can differ.",
+     "duration": "1:04",
+     "file": "https://daybook.co.uk/media/videos/your-tax-estimate-explained.mp4",
+     "captions": "https://daybook.co.uk/media/videos/your-tax-estimate-explained.vtt",
+     "page": "https://daybook.co.uk/videos/your-tax-estimate-explained/"
+    }
+   ]
+  },
+  {
+   "title": "For practices",
+   "videos": [
+    {
+     "id": "V01",
+     "title": "A landlord with 100 properties, and an AI that learns from last year",
+     "summary": "Jordan Hale files his 2025-26 return. 278 of 279 bank lines are sorted from what he and his accountant confirmed in 2024-25, with no AI model call; even last year's correction carries over. The one new payee, a kitchen, is the only line sent to the AI, and Jordan decides. He confirms the year in one click, the estimate includes the mortgage interest with no Class 4 National Insurance, and he files directly with HMRC (sandbox).",
+     "duration": "4:12",
+     "file": "https://daybook.co.uk/media/videos/landlord-ai-learns-from-last-year-v2.mp4",
+     "captions": "https://daybook.co.uk/media/videos/landlord-ai-learns-from-last-year-v2.vtt",
+     "page": "https://daybook.co.uk/videos/landlord-ai-learns-from-last-year/"
+    },
+    {
+     "id": "V04",
+     "title": "The AI sorts, an accountant reviews",
+     "summary": "Jordan Hale, a landlord with 100 houses, uploads his 2024-25 bank statements and the AI sorts all 283 lines, each with a category, its box on the return, how sure it was and why. An accountant at his practice then checks the work: the same insurance had gone into two boxes and one Gas Safe certificate didn't match the rest, so they make each consistent, every change marked as theirs. The rest is confirmed in one go, and the estimate comes from the tax engine, not the AI.",
+     "duration": "4:44",
+     "file": "https://daybook.co.uk/media/videos/ai-sorts-accountant-reviews-v2.mp4",
+     "captions": "https://daybook.co.uk/media/videos/ai-sorts-accountant-reviews-v2.vtt",
+     "page": "https://daybook.co.uk/videos/ai-sorts-accountant-reviews/"
+    },
+    {
+     "id": "V07",
+     "title": "Your own branded app for your clients",
+     "summary": "White-label Daybook AI as Fenwick & Hale: clients sign in on the practice domain, move through upload to file under the practice brand, and stay inside that practice ecosystem end to end. Your clients see your name — not Daybook.",
+     "duration": "0:36",
+     "file": "https://daybook.co.uk/videos/your-own-branded-app.mp4",
+     "captions": "https://daybook.co.uk/videos/your-own-branded-app.vtt",
+     "page": "https://daybook.co.uk/videos/your-own-branded-app/"
+    },
+    {
+     "id": "V101",
+     "title": "A client's view: Daybook under your practice's name",
+     "summary": "The same Daybook app built for a practice, here the fictional Harbour & Lane Accountants: the sign-in page with the practice's name, logo, colours and words, the client's home page and File My Tax under the practice's name, and how a practice gets its own branded app at its own web address. Recorded on a white-label build of the real dashboard.",
+     "duration": "0:58",
+     "file": "https://daybook.co.uk/media/videos/client-view-under-your-name.mp4",
+     "captions": "https://daybook.co.uk/media/videos/client-view-under-your-name.vtt",
+     "page": "https://daybook.co.uk/videos/client-view-under-your-name/"
+    },
+    {
+     "id": "V08",
+     "title": "Daybook in 90 seconds",
+     "summary": "Statements in, the AI sorts, an accountant signs off, the return is filed. A short tour cut from the landlord, review and white-label scenarios.",
+     "duration": "1:42",
+     "youtube": "xND7Qkrm_Tw",
+     "page": "https://daybook.co.uk/videos/daybook-in-90-seconds/"
+    },
+    {
+     "id": "V10",
+     "title": "A morning in the review queue",
+     "summary": "An accountant clears the flagged lines across six clients: why the AI was unsure, one-click corrections, and the AI remembering them next year.",
+     "duration": "2:04",
+     "youtube": "YkJnjRnexQE",
+     "page": "https://daybook.co.uk/videos/a-morning-in-the-review-queue/"
+    },
+    {
+     "id": "V11",
+     "title": "Onboarding a client in five minutes",
+     "summary": "Ruth at Harbour & Lane invites a new client. Alex signs in to the practice's workspace, says what income they had and uploads a bank statement; Daybook reads it and the AI sorts every line. Alex checks and confirms the lines, ticks the declaration and sends the figures to the practice, where they arrive in Filing requests.",
+     "duration": "3:00",
+     "file": "https://daybook.co.uk/media/videos/onboarding-a-client.mp4",
+     "captions": "https://daybook.co.uk/media/videos/onboarding-a-client.vtt",
+     "page": "https://daybook.co.uk/videos/onboarding-a-client/"
+    },
+    {
+     "id": "V14",
+     "title": "Your brand, your domain, your colours",
+     "summary": "Where a practice sets its name, logo and the name its emails come from; the theme that sets its colours; what clients see when they sign in; and running the app at your own web address with your name on the sign-in page, set up with our team.",
+     "duration": "0:55",
+     "file": "https://daybook.co.uk/media/videos/your-brand-your-domain.mp4",
+     "captions": "https://daybook.co.uk/media/videos/your-brand-your-domain.vtt",
+     "page": "https://daybook.co.uk/videos/your-brand-your-domain/"
+    },
+    {
+     "id": "V15",
+     "title": "Security and data: what your IT person will ask",
+     "summary": "Each practice's data kept apart, roles that decide who can see and change what, two-step sign-in and single sign-on, the activity log and audit trail, HMRC's fraud-prevention headers, and how the AI model is chosen and what it does: it suggests, a person signs off, and figures are added up by code.",
+     "duration": "1:26",
+     "file": "https://daybook.co.uk/media/videos/security-and-data.mp4",
+     "captions": "https://daybook.co.uk/media/videos/security-and-data.vtt",
+     "page": "https://daybook.co.uk/videos/security-and-data/"
+    },
+    {
+     "id": "V89",
+     "title": "Client walkthrough: Tom Reid, IT consultant",
+     "summary": "A sole-trader IT consultant with one account for everything: the AI keeps personal spending out, the accountant checks six lines, asks one question, and the figures are ready for HMRC.",
+     "duration": "2:21",
+     "youtube": "4gRgg4HS6F4",
+     "page": "https://daybook.co.uk/videos/walkthrough-tom-reid-sole-trader/"
+    },
+    {
+     "id": "V74",
+     "title": "Payroll: a pay run, checked and approved",
+     "summary": "Payroll: a pay run, checked and approved. A read-only walkthrough of the Daybook demo with fictional data. Submission to HMRC (RTI) isn't live yet: it's in HMRC testing.",
+     "duration": "2:32",
+     "youtube": "ubgo93rL_Io",
+     "page": "https://daybook.co.uk/videos/payroll-pay-run-to-fps/"
+    },
+    {
+     "id": "V83",
+     "title": "Corporation Tax: the year-end wizard",
+     "summary": "Corporation Tax: the year-end wizard. A read-only walkthrough of the Daybook demo with fictional data. Filing the CT600 with HMRC isn't built yet: the computation and accounts come out as PDFs.",
+     "duration": "2:10",
+     "youtube": "ZQaxTW7vPHY",
+     "page": "https://daybook.co.uk/videos/ct-year-end-wizard/"
+    },
+    {
+     "id": "V92",
+     "title": "A tour of daybook.co.uk",
+     "summary": "A narrated tour of the Daybook website: how a return goes from bank statement to HMRC, the Pilot, CoPilot and AutoPilot modes, pages for practices, landlords and sole traders, white-label, security, deployment, pricing, the video library and booking a demo.",
+     "duration": "3:57",
+     "file": "https://daybook.co.uk/media/videos/daybook-website-tour.mp4",
+     "captions": "https://daybook.co.uk/media/videos/daybook-website-tour.vtt",
+     "page": "https://daybook.co.uk/videos/daybook-website-tour/"
+    },
+    {
+     "id": "V33",
+     "title": "Why did the AI choose this category?",
+     "summary": "Every bank line in Daybook says how it was sorted. In Tom Reid's year, known merchants are sorted by a rule with no AI needed; where the AI isn't sure, like an Amazon order with no detail, it marks a best guess with its reason and leaves it for a person to check.",
+     "duration": "1:10",
+     "file": "https://daybook.co.uk/media/videos/why-did-the-ai-choose-this-category.mp4",
+     "captions": "https://daybook.co.uk/media/videos/why-did-the-ai-choose-this-category.vtt",
+     "page": "https://daybook.co.uk/videos/why-did-the-ai-choose-this-category/"
+    },
+    {
+     "id": "V71",
+     "title": "The AI sorts. The accountant decides.",
+     "summary": "A 45-second vertical cut: every bank line shows how it was sorted, known merchants go through by rule, and the AI's best guesses wait for a person. The full video is at /videos/why-did-the-ai-choose-this-category/.",
+     "duration": "0:46",
+     "file": "https://daybook.co.uk/media/videos/the-ai-sorts-the-accountant-decides.mp4",
+     "captions": "https://daybook.co.uk/media/videos/the-ai-sorts-the-accountant-decides.vtt",
+     "page": "https://daybook.co.uk/videos/the-ai-sorts-the-accountant-decides/"
+    },
+    {
+     "id": "V72",
+     "title": "Daybook in 45 seconds",
+     "summary": "A vertical cut of Daybook in 90 seconds: every client's return in one list, flagged lines for your team, figures from a rules engine mapped to HMRC boxes, and every bank line sorted with a confidence score. The full video is at /videos/daybook-in-90-seconds/.",
+     "duration": "0:42",
+     "file": "https://daybook.co.uk/media/videos/daybook-in-45-seconds.mp4",
+     "captions": "https://daybook.co.uk/media/videos/daybook-in-45-seconds.vtt",
+     "page": "https://daybook.co.uk/videos/daybook-in-45-seconds/"
+    }
+   ]
+  },
+  {
+   "title": "For your clients",
+   "videos": [
+    {
+     "id": "V16",
+     "title": "Uploading your bank statements from your phone",
+     "summary": "On a phone: sign in, upload the PDF statement your bank sent, and a photo of a paper statement, which goes into the account you pick. That's all a client does; your accountant takes it from there.",
+     "duration": "0:45",
+     "file": "https://daybook.co.uk/media/videos/upload-statements-from-your-phone.mp4",
+     "captions": "https://daybook.co.uk/media/videos/upload-statements-from-your-phone.vtt",
+     "page": "https://daybook.co.uk/videos/upload-statements-from-your-phone/"
+    },
+    {
+     "id": "V17",
+     "title": "Answering your accountant's questions",
+     "summary": "The accountant asks a question on the client's return. The client sees it in File My Tax, replies in a sentence, and the answer is on the return for the accountant.",
+     "duration": "0:54",
+     "file": "https://daybook.co.uk/media/videos/answering-your-accountants-questions.mp4",
+     "captions": "https://daybook.co.uk/media/videos/answering-your-accountants-questions.vtt",
+     "page": "https://daybook.co.uk/videos/answering-your-accountants-questions/"
+    }
+   ]
+  },
+  {
+   "title": "By trade: filing your own return",
+   "videos": [
+    {
+     "id": "V26",
+     "title": "A plumber's tax return, sorted by Daybook",
+     "summary": "Dave Wilson, a self-employed plumber, files a whole 2025-26 tax return in about two minutes, with a voice-over: upload the bank statement, the AI sorts every line into HMRC's categories (materials, van fuel, insurance and the Gas Safe fee) and keeps personal spending out, Dave checks what it flagged, then HMRC works out the tax and the return is filed.",
+     "duration": "2:18",
+     "youtube": "Xg3M1E9a5Mo",
+     "page": "https://daybook.co.uk/videos/plumber-files-tax-return/"
+    },
+    {
+     "id": "V27",
+     "title": "An electrician's tax return, sorted by Daybook",
+     "summary": "Kieran Walsh, a self-employed electrician, files a whole 2025-26 tax return in about two minutes, with a voice-over: upload the bank statement, the AI sorts every line into HMRC's categories (cable and parts, the NICEIC fee, van costs and training) and keeps personal spending out, Kieran checks what it flagged, then HMRC works out the tax and the return is filed.",
+     "duration": "2:14",
+     "youtube": "eXXRMCOkbUk",
+     "page": "https://daybook.co.uk/videos/electrician-files-tax-return/"
+    },
+    {
+     "id": "V28",
+     "title": "A private hire driver's tax return, sorted by Daybook",
+     "summary": "Ahmed Rahman, a private hire driver for Uber and Bolt, files a whole 2025-26 tax return in about two minutes, with a voice-over: upload the bank statement, the AI sorts every line into HMRC's categories (Uber and Bolt payouts, fuel, private hire insurance and PCO licences) and keeps personal spending out, Ahmed checks what it flagged, then HMRC works out the tax and the return is filed.",
+     "duration": "2:14",
+     "youtube": "RLqzh_4M0Fw",
+     "page": "https://daybook.co.uk/videos/uber-driver-files-tax-return/"
+    },
+    {
+     "id": "V29",
+     "title": "A delivery rider's tax return, sorted by Daybook",
+     "summary": "Jake Turner, a delivery rider, files a whole 2025-26 tax return in about two minutes, with a voice-over: upload the bank statement, the AI sorts every line into HMRC's categories (Deliveroo, Uber Eats and Amazon Flex payouts, moped fuel and insurance) and keeps personal spending out, Jake checks what it flagged, then HMRC works out the tax and the return is filed.",
+     "duration": "2:01",
+     "youtube": "sv63A5lGYNo",
+     "page": "https://daybook.co.uk/videos/delivery-rider-files-tax-return/"
+    },
+    {
+     "id": "V30",
+     "title": "A cleaner's tax return, sorted by Daybook",
+     "summary": "Maria Santos, a self-employed cleaner, files a whole 2025-26 tax return in about two minutes, with a voice-over: upload the bank statement, the AI sorts every line into HMRC's categories (client payments, cleaning supplies, insurance and local adverts) and keeps personal spending out, Maria checks what it flagged, then HMRC works out the tax and the return is filed.",
+     "duration": "2:09",
+     "youtube": "d8g6oVQLQS4",
+     "page": "https://daybook.co.uk/videos/cleaner-files-tax-return/"
+    },
+    {
+     "id": "V31",
+     "title": "A mobile hairdresser's tax return, sorted by Daybook",
+     "summary": "Chloe Evans, a mobile hairdresser, files a whole 2025-26 tax return in about two minutes, with a voice-over: upload the bank statement, the AI sorts every line into HMRC's categories (card takings, colour and products, the booking app and insurance) and keeps personal spending out, Chloe checks what it flagged, then HMRC works out the tax and the return is filed.",
+     "duration": "2:10",
+     "youtube": "IXqg8XjiRME",
+     "page": "https://daybook.co.uk/videos/hairdresser-files-tax-return/"
+    },
+    {
+     "id": "V91",
+     "title": "Repairs vs improvements: what the AI leaves to you",
+     "summary": "Grace Bennett, a landlord with three let homes: rent and mortgages sorted, a £4,200 kitchen left to her (a repair, or an improvement that isn't deductible), and her mortgage interest given as a 20% tax credit with no Class 4 National Insurance.",
+     "duration": "2:16",
+     "file": "https://daybook.co.uk/media/videos/landlords-repairs-vs-improvements.mp4",
+     "captions": "https://daybook.co.uk/media/videos/landlords-repairs-vs-improvements.vtt",
+     "page": "https://daybook.co.uk/videos/landlords-repairs-vs-improvements/"
+    },
+    {
+     "id": "V42",
+     "title": "Landlords: mortgage interest and the 20% tax credit",
+     "summary": "Grace Bennett's buy-to-let mortgage payments: Daybook sorts them as loan repayments because capital is never deductible, and treats the interest as a finance cost that gives a 20% tax reduction, £1,872 off her tax. Commercial lets are different: there, interest is deducted as a cost.",
+     "duration": "1:13",
+     "file": "https://daybook.co.uk/media/videos/landlords-mortgage-interest-20-percent-credit.mp4",
+     "captions": "https://daybook.co.uk/media/videos/landlords-mortgage-interest-20-percent-credit.vtt",
+     "page": "https://daybook.co.uk/videos/landlords-mortgage-interest-20-percent-credit/"
+    }
+   ]
+  },
+  {
+   "title": "Self Assessment scenarios",
+   "videos": [
+    {
+     "id": "V111",
+     "title": "Do I need to file a Self Assessment return?",
+     "summary": "Who has to file a Self Assessment return, through three people: a Croydon nurse with photography income over the £1,000 trading allowance, a Belfast landlord, and an Ealing employee taxed through PAYE. Plus the registration, filing and payment dates.",
+     "duration": "1:35",
+     "file": "https://daybook.co.uk/media/videos/do-i-need-a-self-assessment-return.mp4",
+     "captions": "https://daybook.co.uk/media/videos/do-i-need-a-self-assessment-return.vtt",
+     "page": "https://daybook.co.uk/videos/do-i-need-a-self-assessment-return/"
+    },
+    {
+     "id": "V112",
+     "title": "Payments on account: why your first tax bill is bigger",
+     "summary": "Why a first Self Assessment bill is often half as much again: a freelance copywriter in Islington pays her £6,000 bill plus a £3,000 payment on account on 31 January, then £3,000 more in July. Who makes payments on account, and how to reduce them.",
+     "duration": "1:35",
+     "file": "https://daybook.co.uk/media/videos/self-assessment-payments-on-account.mp4",
+     "captions": "https://daybook.co.uk/media/videos/self-assessment-payments-on-account.vtt",
+     "page": "https://daybook.co.uk/videos/self-assessment-payments-on-account/"
+    },
+    {
+     "id": "V113",
+     "title": "Filing your tax return late: penalties and interest",
+     "summary": "What a late Self Assessment return costs: £100, then £10 a day, then 5% or £300. A Camden DJ who files seven months late pays £1,300 in filing penalties, plus late payment penalties and interest (8% from 24 November 2026), and how to appeal with a reasonable excuse.",
+     "duration": "1:56",
+     "file": "https://daybook.co.uk/media/videos/late-self-assessment-penalties.mp4",
+     "captions": "https://daybook.co.uk/media/videos/late-self-assessment-penalties.vtt",
+     "page": "https://daybook.co.uk/videos/late-self-assessment-penalties/"
+    },
+    {
+     "id": "V114",
+     "title": "Sole trader expenses: what you can claim",
+     "summary": "What a sole trader can claim, with a freelance photographer in Peckham: the wholly and exclusively rule, simplified mileage at 55p a mile for 2026 to 2027, flat rates for working from home, and the records to keep.",
+     "duration": "1:39",
+     "file": "https://daybook.co.uk/media/videos/sole-trader-allowable-expenses.mp4",
+     "captions": "https://daybook.co.uk/media/videos/sole-trader-allowable-expenses.vtt",
+     "page": "https://daybook.co.uk/videos/sole-trader-allowable-expenses/"
+    },
+    {
+     "id": "V115",
+     "title": "Side income: the £1,000 trading allowance",
+     "summary": "Side income and the £1,000 trading allowance, rising to £3,000 from 6 April 2027: when a weekend dog walker in Lewisham has to file, how the allowance compares with actual costs, and what online platforms report to HMRC.",
+     "duration": "1:55",
+     "file": "https://daybook.co.uk/media/videos/side-income-trading-allowance.mp4",
+     "captions": "https://daybook.co.uk/media/videos/side-income-trading-allowance.vtt",
+     "page": "https://daybook.co.uk/videos/side-income-trading-allowance/"
+    },
+    {
+     "id": "V116",
+     "title": "A lodger in your London home: Rent a Room relief",
+     "summary": "Taking a lodger in London: Rent a Room relief of £7,500 a year (£3,750 if shared), a worked example for a Walthamstow homeowner whose lodger pays £8,400 a year, and why letting the whole home on a short-let site is different.",
+     "duration": "1:32",
+     "file": "https://daybook.co.uk/media/videos/rent-a-room-relief-london.mp4",
+     "captions": "https://daybook.co.uk/media/videos/rent-a-room-relief-london.vtt",
+     "page": "https://daybook.co.uk/videos/rent-a-room-relief-london/"
+    },
+    {
+     "id": "V117",
+     "title": "Selling a rental property: Capital Gains Tax in 60 days",
+     "summary": "Selling a let property: a Belfast landlord works out a £60,000 gain, takes off the £3,000 annual exempt amount, pays 24% Capital Gains Tax, and reports and pays within 60 days of completion. Plus Private Residence Relief.",
+     "duration": "1:43",
+     "file": "https://daybook.co.uk/media/videos/selling-a-rental-property-cgt.mp4",
+     "captions": "https://daybook.co.uk/media/videos/selling-a-rental-property-cgt.vtt",
+     "page": "https://daybook.co.uk/videos/selling-a-rental-property-cgt/"
+    },
+    {
+     "id": "V118",
+     "title": "Earning over £100,000: the 60% tax trap",
+     "summary": "The 60% tax band between £100,000 and £125,140: how the personal allowance tapers away, the High Income Child Benefit Charge (now payable through PAYE), and how a pension contribution saves a Canary Wharf engineer £6,000.",
+     "duration": "1:57",
+     "file": "https://daybook.co.uk/media/videos/over-100k-personal-allowance-taper.mp4",
+     "captions": "https://daybook.co.uk/media/videos/over-100k-personal-allowance-taper.vtt",
+     "page": "https://daybook.co.uk/videos/over-100k-personal-allowance-taper/"
+    },
+    {
+     "id": "V119",
+     "title": "When to register for VAT: the £90,000 threshold",
+     "summary": "When to register for VAT: the £90,000 rolling 12-month and 30-day tests, a Hackney florist who goes over in August and is registered from 1 October, the Flat Rate Scheme and its 16.5% limited cost trader rate, and MTD for VAT returns.",
+     "duration": "1:50",
+     "file": "https://daybook.co.uk/media/videos/vat-registration-threshold.mp4",
+     "captions": "https://daybook.co.uk/media/videos/vat-registration-threshold.vtt",
+     "page": "https://daybook.co.uk/videos/vat-registration-threshold/"
+    },
+    {
+     "id": "V120",
+     "title": "Living in Ireland, letting a flat in London",
+     "summary": "Living in Dublin and letting a flat in London: the Non-Resident Landlord Scheme, who deducts basic-rate tax, applying on NRL1 to get rent with no tax taken, filing a UK return, and the credit for UK tax under the UK and Ireland double taxation agreement.",
+     "duration": "1:42",
+     "file": "https://daybook.co.uk/media/videos/irish-resident-london-landlord.mp4",
+     "captions": "https://daybook.co.uk/media/videos/irish-resident-london-landlord.vtt",
+     "page": "https://daybook.co.uk/videos/irish-resident-london-landlord/"
+    }
+   ]
+  },
+  {
+   "title": "Making Tax Digital",
+   "videos": [
+    {
+     "id": "V09",
+     "title": "MTD for Income Tax: what changes for your practice",
+     "summary": "Who has to use Making Tax Digital for Income Tax and when (qualifying income over £50,000 from April 2026, £30,000 from April 2027, £20,000 from April 2028), the four quarterly updates that each cover the year so far, where a practice's extra hours go, and how Daybook handles it: one list of client returns, bank lines sorted by the AI, periods fetched from HMRC and figures checked before anything is sent. Dates checked on GOV.UK in November 2026.",
+     "duration": "2:09",
+     "file": "https://daybook.co.uk/media/videos/mtd-income-tax-what-changes.mp4",
+     "captions": "https://daybook.co.uk/media/videos/mtd-income-tax-what-changes.vtt",
+     "page": "https://daybook.co.uk/videos/mtd-income-tax-what-changes/"
+    },
+    {
+     "id": "V51",
+     "title": "MTD for Income Tax: who needs it",
+     "summary": "Who has to use Making Tax Digital for Income Tax: sole traders and landlords registered for Self Assessment with qualifying income over the threshold. What qualifying income means (turnover, not profit), what doesn't count (wages, dividends, pensions), exemptions, and partnerships.",
+     "duration": "1:49",
+     "file": "https://daybook.co.uk/media/videos/mtd-income-tax-who-needs-it.mp4",
+     "captions": "https://daybook.co.uk/media/videos/mtd-income-tax-who-needs-it.vtt",
+     "page": "https://daybook.co.uk/videos/mtd-income-tax-who-needs-it/"
+    },
+    {
+     "id": "V52",
+     "title": "MTD for Income Tax: when it starts",
+     "summary": "When Making Tax Digital for Income Tax starts: over £50,000 from 6 April 2026, over £30,000 from 6 April 2027 and over £20,000 from 6 April 2028, based on an earlier year's return. How HMRC decides, a worked example for a landlord, and what to do before the start date.",
+     "duration": "2:00",
+     "file": "https://daybook.co.uk/media/videos/mtd-income-tax-when-it-starts.mp4",
+     "captions": "https://daybook.co.uk/media/videos/mtd-income-tax-when-it-starts.vtt",
+     "page": "https://daybook.co.uk/videos/mtd-income-tax-when-it-starts/"
+    },
+    {
+     "id": "V53",
+     "title": "MTD for Income Tax: quarterly updates",
+     "summary": "The four quarterly updates under Making Tax Digital for Income Tax: the update periods and deadlines (7 August, 7 November, 7 February, 7 May), why each one is a year-to-date total rather than a tax return, calendar update periods, and how Daybook builds each update from sorted bank lines for your team to check.",
+     "duration": "1:38",
+     "file": "https://daybook.co.uk/media/videos/mtd-income-tax-quarterly-updates.mp4",
+     "captions": "https://daybook.co.uk/media/videos/mtd-income-tax-quarterly-updates.vtt",
+     "page": "https://daybook.co.uk/videos/mtd-income-tax-quarterly-updates/"
+    },
+    {
+     "id": "V55",
+     "title": "MTD for Income Tax: digital records",
+     "summary": "What a digital record must hold under Making Tax Digital for Income Tax (date, amount, category), when it must exist, bank lines and cash, spreadsheets with bridging software, keeping records for five years, and how Daybook keeps each bank line with its statement and category.",
+     "duration": "1:37",
+     "file": "https://daybook.co.uk/media/videos/mtd-income-tax-digital-records.mp4",
+     "captions": "https://daybook.co.uk/media/videos/mtd-income-tax-digital-records.vtt",
+     "page": "https://daybook.co.uk/videos/mtd-income-tax-digital-records/"
+    },
+    {
+     "id": "V56",
+     "title": "MTD for Income Tax: penalties",
+     "summary": "The penalties under Making Tax Digital for Income Tax: a point for each missed deadline, a £200 penalty at four points, the first-year easement for late quarterly updates, late payment penalties that aren't points-based, and how points are cleared.",
+     "duration": "1:52",
+     "file": "https://daybook.co.uk/media/videos/mtd-income-tax-penalties.mp4",
+     "captions": "https://daybook.co.uk/media/videos/mtd-income-tax-penalties.vtt",
+     "page": "https://daybook.co.uk/videos/mtd-income-tax-penalties/"
+    }
+   ]
+  },
+  {
+   "title": "Integrations",
+   "videos": [
+    {
+     "id": "V20",
+     "title": "Getting statements in: PDF, CSV and photos from UK banks",
+     "summary": "Uploading a PDF statement, a Lloyds CSV export and a photo of a paper building society statement. Daybook reads the bank and account from each, and every line becomes a transaction ready to sort and check.",
+     "duration": "1:09",
+     "file": "https://daybook.co.uk/media/videos/getting-statements-in.mp4",
+     "captions": "https://daybook.co.uk/media/videos/getting-statements-in.vtt",
+     "page": "https://daybook.co.uk/videos/getting-statements-in/"
+    },
+    {
+     "id": "V21",
+     "title": "Creating and reading Peppol e-invoices",
+     "summary": "Reading a supplier's Peppol BIS Billing 3.0 e-invoice (UBL) into the VAT records: checked against the Peppol business rules, with the supplier, totals and VAT codes shown, and a clear fix list when a rule fails. Sending through the Peppol network comes once the UK's model is final.",
+     "duration": "0:50",
+     "file": "https://daybook.co.uk/media/videos/peppol-e-invoices.mp4",
+     "captions": "https://daybook.co.uk/media/videos/peppol-e-invoices.vtt",
+     "page": "https://daybook.co.uk/videos/peppol-e-invoices/"
+    },
+    {
+     "id": "V22",
+     "title": "Connecting Daybook to your practice systems: API and webhooks",
+     "summary": "Creating an API key, adding a signed webhook, the REST API behind the app, and the TypeScript SDK, for practices that want figures and events in their own systems.",
+     "duration": "0:44",
+     "file": "https://daybook.co.uk/media/videos/api-and-webhooks.mp4",
+     "captions": "https://daybook.co.uk/media/videos/api-and-webhooks.vtt",
+     "page": "https://daybook.co.uk/videos/api-and-webhooks/"
+    }
+   ]
+  }
+ ]
+}
