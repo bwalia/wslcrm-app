@@ -2,7 +2,7 @@
 import html, os, re, shlex, subprocess, time
 
 ADB = shlex.split(os.environ.get('ADB', 'adb'))   # e.g. ADB="docker exec phone adb"
-APP = 'uk.co.daybook.app'
+APP = os.environ.get('APP', 'uk.co.daybook.app.int')   # the debug build: the others block screen recording
 
 
 def adb(*a,t=30,raw=False):
@@ -33,7 +33,12 @@ def tap(s,exact=False,tries=12,top=230,bottom=1590):
         if b is None and i<2: time.sleep(1); continue
         swipe()
     raise SystemExit(f'not found: {s} | on screen: {texts()}')
-def tab(s): b=find(s,True); b=[x for x in nodes() if x[0]==s][-1][1]; tapb(b)
+def tab(s):
+    for _ in range(6):
+        b = [b for t, b in nodes() if t == s]
+        if b: return tapb(b[-1])   # the tab bar is last on the screen
+        time.sleep(1)
+    raise SystemExit(f'no tab called {s} | on screen: {texts()}')
 def wait(s,t=40):
     e=time.time()+t
     while time.time()<e:
@@ -43,4 +48,4 @@ def wait(s,t=40):
 def tidy_status_bar():
     demo = 'am broadcast -a com.android.systemui.demo -e command '
     sh('settings put global sysui_demo_allowed 1; ' + '; '.join(demo + c for c in (
-        'enter', 'clock -e hhmm 0941', 'notifications -e visible false', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e mobile hide')))
+        'enter', 'clock -e hhmm 0941', 'notifications -e visible false', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true -e mobile hide')))

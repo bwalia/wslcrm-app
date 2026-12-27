@@ -10,7 +10,7 @@ nothing, and everything on screen is fictional.
 | | Command | Needs |
 |---|---|---|
 | iPhone | `./record-iphone.sh` | A Mac with Xcode, XcodeGen and Python 3.10 or later |
-| Android | `./make-android.sh` | Docker or `adb`, with the store build of Daybook on an emulator or phone |
+| Android | `./make-android.sh` | `adb`, with the debug build of Daybook on an emulator or phone (the others block screen recording) |
 
 Add names to film only some: `./record-iphone.sh plumbers landlords`. Videos, captions, covers and transcripts go to
 `build/daybook-videos/`, which isn't in git.

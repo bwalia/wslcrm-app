@@ -19,7 +19,7 @@ def go(a):
     elif k == 'find':
         for _ in range(14):
             b = P.find(v)
-            if b and 300 < b[1] < 1200: break
+            if b and 300 < b[1] < 1500: break
             P.swipe(500, 600)
         else: raise SystemExit(f'not found: {v}')
     elif k == 'tab': P.tab(v); time.sleep(1.1)
@@ -30,7 +30,7 @@ def go(a):
     elif k == 'back': P.sh('input keyevent 4'); time.sleep(1.1)
     else: raise SystemExit(f'unknown action {k}')
 P.tidy_status_bar()
-P.sh('am force-stop uk.co.daybook.app; am start -n uk.co.daybook.app/.MainActivity'); P.wait('Explore a demo')
+P.sh(f'am force-stop {P.APP}; am start -n {P.APP}/uk.co.daybook.app.MainActivity'); P.wait('Explore a demo')
 for a in video.get('android_before', [{'tap': 'Explore a demo'}, {'sleep': 1.5}]): go(a)
 # Time zero is when the phone creates the file, on the phone's clock, moved to this computer's.
 P.sh('rm -f /sdcard/v.mp4'); t = time.time(); d = float(P.sh('date +%s.%N')); skew = (t + time.time()) / 2 - d
@@ -52,5 +52,7 @@ finally:
 open(f'{out}/phone.mp4', 'wb').write(P.adb('exec-out', 'cat', '/sdcard/v.mp4', t=60, raw=True))
 # The recorder writes a picture only when the screen changes. Even it out, and hold the last one to the end.
 subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-i', f'{out}/phone.mp4', '-vf', 'fps=30,tpad=stop_mode=clone:stop_duration=60', '-t', f'{end - T0:.2f}', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', f'{out}/raw.mp4'], check=True)
+tiny = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-loglevel', 'error', '-ss', str((end - T0) * .7), '-i', f'{out}/raw.mp4', '-frames:v', '1', '-vf', 'crop=iw:ih*0.7,scale=8:8', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True).stdout
+if sum(tiny) < 40 * 64: raise SystemExit('The film is black. Only the debug build allows recording, and only in a demo.')
 json.dump([{'keep': [[round(x - T0, 3), round(y - T0, 3)] for x, y in m['keep']]} for m in marks], open(f'{out}/marks.json', 'w'))
 print('filmed', video['slug'], len(marks), 'scenes')
