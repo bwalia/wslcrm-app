@@ -33,9 +33,10 @@ final class DaybookVideoUITests: XCTestCase {
         let end: Double
     }
 
-    /// The stretches worth keeping in each scene, and when the app closed, which lines them up with the recording.
+    /// The stretches worth keeping in each scene, and when the app came up and closed, which lines them up with the recording.
     private struct Film: Encodable {
         let scenes: [[Mark]]
+        let opened: Double
         let closed: Double
     }
 
@@ -65,6 +66,14 @@ final class DaybookVideoUITests: XCTestCase {
         let row = app.buttons["demo.\(script.slug)"]
         for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
 
+        // Go out to the Home Screen and back: a moment that is easy to find in the recording, just before the film starts.
+        XCUIDevice.shared.press(.home)
+        pause(6)
+        let opened = Date().timeIntervalSince1970
+        app.activate()
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the list of demos didn't come back")
+        pause(2)
+
         var scenes: [[Mark]] = []
         for scene in script.scenes where scene.only == nil || scene.only == "ios" {
             kept = []
@@ -80,7 +89,7 @@ final class DaybookVideoUITests: XCTestCase {
         let closed = Date().timeIntervalSince1970
         app.terminate()
         pause(2)
-        let attachment = XCTAttachment(data: try JSONEncoder().encode(Film(scenes: scenes, closed: closed)), uniformTypeIdentifier: "public.json")
+        let attachment = XCTAttachment(data: try JSONEncoder().encode(Film(scenes: scenes, opened: opened, closed: closed)), uniformTypeIdentifier: "public.json")
         attachment.name = "daybook-marks"
         attachment.lifetime = .keepAlways
         add(attachment)

@@ -25,9 +25,9 @@ jobs:
         with: { persist-credentials: false }
       - name: Film one first
         run: daybook-mobile/videos/record-iphone.sh plumbers
-      - name: Film the other nine
+      - name: Film the others being redone
         if: ${{ !cancelled() }}   # even if the first fails, so one run shows every problem
-        run: daybook-mobile/videos/record-iphone.sh cleaners companies drivers electricians hairdressers landlords payroll practice riders
+        run: daybook-mobile/videos/record-iphone.sh cleaners drivers electricians hairdressers payroll practice
       - uses: actions/upload-artifact@v4
         if: always()
         with:

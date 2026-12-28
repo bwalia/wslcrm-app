@@ -96,6 +96,7 @@
   },
   {
    "chapter": "VAT clients",
+   "only": "android",
    "say": "VAT clients are here too. Corner Cup Café's returns show what is due, and when.",
    "caption": "A café's VAT, quarter by quarter",
    "android": [
@@ -114,22 +115,31 @@
     {
      "sleep": 2
     }
-   ],
+   ]
+  },
+  {
+   "chapter": "VAT clients",
+   "only": "ios",
+   "say": "VAT clients are here too. Corner Cup Café has 375 bank lines. Rules and the AI have coded all but five for VAT, and a person decides those.",
+   "caption": "Five lines left for a person",
    "ios": [
     {
      "open": "tax_vat_clients"
     },
     {
-     "sleep": 1.5
+     "sleep": 1
     },
     {
      "id": "tax.vatClients.open."
     },
     {
-     "sleep": 2.5
+     "sleep": 3
     },
     {
      "scroll": 1
+    },
+    {
+     "sleep": 2
     }
    ]
   },

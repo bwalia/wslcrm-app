@@ -61,7 +61,7 @@
   {
    "chapter": "Pay runs waiting",
    "only": "ios",
-   "say": "Payroll shows the pay runs in progress, and what each employer owes.",
+   "say": "Payroll shows three employers, and three pay runs waiting for someone to approve them.",
    "caption": "Pay runs in progress",
    "ios": [
     {

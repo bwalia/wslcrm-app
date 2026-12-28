@@ -31,8 +31,10 @@ xcodebuild build-for-testing -project WSLCRM.xcodeproj -scheme Daybook -destinat
   CODE_SIGNING_ALLOWED=NO >"$WORK/build.log" 2>&1 || { grep -E "error:" "$WORK/build.log" | head -20; echo "Build failed: $WORK/build.log" >&2; exit 1; }
 
 FAILED=()
-for slug in "$@"; do
-  echo "== Filming $slug"
+
+# One take. Returns 3 if the recording lost time, which is worth another go.
+film() {
+  local slug=$1 dir ok; echo "== Filming $slug"
   dir="$WORK/raw/iphone-$slug"; rm -rf "$dir"; mkdir -p "$dir"
   "$PY" "$HERE/tts.py" "$HERE/scenes/$slug.json" >"$dir/script.json"
   xcrun simctl io "$UDID" recordVideo --codec h264 --force "$dir/raw.mov" >"$dir/record.log" 2>&1 & REC=$!
@@ -43,9 +45,19 @@ for slug in "$@"; do
     -destination "id=$UDID" -derivedDataPath "$DERIVED" -resultBundlePath "$dir/result.xcresult" \
     -only-testing:WSLCRMUITests/DaybookVideoUITests/testFilm >"$dir/test.log" 2>&1 || ok=0
   kill -INT $REC 2>/dev/null || true; wait $REC 2>/dev/null || true; REC=
-  if [ $ok = 0 ]; then grep -E "error:" "$dir/test.log" | head -5; FAILED+=("$slug"); continue; fi
+  if [ $ok = 0 ]; then grep -E "error:" "$dir/test.log" | head -5; return 1; fi
   xcrun xcresulttool export attachments --path "$dir/result.xcresult" --output-path "$dir/attachments" >/dev/null
-  "$PY" "$HERE/iphone_marks.py" "$dir" && "$PY" "$HERE/compose.py" "$HERE/scenes/$slug.json" "$dir" "$OUT" ios || FAILED+=("$slug")
+  "$PY" "$HERE/iphone_marks.py" "$dir" || return $?
+  "$PY" "$HERE/compose.py" "$HERE/scenes/$slug.json" "$dir" "$OUT" ios
+}
+
+for slug in "$@"; do
+  for take in 1 2 3; do
+    code=0; film "$slug" || code=$?
+    [ $code = 3 ] || break
+    echo "The recorder lost some of $slug (take $take)"
+  done
+  [ $code = 0 ] || FAILED+=("$slug")
 done
 echo "Videos: $OUT"
 [ ${#FAILED[@]} -eq 0 ] || { echo "Not finished: ${FAILED[*]} (logs in $WORK/raw)" >&2; exit 1; }
