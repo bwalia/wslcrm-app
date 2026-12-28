@@ -35,6 +35,12 @@ final class DaybookVideoUITests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
+    /// If filming stops, leave what was on screen in the log. Only fictional demo data is ever shown.
+    override func tearDown() {
+        guard let run = testRun, !run.hasSucceeded else { return }
+        MainActor.assumeIsolated { print("ON SCREEN WHEN IT STOPPED\n" + XCUIApplication().debugDescription) }
+    }
+
     @MainActor
     func testFilm() throws {
         guard let json = ProcessInfo.processInfo.environment["DAYBOOK_VIDEO"] else {
@@ -110,10 +116,15 @@ final class DaybookVideoUITests: XCTestCase {
     private func backToTour(_ app: XCUIApplication) {
         let done = app.buttons["tour.done"]
         let cancel = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Done', 'Close', 'Cancel'}")).firstMatch
-        for _ in 0..<4 where !done.exists {
+        // An open search hides the bar's own buttons, and its close button isn't always in the bar.
+        let endSearch = app.buttons.matching(NSPredicate(format: "label IN {'Close', 'Cancel'}")).firstMatch
+        let back = app.navigationBars.buttons.firstMatch
+        for _ in 0..<6 where !done.exists {
             if cancel.exists, cancel.isHittable { cancel.tap() }
             else if app.buttons["demo.tour"].exists, app.buttons["demo.tour"].isHittable { app.buttons["demo.tour"].tap() }
-            else { app.navigationBars.buttons.firstMatch.tap() }
+            else if back.exists, back.isHittable { back.tap() }
+            else if endSearch.exists, endSearch.isHittable { endSearch.tap() }
+            else { app.swipeDown() }
             _ = done.waitForExistence(timeout: 3)
         }
         XCTAssertTrue(done.waitForExistence(timeout: 10), "couldn't get back to the tour")
