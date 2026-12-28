@@ -4,11 +4,15 @@
 set -euo pipefail
 WORK="$(cd "$(dirname "$0")/../.." && pwd)/build/daybook-videos"; mkdir -p "$WORK/models" "$WORK/fonts"; cd "$WORK"
 if [ ! -d venv ]; then
-  # The voice needs Python 3.10 or later; the one that comes with a Mac is older.
+  # The voice needs Python 3.10 to 3.13. With only an older or newer one, fetch 3.13 into this folder and leave
+  # the computer's own Python alone.
   for p in python3.13 python3.12 python3.11 python3.10 python3; do
-    command -v $p >/dev/null && $p -c 'import sys; sys.exit(sys.version_info < (3, 10))' && { $p -m venv venv; break; }
+    command -v $p >/dev/null && $p -c 'import sys; sys.exit(not (3, 10) <= sys.version_info[:2] <= (3, 13))' && { $p -m venv venv; break; }
   done
-  [ -d venv ] || { echo "Needs Python 3.10 or later: brew install python@3.13" >&2; exit 1; }
+  if [ ! -d venv ]; then
+    python3 -m venv uv && uv/bin/pip install -q uv
+    UV_PYTHON_INSTALL_DIR="$WORK/python" UV_CACHE_DIR="$WORK/uv-cache" uv/bin/uv venv -q --seed --managed-python --python 3.13 venv
+  fi
 fi
 venv/bin/python -c 'import kokoro_onnx, soundfile, imageio_ffmpeg, PIL' 2>/dev/null || venv/bin/pip install -q kokoro-onnx soundfile imageio-ffmpeg pillow
 get() { [ -s "$1" ] || { curl -fsSL -o "$1.part" "$2" && mv "$1.part" "$1"; }; }
