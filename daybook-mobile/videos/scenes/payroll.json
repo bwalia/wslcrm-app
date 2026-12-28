@@ -119,10 +119,13 @@
    ],
    "ios": [
     {
-     "id": "payroll.line."
+     "text": "Maya Chen"
     },
     {
      "sleep": 3
+    },
+    {
+     "scroll": 1
     }
    ]
   },

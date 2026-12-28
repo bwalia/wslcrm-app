@@ -33,6 +33,15 @@ final class DaybookVideoUITests: XCTestCase {
         let end: Double
     }
 
+    /// The stretches worth keeping in each scene, and when the app closed, which lines them up with the recording.
+    private struct Film: Encodable {
+        let scenes: [[Mark]]
+        let closed: Double
+    }
+
+    private var kept: [Mark] = []
+    private var began = Date()
+
     override func setUp() { continueAfterFailure = false }
 
     /// If filming stops, leave what was on screen in the log. Only fictional demo data is ever shown.
@@ -56,17 +65,37 @@ final class DaybookVideoUITests: XCTestCase {
         let row = app.buttons["demo.\(script.slug)"]
         for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
 
-        var marks: [Mark] = []
+        var scenes: [[Mark]] = []
         for scene in script.scenes where scene.only == nil || scene.only == "ios" {
-            let start = Date()
+            kept = []
+            began = Date()
             for step in scene.ios ?? [] { perform(step, app) }
-            pause((scene.seconds ?? 5) + 0.5 - Date().timeIntervalSince(start))
-            marks.append(Mark(start: start.timeIntervalSince1970, end: Date().timeIntervalSince1970))
+            // Long enough for the words, and never less than a moment on the last screen.
+            let shown = kept.reduce(0) { $0 + $1.end - $1.start } + Date().timeIntervalSince(began)
+            pause(max(2.5, (scene.seconds ?? 5) + 0.5 - shown))
+            keep()
+            scenes.append(kept)
         }
-        let attachment = XCTAttachment(data: try JSONEncoder().encode(marks), uniformTypeIdentifier: "public.json")
+        pause(3)   // so the last scene can't run into the app closing
+        let closed = Date().timeIntervalSince1970
+        app.terminate()
+        pause(2)
+        let attachment = XCTAttachment(data: try JSONEncoder().encode(Film(scenes: scenes, closed: closed)), uniformTypeIdentifier: "public.json")
         attachment.name = "daybook-marks"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    private func keep() {
+        kept.append(Mark(start: began.timeIntervalSince1970, end: Date().timeIntervalSince1970))
+    }
+
+    /// Do something that isn't worth watching, such as going back: it is left out of the film.
+    @MainActor
+    private func offCamera(_ work: @MainActor () -> Void) {
+        keep()
+        work()
+        began = Date()
     }
 
     @MainActor
@@ -77,17 +106,17 @@ final class DaybookVideoUITests: XCTestCase {
             XCTAssertTrue(app.buttons["tour.done"].waitForExistence(timeout: 60), "the demo didn't open")
         }
         if let key = step.open {
-            backToTour(app)
+            offCamera { backToTour(app) }
             tap(app.buttons["menu.item.\(key)"].firstMatch, "the tour has no \(key)", app)
         }
         if let name = step.tab {
-            backToTour(app)
+            offCamera { backToTour(app) }
             app.buttons["tour.done"].tap()
             tap(app.tabBars.buttons[name].firstMatch, "no \(name) tab", app)
         }
         if let words = step.search {
             let field = app.searchFields.firstMatch
-            for _ in 0..<6 where !(field.exists && field.isHittable) { app.swipeDown() }
+            offCamera { for _ in 0..<6 where !(field.exists && field.isHittable) { app.swipeDown() } }
             XCTAssertTrue(field.waitForExistence(timeout: 10), "nowhere to search")
             field.tap()
             field.typeText(words + "\n")
@@ -117,7 +146,7 @@ final class DaybookVideoUITests: XCTestCase {
         let done = app.buttons["tour.done"]
         let cancel = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Done', 'Close', 'Cancel'}")).firstMatch
         // An open search hides the bar's own buttons, and its close button isn't always in the bar.
-        let endSearch = app.buttons.matching(NSPredicate(format: "label IN {'Close', 'Cancel'}")).firstMatch
+        let endSearch = app.buttons.matching(NSPredicate(format: "label ==[c] 'close' OR label ==[c] 'cancel'")).firstMatch
         let back = app.navigationBars.buttons.firstMatch
         for _ in 0..<6 where !done.exists {
             if cancel.exists, cancel.isHittable { cancel.tap() }

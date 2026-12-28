@@ -123,10 +123,13 @@
      "sleep": 1.5
     },
     {
-     "text": "Corner Cup"
+     "id": "tax.vatClients.open."
     },
     {
-     "sleep": 2
+     "sleep": 2.5
+    },
+    {
+     "scroll": 1
     }
    ]
   },
