@@ -114,9 +114,17 @@ struct LeadCompose: Decodable, Sendable {
     var signatureUuid: String?
     /// With no saved signature, the sender's name and the company stand in.
     var fallbackSignature: String
+    /// The filled-in email names the customer (name, email or phone): a supplier would learn who they are.
+    var sharesCustomer: Bool
+
+    /// The signature the email starts with: the chosen saved one, else the sender's name and company.
+    var defaultSignature: String {
+        signatures.first { $0.uuid == signatureUuid }?.body ?? fallbackSignature
+    }
 
     enum CodingKeys: String, CodingKey {
         case audience, supplier, suppliers, template, templates, subject, message, signatures, signatureUuid, fallbackSignature
+        case sharesCustomer
     }
 
     init(from decoder: Decoder) throws {
@@ -131,6 +139,7 @@ struct LeadCompose: Decodable, Sendable {
         signatures = c.decodeLossyArray(LeadSignature.self, forKey: .signatures)
         signatureUuid = c.text(.signatureUuid)
         fallbackSignature = c.text(.fallbackSignature) ?? ""
+        sharesCustomer = c.decodeFlexibleBool(forKey: .sharesCustomer) ?? false
     }
 }
 

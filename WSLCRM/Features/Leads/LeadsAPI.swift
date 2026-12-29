@@ -301,6 +301,59 @@ struct LeadsAPI: Sendable {
         try await data(.post("\(Self.base)/intake/backfill", json: EmptyBody()))
     }
 
+    // MARK: Every lead on one screen (lib/crm/lead-desk.lua)
+
+    /// Every lead's one next step, grouped To do / Waiting / Won. `mineOnly`: only the person's own leads.
+    func today(mineOnly: Bool) async throws -> LeadToday {
+        var q = QueryBuilder()
+        q.add("owner", mineOnly ? "me" : nil)
+        return try await data(.get("\(Self.base)/today", query: q.items))
+    }
+
+    /// The conversation (customer, suppliers, events), what to do now, the journey, how a reply goes out.
+    func conversation(_ uuid: String) async throws -> LeadConversation {
+        try await data(.get("\(Self.base)/\(uuid)/conversation"))
+    }
+
+    /// Answer the customer: through their Smart Inbox conversation (Undo until `sendAfter`) or the workspace's email.
+    func reply(_ uuid: String, _ body: LeadReplyBody) async throws -> LeadReplyResult {
+        try await data(.post("\(Self.base)/\(uuid)/reply", json: body))
+    }
+
+    /// Stops a reply still waiting to go; its words come back to edit.
+    func undoReply(_ uuid: String, outboxUuid: String) async throws -> LeadReplyUndone {
+        try await data(.post("\(Self.base)/\(uuid)/reply/\(outboxUuid)/undo", json: EmptyBody()))
+    }
+
+    /// What the Price tab starts with: the items and their prices, VAT, how long it's good for, quote or email.
+    func priceDefaults(_ uuid: String) async throws -> LeadPriceDefaults {
+        try await data(.get("\(Self.base)/\(uuid)/price"))
+    }
+
+    /// The price worked out by the server (`preview`), or sent. Nothing is sent with `preview`.
+    func price(_ uuid: String, _ body: LeadPriceBody) async throws -> LeadPriceResult {
+        try await data(.post("\(Self.base)/\(uuid)/price", json: body))
+    }
+
+    /// The lead's items take a supplier's prices. Refused (409) once the lead is won.
+    func useSupplierPrices(_ uuid: String, priceUuid: String) async throws -> LeadUsePricesResult {
+        try await data(.post("\(Self.base)/\(uuid)/supplier-prices/\(priceUuid)/use", json: EmptyBody()))
+    }
+
+    /// One email for several suppliers: "{supplier}" in it becomes each one's own name.
+    func composeForSuppliers(_ uuid: String, template: String? = nil) async throws -> LeadCompose {
+        var q = QueryBuilder()
+        q.add("audience", LeadAudience.supplier.rawValue)
+        q.add("many", 1)
+        q.add("template", template)
+        return try await data(.get("\(Self.base)/\(uuid)/compose", query: q.items))
+    }
+
+    /// Up to 10 suppliers, each their own copy. Says who it went to and who it didn't (and why).
+    func emailSuppliers(_ uuid: String, _ body: LeadEmailManyBody) async throws -> LeadEmailManyResult {
+        try await data(.post("\(Self.base)/\(uuid)/email", json: body))
+    }
+
     private func data<T: Decodable & Sendable>(_ endpoint: Endpoint) async throws -> T {
         let envelope: Envelope.Standard<T> = try await client.send(endpoint)
         return envelope.data

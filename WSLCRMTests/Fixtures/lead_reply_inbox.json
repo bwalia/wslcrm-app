@@ -1,0 +1,10 @@
+{
+  "data": {
+    "outbox_uuid": "4aff0606-4a97-477f-b253-f45c5a7cb1bd",
+    "undo_seconds": 10,
+    "to": "bob@l1s-buyer.net",
+    "send_after": "2026-12-18T09:01:53Z",
+    "via": "inbox"
+  },
+  "success": true
+}

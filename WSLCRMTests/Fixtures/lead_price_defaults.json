@@ -1,0 +1,37 @@
+{
+  "data": {
+    "items": [
+      {
+        "quantity": 2,
+        "uuid": "469742cd-be27-4c04-9bc7-35812daa5df8",
+        "name": "NVIDIA DGX Spark",
+        "price_source": "supplier",
+        "unit_price": 3650,
+        "source": "person",
+        "supplier_uuid": "d7846ccc-6227-4e87-ab51-9b87cab3cf66",
+        "price_note": "From Boston Ltd's answer: 2 in stock at 3,650 each"
+      },
+      {
+        "quantity": 1,
+        "uuid": "f6969225-aeb4-40dd-a534-2ae47832c9f8",
+        "name": "Rack kit",
+        "price_source": "supplier",
+        "unit_price": 250,
+        "source": "person",
+        "supplier_uuid": "d7846ccc-6227-4e87-ab51-9b87cab3cf66",
+        "price_note": "From Boston Ltd's answer: Rack kit 250"
+      }
+    ],
+    "to": "jane@l1s-buyer.net",
+    "subject": "Your price from Harbour Studio Ltd",
+    "via": "email",
+    "quote_possible": false,
+    "vat": "add",
+    "quote_why_not": "You need permission to make shop quotes",
+    "valid_days": 14,
+    "missing_prices": 0,
+    "currency": "GBP",
+    "message": "Hi Jane,\n\nThank you for your enquiry. Here is your price:\n\nKind regards,\nSam Seller"
+  },
+  "success": true
+}

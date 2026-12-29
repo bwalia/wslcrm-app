@@ -256,6 +256,29 @@ struct SmartInboxLeadRef: Decodable, Sendable, Equatable {
     var uuid: String
     var name: String?
     var status: String?
+    /// The workspace's word for the lead's stage ("New", "Talking").
+    var stageLabel: String?
+    /// The lead's one next step (leads one screen); nil from an older server.
+    var next: LeadNow?
+
+    init(uuid: String, name: String? = nil, status: String? = nil, stageLabel: String? = nil, next: LeadNow? = nil) {
+        self.uuid = uuid
+        self.name = name
+        self.status = status
+        self.stageLabel = stageLabel
+        self.next = next
+    }
+
+    enum CodingKeys: String, CodingKey { case uuid, name, status, stageLabel, next }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        uuid = try c.decode(String.self, forKey: .uuid)
+        name = c.decodeFlexibleString(forKey: .name)
+        status = c.decodeFlexibleString(forKey: .status)
+        stageLabel = c.decodeFlexibleString(forKey: .stageLabel)
+        next = try? c.decodeIfPresent(LeadNow.self, forKey: .next)
+    }
 }
 
 struct SmartInboxMailboxRef: Decodable, Sendable, Equatable {

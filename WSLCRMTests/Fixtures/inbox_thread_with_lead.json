@@ -1,0 +1,112 @@
+{
+  "data": {
+    "outbox": [],
+    "flags": [],
+    "sorting": false,
+    "route": "enquiry",
+    "subject": "Chairs for our office",
+    "mode_reasons": [],
+    "priority": 0,
+    "uuid": "thr-bob",
+    "contact_name": "Bob",
+    "bills": [],
+    "needs_review": false,
+    "lead": {
+      "next": {
+        "late": false,
+        "title": "Waiting for Bob",
+        "detail": "You answered less than an hour ago. Next: Call Bob Chairs.",
+        "button": null,
+        "key": "wait_customer",
+        "action": null,
+        "group": "waiting"
+      },
+      "name": "Bob Chairs",
+      "stage_label": "New",
+      "status": "new",
+      "uuid": "7686f663-dfd1-4b35-8420-d855e3224923"
+    },
+    "snippet": "Hi Bob, yes we can. Prices tomorrow.",
+    "state": "waiting_them",
+    "unread": false,
+    "draft": null,
+    "created_at": "2026-12-18T09:01:41Z",
+    "messages": [
+      {
+        "from_name": "Bob",
+        "body_text": "Hi, can you price 20 office chairs?",
+        "attachments": [],
+        "to": "sales@l1s-sink.net",
+        "subject": "Chairs for our office",
+        "remote_images": false,
+        "imported": false,
+        "uuid": "msg-bob-1",
+        "body_removed": false,
+        "sender_verified": false,
+        "ai_status": "skipped",
+        "direction": "in",
+        "received_at": "2026-12-18T09:01:41Z",
+        "from_address": "bob@l1s-buyer.net"
+      },
+      {
+        "from_name": "Harbour Studio",
+        "body_text": "Hi Bob, yes we can. Prices tomorrow.\n\nOn Fri 18 Dec 2026 at 09:01 UTC, Bob <bob@l1s-buyer.net> wrote:\n> Hi, can you price 20 office chairs?",
+        "attachments": [],
+        "to": "bob@l1s-buyer.net",
+        "subject": "Re: Chairs for our office",
+        "from_address": "sales@l1s-sink.net",
+        "remote_images": false,
+        "imported": false,
+        "uuid": "af12bc84-7d8a-4137-8fdd-64efb9c35240",
+        "sender_verified": true,
+        "ai_status": "skipped",
+        "body_removed": false,
+        "direction": "out",
+        "received_at": "2026-12-18T09:02:07Z",
+        "sent_by": {
+          "name": "Sam Seller",
+          "uuid": "9bc94b2c-ac0f-4efa-b90c-787b3fd86097"
+        }
+      }
+    ],
+    "decisions": [],
+    "contact_email": "bob@l1s-buyer.net",
+    "mailbox": {
+      "name": "Sales",
+      "email": "sales@l1s-sink.net"
+    },
+    "links": [],
+    "imported": false,
+    "reply": {
+      "from": {
+        "email": "sales@l1s-sink.net",
+        "uuid": "af5df569-0403-4e9f-b390-a97afe557696",
+        "name": "Harbour Studio"
+      },
+      "subject_reply": "Re: Chairs for our office",
+      "signature": null,
+      "subject_forward": "Fwd: Chairs for our office",
+      "why_not": null,
+      "reply": {
+        "to": [
+          "bob@l1s-buyer.net"
+        ],
+        "cc": []
+      },
+      "reply_all": {
+        "to": [
+          "bob@l1s-buyer.net"
+        ],
+        "cc": []
+      },
+      "can_send": true
+    },
+    "last_out_at": "2026-12-18T09:02:07Z",
+    "answered": true,
+    "notes": [],
+    "last_in_at": "2026-12-18T09:01:41Z",
+    "overdue": false,
+    "message_count": 2
+  },
+  "success": true
+}

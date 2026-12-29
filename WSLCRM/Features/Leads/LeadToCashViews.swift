@@ -403,6 +403,10 @@ struct LeadOrderSection: View {
     /// Opens the invoice (`send`: with its email window open).
     let openInvoice: (LeadInvoiceOpen) -> Void
     let onLead: (Lead) async -> Void
+    /// Just the rows, inside another card (the lead page's "Do it here", Order tab).
+    var bare = false
+    /// The win is marked from "What to do now" ("Jane said yes", confirmed first), as on the web: no "We won it" here.
+    var wonFromNowCard = false
     @Environment(\.services) private var services
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var tracking = ""
@@ -436,20 +440,27 @@ struct LeadOrderSection: View {
     }
 
     var body: some View {
-        DetailSection("From order to paid", systemImage: "shippingbox") {
-            if next == "done" {
-                Label("All done: delivered and paid.", systemImage: "checkmark.seal.fill")
-                    .font(.wsSubheadline.weight(.semibold)).foregroundStyle(Tone.success.textColor)
-            }
-            if let done {
-                Label(done, systemImage: "checkmark.circle.fill").font(.wsSubheadline).foregroundStyle(Tone.success.textColor)
-            }
-            if let problem, !isItemsProblem {
-                InlineErrorRow(error: problem)
-            }
-            ForEach(rows) { row in rowView(row) }
+        if bare {
+            Group { content }.disabled(busy != nil)
+        } else {
+            DetailSection("From order to paid", systemImage: "shippingbox") { content }
+                .disabled(busy != nil)
         }
-        .disabled(busy != nil)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if next == "done" {
+            Label("All done: delivered and paid.", systemImage: "checkmark.seal.fill")
+                .font(.wsSubheadline.weight(.semibold)).foregroundStyle(Tone.success.textColor)
+        }
+        if let done {
+            Label(done, systemImage: "checkmark.circle.fill").font(.wsSubheadline).foregroundStyle(Tone.success.textColor)
+        }
+        if let problem, !isItemsProblem {
+            InlineErrorRow(error: problem)
+        }
+        ForEach(rows) { row in rowView(row) }
     }
 
     private func isNext(_ row: Row) -> Bool {
@@ -522,7 +533,7 @@ struct LeadOrderSection: View {
         VStack(alignment: .leading, spacing: 8) {
             switch id {
             case "won":
-                stepButton("We won it", id)
+                if !wonFromNowCard { stepButton("We won it", id) }
                 if lead.suppliersContacted.isEmpty {
                     Button { compose(LeadComposeStart(audience: .supplier)) } label: {
                         Label("Send to a supplier", systemImage: "paperplane")
@@ -649,12 +660,14 @@ struct LeadOrderSection: View {
     private func hint(_ id: String) -> String {
         switch id {
         case "won":
-            if lead.suppliersContacted.isEmpty { return "Need a price? Ask a supplier first. When \(who) says yes, tap “We won it”." }
+            let press = wonFromNowCard ? "tap “\(lead.firstName.nonEmpty ?? "They") said yes” under What to do now"
+                                       : "tap “We won it”"
+            if lead.suppliersContacted.isEmpty { return "Need a price? Ask a supplier first. When \(who) says yes, \(press)." }
             if lead.items?.lines.isEmpty == true {
                 return "Add what \(who) wants and the price: the order and the invoice are made from them. "
-                    + "When \(who) says yes, tap “We won it”."
+                    + "When \(who) says yes, \(press)."
             }
-            return "When \(who) says yes to your price, tap “We won it”."
+            return "When \(who) says yes to your price, \(press)."
         case "ordered":
             return "Email the order to the supplier: it lists the items and ticks this step for you. Ordered by phone? "
                 + "Tap “Mark as ordered”."
