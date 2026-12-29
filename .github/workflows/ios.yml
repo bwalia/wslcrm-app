@@ -76,7 +76,11 @@ jobs:
             -destination "id=${{ steps.sim.outputs.id }}" \
             -only-testing:WSLCRMTests \
             CODE_SIGNING_ALLOWED=NO \
-            | tail -n 60
+            | tee "$RUNNER_TEMP/unit-tests.log" | tail -n 60 || {
+              echo "What failed:"
+              grep -E "error:|Test Case .* failed" "$RUNNER_TEMP/unit-tests.log" | sort -u | head -n 60
+              exit 1
+            }
 
       # The release build, unsigned: catches a Release-only failure before main does.
       - name: Build the tester configuration (Release-Int)

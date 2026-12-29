@@ -53,6 +53,13 @@ enum TabBarLayout {
     /// this workspace), or — when they pinned nothing — their busiest work areas.
     static func slots(policy: NavigationPolicy, catalog: AppCatalog, pins: [TabPin]?) -> [TabSlot] {
         let entries = Dictionary(catalog.groups.flatMap(\.entries).map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        #if DAYBOOK
+        // Nothing pinned: the returns first, then what else this workspace has.
+        if pins?.isEmpty ?? true {
+            let usual = slots(policy: policy, catalog: catalog, pins: DaybookTabs.usual)
+            if !usual.isEmpty { return usual }
+        }
+        #endif
         guard let pins, !pins.isEmpty else {
             return policy.tabs.map { TabSlot(pin: .hub($0), title: $0.title, systemImage: $0.systemImage) }
         }

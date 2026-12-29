@@ -17,6 +17,9 @@ configs:
   Debug-Prod: debug
   Release-Prod: release
   Debug-Local: debug
+  Debug-Daybook: debug
+  Release-Daybook: release
+  Release-Daybook-Prod: release
 
 configFiles:
   Debug-Int: Config/Int.xcconfig
@@ -24,6 +27,9 @@ configFiles:
   Debug-Prod: Config/Prod.xcconfig
   Release-Prod: Config/Prod.xcconfig
   Debug-Local: Config/Local-API.xcconfig
+  Debug-Daybook: Config/Daybook-Int.xcconfig
+  Release-Daybook: Config/Daybook-Int.xcconfig
+  Release-Daybook-Prod: Config/Daybook-Prod.xcconfig
 
 settings:
   base:
@@ -38,6 +44,10 @@ settings:
     CLANG_ENABLE_OBJC_WEAK: YES
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
+  configs:
+    Debug-Daybook: { SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG DAYBOOK }
+    Release-Daybook: { SWIFT_ACTIVE_COMPILATION_CONDITIONS: DAYBOOK }
+    Release-Daybook-Prod: { SWIFT_ACTIVE_COMPILATION_CONDITIONS: DAYBOOK }
 
 targets:
   WSLCRM:
@@ -55,8 +65,11 @@ targets:
         Debug-Local: { APS_ENVIRONMENT: development }
         Release-Int: { APS_ENVIRONMENT: production }
         Release-Prod: { APS_ENVIRONMENT: production }
+        Debug-Daybook: { APS_ENVIRONMENT: development }
+        Release-Daybook: { APS_ENVIRONMENT: production }
+        Release-Daybook-Prod: { APS_ENVIRONMENT: production }
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: uk.co.workstation.wslcrm
+        PRODUCT_BUNDLE_IDENTIFIER: $(BRAND_BUNDLE_ID)
         PRODUCT_NAME: WSLCRM
         INFOPLIST_FILE: $(WSLCRM_INFOPLIST_FILE)
         GENERATE_INFOPLIST_FILE: YES
@@ -92,7 +105,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: $(BRAND_APP_ICON)
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: $(BRAND_ACCENT_COLOR)
         # Home-screen icons a person can pick in Settings › Appearance (ThemeStore.icons).
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-Ocean AppIcon-Forest AppIcon-Sunset AppIcon-Violet AppIcon-Graphite"
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: $(BRAND_ALTERNATE_ICONS)
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
     preBuildScripts:
@@ -194,3 +207,22 @@ schemes:
       config: Debug-Prod
     archive:
       config: Release-Prod
+  Daybook:
+    build:
+      targets:
+        WSLCRM: all
+        WSLCRMTests: [test]
+        WSLCRMUITests: [test]
+    run:
+      config: Debug-Daybook
+    test:
+      config: Debug-Daybook
+      targets:
+        - name: WSLCRMTests
+        - name: WSLCRMUITests
+    profile:
+      config: Release-Daybook
+    analyze:
+      config: Debug-Daybook
+    archive:
+      config: Release-Daybook

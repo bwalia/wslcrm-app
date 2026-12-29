@@ -1,0 +1,22 @@
+// Daybook (daybook.co.uk): the same app under another name, as its own app on the App Store. What only Daybook
+// has (colours, fonts, icon, demos, videos) is in WSLCRM/Daybook; the few places the shared code differs are
+// marked `#if DAYBOOK`. See docs/DAYBOOK.md.
+
+BRAND_NAME = Daybook
+BRAND_DISPLAY_NAME = Daybook
+BRAND_MARK = BrandMark-Daybook
+BRAND_APP_ICON = AppIcon-Daybook
+BRAND_ACCENT_COLOR = AccentColor-Daybook
+BRAND_PRIVACY_POLICY = daybook.co.uk/privacy/
+BRAND_PRIVACY_EMAIL = hello@daybook.co.uk
+BRAND_LEGAL_NAME =
+BRAND_STRAPLINE =
+BRAND_ADDRESS =
+BRAND_PHONE =
+BRAND_EMAIL =
+BRAND_COMPANY_NUMBER =
+BRAND_VAT_NUMBER =
+BRAND_BUNDLE_ID = uk.co.daybook.app
+BRAND_URL_SCHEME = daybook
+BRAND_ALTERNATE_ICONS =
+EXCLUDED_SOURCE_FILE_NAMES = Poppins-*.ttf Unbounded-*.ttf
