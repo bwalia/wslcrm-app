@@ -40,6 +40,17 @@ The server is the truth. Read OpsAPI's route (`lapis/routes/*.lua`, `projects/<p
 queries, and the dashboard's service and types for field names and permissions. Never guess a field
 name; test descriptors and request bodies against real response shapes.
 
+## The AI assistant
+
+The assistant draws the same conversation as the website (OpsAPI `docs/ai-actions/conversation.md`): a reply's
+`action` (open a page or record, or 2–4 choices), its `done` items (what it created or changed, each opening the
+record), `quick_replies`, and the card waiting for an OK (`pending`, with numbered `steps`; one OK runs them all).
+Models in `Features/Chat/ChatAgentShape.swift`; every place opens natively through `ChatAgentRouting` (the menu key
+the server names, then `RecordSearchTarget`), never a web page, and only if the person's menu has it.
+`AIConversationContractTests` reads copies of OpsAPI's `docs/ai-actions/v1.live.json` and `v1.examples.json`:
+refresh them with `scripts/sync-ai-contract.sh <opsapi checkout>` when OpsAPI changes the shape.
+`AssistantDoesItUITests` walks it as a person would (`-UITestAssistant`, `Support/UITestAssistantStub.swift`).
+
 ## Conventions
 
 - Swift 6 strict concurrency; XcodeGen — run `xcodegen generate` after adding or removing files
