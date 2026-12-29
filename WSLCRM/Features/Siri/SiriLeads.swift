@@ -46,8 +46,9 @@ struct SiriLeads: Sendable {
         let whole = try await search(spoken).filter { Self.matches($0, words) }
         if !whole.isEmpty { return Self.best(whole, words) }
         guard words.count > 1 else { return [] }
-        // The longest word is the rarest, so it leaves the fewest to look through.
-        for word in words.sorted(by: { $0.count > $1.count }).prefix(2) {
+        // The longest word is the rarest, so it leaves the fewest to look through. Asked for as it was said: the
+        // server tells "José" from "jose".
+        for word in Self.split(spoken).sorted(by: { $0.count > $1.count }).prefix(2) {
             let found = try await search(word).filter { Self.matches($0, words) }
             if !found.isEmpty { return Self.best(found, words) }
         }
@@ -101,8 +102,11 @@ struct SiriLeads: Sendable {
     // MARK: Rules
 
     static func words(_ text: String) -> [String] {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_GB"))
-            .components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+        split(text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_GB")))
+    }
+
+    private static func split(_ text: String) -> [String] {
+        text.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
     }
 
     static func matches(_ lead: LeadCard, _ spoken: [String]) -> Bool {

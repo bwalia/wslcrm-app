@@ -103,6 +103,17 @@ final class SiriCommandsTests: XCTestCase {
         XCTAssertTrue(nobody.isEmpty)
     }
 
+    /// The server tells "José" from "jose", so each word is asked for with its accents.
+    func testAccentsReachTheServer() async throws {
+        let siri = leads { request in
+            Self.query(request, "search") == "José"
+                ? .json(200, #"{"success":true,"data":[{"uuid":"l-3","first_name":"José","last_name":"Paz","status":"new"}]}"#)
+                : .json(200, #"{"success":true,"data":[]}"#)
+        }
+        let found = try await siri.find("José Paz")
+        XCTAssertEqual(found.map(\.uuid), ["l-3"])
+    }
+
     func testMatchingAndExactNames() throws {
         let ann = try card("Ann", "Lee"), annabel = try card("Annabel", "Lee"), jose = try card("José", "Díaz", company: "Acme Ltd")
         XCTAssertTrue(SiriLeads.matches(annabel, ["ann"]))
