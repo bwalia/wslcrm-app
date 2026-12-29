@@ -207,7 +207,3 @@ enum SiriWords {
         return "\(day) at \(time.string(from: date))"
     }
 }
-
-private extension String {
-    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
-}
