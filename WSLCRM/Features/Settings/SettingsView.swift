@@ -51,6 +51,18 @@ struct SettingsView: View {
                     Text("The colours, fonts and shapes of your workspace's own pages, for everyone in it.")
                 }
             }
+            if session.permissions.can(.update, .crmLeads) {
+                Section {
+                    NavigationLink {
+                        ConnectedAppsView()
+                    } label: {
+                        Label("Connected apps", systemImage: "app.connected.to.app.below.fill")
+                    }
+                    .accessibilityIdentifier("settings.connectedApps")
+                } footer: {
+                    Text("Connect Snazzy Pro with a code, so the notes from your calls go onto your leads.")
+                }
+            }
             Section {
                 if session.biometrics.availableKind != .none {
                     Toggle("Unlock with \(session.biometrics.displayName)", isOn: $biometricEnabled)
