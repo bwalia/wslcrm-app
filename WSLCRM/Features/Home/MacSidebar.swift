@@ -134,7 +134,7 @@ struct MacSidebar: View {
             HStack(spacing: 10) {
                 BrandMark(size: 28)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(session.workspace?.name ?? "Workstation CRM")
+                    Text(session.workspace?.name ?? Brand.house.name)
                         .font(Self.titleFont)
                         .foregroundStyle(Color(.label))
                         .lineLimit(1)

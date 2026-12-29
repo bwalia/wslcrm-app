@@ -1,0 +1,36 @@
+#if !DAYBOOK
+import SwiftUI
+
+/// Settings › Siri: when Siri may use the leads, and what to say.
+struct SiriSettingsSection: View {
+    @AppStorage(SiriAccess.key) private var access = SiriAccess.standard
+
+    var body: some View {
+        Section {
+            Picker("Siri can use my leads", selection: $access) {
+                ForEach(SiriAccess.allCases) { Text($0.label).tag($0) }
+            }
+            .accessibilityIdentifier("settings.siri")
+            if access != .off {
+                ForEach(["Who's waiting for me in \(appName)", "Set a call reminder in \(appName)",
+                         "Add a note in \(appName)"], id: \.self) { phrase in
+                    Text("“Hey Siri, \(phrase.prefix(1).lowercased() + phrase.dropFirst())”")
+                        .foregroundStyle(.secondaryText)
+                }
+            }
+        } header: {
+            Text("Siri")
+        } footer: {
+            Text(access == .always
+                 ? "Anyone near this device can ask Siri about your leads and hear customers' names, even while it's "
+                    + "locked. Useful when you're driving."
+                 : "Siri reads a reminder or note back and saves it only after you say yes. It doesn't ask for "
+                    + "\(BiometricGate().displayName) first, even if the app does.")
+        }
+    }
+
+    private var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? Brand.current.name
+    }
+}
+#endif

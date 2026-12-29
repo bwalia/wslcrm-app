@@ -274,6 +274,70 @@ final class UITestStubServer: @unchecked Sendable {
           "detail": "Yes please, go ahead with the 2× RTX 6000 option. Can you deliver by Friday? Our new artists start Monday."]]
     }
 
+    /// Leads › Today (`GET /api/v2/crm/leads/today`, lib/crm/lead-desk.lua): Priya to answer (late), Omar to email,
+    /// Lena waiting on the AI.
+    static var leadsToday: [String: Any] {
+        func ago(_ minutes: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutes * 60)) }
+        func row(_ key: String, _ name: String, _ company: String?, stage: String, now: [String: Any], since: Double) -> [String: Any] {
+            var row: [String: Any] = ["uuid": "lead-\(key)", "name": name, "stage": stage,
+                                      "stage_label": stage == "new" ? "New" : "Talking", "source_label": "Shop",
+                                      "owner_name": "Maya Collins", "now": now, "since": ago(since)]
+            if let company { row["company_name"] = company }
+            return row
+        }
+        return ["todo": [
+            row("priya", "Priya Shah", "Harbour VFX", stage: "contacting", now: [
+                "key": "answer", "group": "todo", "title": "Answer Priya", "detail": "Priya replied 3 hours ago.",
+                "action": "reply", "button": "Answer Priya", "late": true,
+                "quote": "Yes please, go ahead with the 2× RTX 6000 option. Can you deliver by Friday?"], since: 180),
+            row("omar", "Omar Haddad", "QuantLab", stage: "new", now: [
+                "key": "first_contact", "group": "todo", "title": "Email Omar", "detail": "Nobody has been in touch yet.",
+                "action": "reply", "button": "Email Omar", "late": false], since: 40),
+        ], "waiting": [
+            row("lena", "Lena Fischer", nil, stage: "new", now: [
+                "key": "wait_supplier", "group": "waiting", "title": "Waiting for prices",
+                "detail": "Asked 2 suppliers this morning.", "late": false], since: 5),
+        ], "won": [], "counts": ["todo": 2, "waiting": 1, "won": 0, "closed": 1], "currency": "GBP", "more": false]
+    }
+
+    /// Priya's conversation (`GET /api/v2/crm/leads/lead-priya/conversation`): her question, our answer, a supplier's
+    /// prices ready to use, her yes, and the AI's answer to check.
+    static var priyaConversation: [String: Any] {
+        func ago(_ minutes: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutes * 60)) }
+        return [
+            "items": [
+                ["id": "m-1", "kind": "message", "side": "them", "channel": "website", "channel_label": "Shop",
+                 "at": ago(28 * 60), "text": "Could you quote two RTX 6000 Ada workstations for our VFX studio?"],
+                ["id": "m-2", "kind": "message", "side": "us", "channel": "email", "channel_label": "Email", "who": "Maya Collins",
+                 "at": ago(26 * 60), "subject": "Your GPU workstation quote",
+                 "text": "Hi Priya,\n\nThank you. I'm getting prices from our suppliers and will send them today.\n\nMaya"],
+                ["id": "m-3", "kind": "message", "side": "supplier", "channel": "email", "channel_label": "Email",
+                 "who": "Northwind Systems", "private": true, "at": ago(20 * 60),
+                 "text": "Hi Maya,\n\nRTX 6000 Ada workstation: 6,420 each, 2 in stock.\n\nTom",
+                 "supplier_prices": ["uuid": "sp-1", "supplier_name": "Northwind Systems", "status": "ready", "dropped": 0,
+                                     "prices": [["item_id": "it-1", "name": "RTX 6000 Ada workstation", "qty": 2,
+                                                 "unit_price": 6420, "quote": "RTX 6000 Ada workstation: 6,420 each"]]]],
+                ["id": "m-4", "kind": "message", "side": "them", "channel": "email", "channel_label": "Email", "at": ago(180),
+                 "subject": "Re: Your GPU workstation quote",
+                 "text": "Yes please, go ahead with the 2× RTX 6000 option. Can you deliver by Friday? Our new artists start Monday."],
+            ],
+            "now": ["key": "answer", "group": "todo", "title": "Answer Priya", "detail": "Priya replied 3 hours ago.",
+                    "action": "reply", "button": "Read the AI’s answer", "late": true,
+                    "quote": "Yes please, go ahead with the 2× RTX 6000 option. Can you deliver by Friday?"],
+            "journey": [["key": "asked", "label": "Asked", "state": "done"], ["key": "answered", "label": "Answered", "state": "done"],
+                        ["key": "price", "label": "Price", "state": "now"], ["key": "won", "label": "Won", "state": "todo"],
+                        ["key": "ordered", "label": "Ordered", "state": "todo"], ["key": "delivered", "label": "Delivered", "state": "todo"],
+                        ["key": "paid", "label": "Paid", "state": "todo"]],
+            "reply": ["via": "email", "to": "priya@harbourvfx.example", "subject": "Re: Your GPU workstation quote",
+                      "draft": ["source": "reply", "uuid": "d-priya", "subject": "Re: Your GPU workstation quote",
+                                "body": "Hi Priya,\n\nGreat news: we'll go ahead with the 2× RTX 6000 option. I'll confirm Friday "
+                                    + "delivery today once the courier slot is booked.\n\nMaya"]],
+            "supplier_prices": [["uuid": "sp-1", "supplier_name": "Northwind Systems", "status": "ready", "dropped": 0, "prices": []]],
+            "pass_on": ["partners": true, "portal": false],
+            "can_work": true,
+        ]
+    }
+
     /// The shop's dashboard (`GET /api/v2/shop/admin/dashboard`), for the shopkeeper.
     static var shopDashboard: [String: Any] {
         let now = ISO8601DateFormatter().string(from: Date())
@@ -330,6 +394,9 @@ final class UITestStubServer: @unchecked Sendable {
     private var workforce = UITestWorkforceStub()
     private var smartInbox = UITestSmartInboxStub()
     private var supplier = UITestSupplierStub()
+    private var assistant = UITestAssistantStub()
+    /// `-UITestAssistant`: the assistant answers (and the AI chat is in the menu) for any role.
+    private let assistantOn = ProcessInfo.processInfo.arguments.contains(UITestAssistantStub.launchArgument)
     private var query = ""
 
     /// Writes the Property Deals stub received (for UI tests that check what reached the server).
@@ -397,6 +464,9 @@ final class UITestStubServer: @unchecked Sendable {
         if role == .supplier, let handled = supplier.route(method: method, path: path, query: query, json: json) {
             return handled
         }
+        if assistantOn, let handled = assistant.route(method: method, path: path, json: json) {
+            return handled
+        }
         switch (method, path) {
         case ("POST", "/auth/login"):
             let form = String(decoding: body, as: UTF8.self)
@@ -437,7 +507,8 @@ final class UITestStubServer: @unchecked Sendable {
         case ("GET", "/api/v2/user/menu"):
             // Mirrors what the server returns for the seeded role (see Role above). Phase work is
             // still allowed for an engineer because they're booked on the job.
-            let menu = role.menuKeys.enumerated().map { index, key in
+            let keys = role.menuKeys + (assistantOn && !role.menuKeys.contains(AppMenu.aiChatKey) ? [AppMenu.aiChatKey] : [])
+            let menu = keys.enumerated().map { index, key in
                 ["key": key, "name": key, "module": key, "priority": 30 + index] as [String: Any]
             }
             return (200, ["menu": menu,
@@ -568,6 +639,19 @@ final class UITestStubServer: @unchecked Sendable {
         case ("GET", "/api/v2/crm/leads/my-steps") where role == .shopkeeper:
             return (200, ["success": true, "data": ["overdue": [], "today": [], "meetings": [], "unassigned": 2, "is_manager": true,
                                                     "replied": [Self.stubLead("priya")], "fresh": [Self.stubLead("omar"), Self.stubLead("lena")]]])
+        // Leads on one screen: Today, and Priya's conversation (other leads have none yet: the page as before).
+        case ("GET", "/api/v2/crm/leads/today") where role == .shopkeeper:
+            return (200, ["success": true, "data": Self.leadsToday])
+        case ("GET", "/api/v2/crm/leads/lead-priya/conversation") where role == .shopkeeper:
+            return (200, ["success": true, "data": Self.priyaConversation])
+        case ("GET", "/api/v2/crm/leads/lead-priya/price") where role == .shopkeeper:
+            return (200, ["success": true, "data": [
+                "via": "email", "quote_possible": true, "currency": "GBP", "vat": "add", "valid_days": 14, "missing_prices": 1,
+                "items": [["uuid": "it-1", "name": "RTX 6000 Ada workstation", "quantity": 2]],
+                "subject": "Your price from Collins Computers", "to": "priya@harbourvfx.example",
+                "message": "Hi Priya,\n\nThank you for your order. Here is your price:\n\nMaya"]])
+        case ("GET", let p) where role == .shopkeeper && p.hasPrefix("/api/v2/crm/leads/") && p.hasSuffix("/conversation"):
+            return (404, ["success": false, "error": "Not found"])
         case ("GET", let p) where role == .shopkeeper && p.hasPrefix("/api/v2/crm/leads/") && p.hasSuffix("/timeline"):
             let uuid = p.dropFirst("/api/v2/crm/leads/".count).dropLast("/timeline".count)
             return (200, ["success": true, "data": uuid == "lead-priya" ? Self.priyaTimeline : []])

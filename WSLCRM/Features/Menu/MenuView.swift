@@ -148,6 +148,9 @@ struct ProfileSheet: View {
                         }
                     }
                 }
+                #if DAYBOOK
+                DaybookLearnSection()
+                #endif
                 Section("This device") {
                     if session.permissions.shows(.projects) || session.permissions.can(.read, .projects) {
                         // A value link: the queue pushes value routes, and a destination link in

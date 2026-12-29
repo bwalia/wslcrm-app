@@ -1,0 +1,212 @@
+{
+  "data": {
+    "value": {
+      "followed": true,
+      "differs": false,
+      "total": 7550
+    },
+    "lead": {
+      "ai_status": "done",
+      "ai_summary": "A buyer wants a price on two GPU servers and a rack kit.",
+      "stage_changed_at": "2026-12-18 09:01:07.33492+00",
+      "next_action_type": "call",
+      "source": "website",
+      "assigned_at": "2026-12-18 09:01:07.33492+00",
+      "estimated_value": 7550,
+      "permissions": {
+        "can_assign_any": false,
+        "can_convert": true,
+        "is_manager": false,
+        "can_invoice": false,
+        "can_mark_paid": false,
+        "can_work": true
+      },
+      "created_at": "2026-12-18 09:01:07.33492",
+      "owner_name": "Sam Seller",
+      "version": 0,
+      "last_contacted_at": "2026-12-18 09:01:15.91475+00",
+      "updated_at": "2026-12-18 09:01:37.953727",
+      "uuid": "235bbc6b-3a02-4ca5-af7b-c50056f62317",
+      "deal_code": "WS-G8D4-RBVC",
+      "owner_user_uuid": "9bc94b2c-ac0f-4efa-b90c-787b3fd86097",
+      "next_action_note": "Call Jane Doe",
+      "company_name": "Acme Robotics",
+      "first_contacted_at": "2026-12-18 09:01:15.91475+00",
+      "contact_attempts": 0,
+      "is_open": true,
+      "stage": "new",
+      "ai_score": 80,
+      "phone": "07700 900123",
+      "order": null,
+      "priority": "medium",
+      "commission": {
+        "missing": {
+          "supplier": 0,
+          "rate": [
+            "Boston Ltd"
+          ],
+          "price": 0
+        },
+        "lines": [
+          {
+            "name": "NVIDIA DGX Spark",
+            "unit_price": 3650,
+            "source": "person",
+            "supplier_uuid": "d7846ccc-6227-4e87-ab51-9b87cab3cf66",
+            "line_total": 7300,
+            "commission_pct": null,
+            "quantity": 2,
+            "supplier_name": "Boston Ltd",
+            "uuid": "4c6c13e7-4707-4330-8f68-b32166bbc860",
+            "commission": null,
+            "price_source": "supplier",
+            "price_note": "From Boston Ltd's answer: 2 in stock at 3,650 each"
+          },
+          {
+            "name": "Rack kit",
+            "unit_price": 250,
+            "source": "person",
+            "supplier_uuid": "d7846ccc-6227-4e87-ab51-9b87cab3cf66",
+            "line_total": 250,
+            "commission_pct": null,
+            "quantity": 1,
+            "supplier_name": "Boston Ltd",
+            "uuid": "f11b46e3-0bee-4e23-a1c4-636ff8a962db",
+            "commission": null,
+            "price_source": "supplier",
+            "price_note": "From Boston Ltd's answer: Rack kit 250"
+          }
+        ],
+        "total_commission": 0,
+        "total_value": 7550,
+        "shop": true,
+        "complete": false,
+        "edited_by_person": true,
+        "suppliers": [
+          {
+            "is_active": true,
+            "uuid": "d7846ccc-6227-4e87-ab51-9b87cab3cf66",
+            "name": "Boston Ltd",
+            "commission_pct": null
+          },
+          {
+            "is_active": true,
+            "uuid": "c807aaa8-5af3-4443-9917-89e328c8f06f",
+            "name": "Delta Partners",
+            "commission_pct": null
+          },
+          {
+            "is_active": true,
+            "uuid": "ff1bb1cd-d38e-4bf7-8a9e-6a08fed400a2",
+            "name": "No Mail Ltd",
+            "commission_pct": null
+          }
+        ]
+      },
+      "namespace_id": 3,
+      "qualification": [],
+      "source_label": "Website",
+      "source_channel": "website",
+      "referrals": [],
+      "id": 1,
+      "owner_email": "sales@l1s-sink.net",
+      "score": 0,
+      "ai_analysed_at": "2026-12-18 09:01:14.759152+00",
+      "call_outcomes": {
+        "voicemail": "Left a message",
+        "connected": "Spoke to them",
+        "wrong_number": "Wrong number",
+        "callback": "Call back later",
+        "no_answer": "No answer",
+        "not_interested": "Not interested"
+      },
+      "email": "jane@l1s-buyer.net",
+      "reply_draft": null,
+      "suppliers_contacted": [
+        {
+          "last_sent_at": "2026-12-18 09:01:16.43519+00",
+          "name": "Boston Ltd",
+          "sent": 1,
+          "email": "sam@l1s-sink.net",
+          "replies": 1,
+          "supplier_uuid": "d7846ccc-6227-4e87-ab51-9b87cab3cf66",
+          "last_reply_at": "2026-12-18 09:01:17.164023+00"
+        },
+        {
+          "last_sent_at": "2026-12-18 09:01:16.452414+00",
+          "name": "Delta Partners",
+          "sent": 1,
+          "email": "orders@l1s-sink.net",
+          "replies": 0,
+          "supplier_uuid": "c807aaa8-5af3-4443-9917-89e328c8f06f",
+          "last_reply_at": null
+        }
+      ],
+      "next_action_at": "2026-12-18 10:01:00+00",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "meetings": [],
+      "analysis": {
+        "trigger": "created",
+        "created_at": "2026-12-18 09:01:09.028568+00",
+        "uuid": "b0033cc1-4fd7-495f-9b84-d81e6beb64f0",
+        "finished_at": "2026-12-18 09:01:14.749956+00",
+        "cost_usd": 0,
+        "model": "fake-1",
+        "status": "done",
+        "result": {
+          "first_reply": {
+            "body": "Hi Jane,\n\nThank you. We are getting prices and will send them today.",
+            "channel": "email",
+            "subject": "Your GPU servers"
+          },
+          "flags": {
+            "existing_customer": false,
+            "spam": false,
+            "out_of_scope": false,
+            "vulnerable": false
+          },
+          "value_source": "ai_knowledge",
+          "stage": null,
+          "wants": "GPU servers",
+          "search_query": null,
+          "quantity": 2,
+          "intent": "quote",
+          "urgency": "medium",
+          "prompt_version": "lead_analysis.v6",
+          "estimated_value": 8000,
+          "value_low": 6000,
+          "summary": "A buyer wants a price on two GPU servers and a rack kit.",
+          "value_basis": "Two GPU servers and a rack kit.",
+          "score_reasons": [
+            "Clear need"
+          ],
+          "items": [],
+          "next_best_action": {
+            "label": "Send a quote",
+            "when": "today",
+            "reason": "They asked for a price.",
+            "action": "send_quote"
+          },
+          "value_high": 9000,
+          "partner_suggestions": [],
+          "questions": [],
+          "origin": "They got in touch directly.",
+          "score": 80,
+          "deadline": null
+        },
+        "provider_name": "Office model"
+      },
+      "stage_label": "New",
+      "status": "new",
+      "currency": "GBP",
+      "metadata": {
+        "value_from": "items",
+        "message": "Can you price two NVIDIA DGX Spark and a rack kit? We need them by March.",
+        "pipeline_started": true
+      }
+    },
+    "updated": 2
+  },
+  "success": true
+}

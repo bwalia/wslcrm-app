@@ -1,0 +1,3 @@
+// Daybook for real accounts. The server's address is supplied at build time, as for Workstation (Prod.xcconfig).
+#include "Prod.xcconfig"
+#include "Brand-Daybook.xcconfig"

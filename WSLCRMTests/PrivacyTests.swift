@@ -89,9 +89,14 @@ final class PrivacyTests: XCTestCase {
                     "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription", "NSLocationWhenInUseUsageDescription"] {
             XCTAssertFalse((info[key] as? String ?? "").isEmpty, "\(key) missing: iOS closes the app when it's needed")
         }
-        XCTAssertEqual(Brand.house.privacyPolicy, "workstation.co.uk/en/privacy-policy")
-        XCTAssertEqual(Brand.house.privacyEmail, "privacy@workstation.co.uk")
-        XCTAssertTrue(AccountDeleteView.eraseAdvice.contains("privacy@workstation.co.uk"), "no dead-end \"contact support\"")
+        #if DAYBOOK
+        let (policy, email) = ("daybook.co.uk/privacy/", "hello@daybook.co.uk")
+        #else
+        let (policy, email) = ("workstation.co.uk/en/privacy-policy", "privacy@workstation.co.uk")
+        #endif
+        XCTAssertEqual(Brand.house.privacyPolicy, policy)
+        XCTAssertEqual(Brand.house.privacyEmail, email)
+        XCTAssertTrue(AccountDeleteView.eraseAdvice.contains(email), "no dead-end \"contact support\"")
 
         let manifest = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
         let text = try String(contentsOf: manifest, encoding: .utf8)

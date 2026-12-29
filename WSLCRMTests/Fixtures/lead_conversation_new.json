@@ -1,0 +1,83 @@
+{
+  "success": true,
+  "data": {
+    "supplier_prices": [],
+    "now": {
+      "title": "Answer Jane",
+      "group": "todo",
+      "detail": "The AI wrote an answer for you to check.",
+      "button": "Read the AI’s answer",
+      "late": false,
+      "key": "answer",
+      "action": "reply",
+      "quote": "Can you price two NVIDIA DGX Spark and a rack kit? We need them by March."
+    },
+    "pass_on": {
+      "partners": true,
+      "portal": false
+    },
+    "can_work": true,
+    "reply": {
+      "to": "jane@l1s-buyer.net",
+      "from": null,
+      "phone": "07700 900123",
+      "draft": {
+        "subject": "Your GPU servers",
+        "body": "Hi Jane,\n\nThank you. We are getting prices and will send them today.",
+        "source": "first"
+      },
+      "thread_uuid": null,
+      "subject": "Your enquiry with Harbour Studio Ltd",
+      "via": "email",
+      "why_not": null
+    },
+    "items": [
+      {
+        "channel_label": "Website",
+        "kind": "message",
+        "at": "2026-12-18T09:01:07Z",
+        "side": "them",
+        "channel": "website",
+        "id": "lead-235bbc6b-3a02-4ca5-af7b-c50056f62317",
+        "text": "Can you price two NVIDIA DGX Spark and a rack kit? We need them by March."
+      }
+    ],
+    "journey": [
+      {
+        "state": "done",
+        "label": "Asked",
+        "key": "asked"
+      },
+      {
+        "state": "now",
+        "label": "Answered",
+        "key": "answered"
+      },
+      {
+        "state": "todo",
+        "label": "Price",
+        "key": "price"
+      },
+      {
+        "state": "todo",
+        "label": "Won",
+        "key": "won"
+      },
+      {
+        "state": "todo",
+        "label": "Ordered",
+        "key": "ordered"
+      },
+      {
+        "state": "todo",
+        "label": "Delivered",
+        "key": "delivered"
+      },
+      {
+        "state": "todo",
+        "label": "Paid",
+        "key": "paid"
+      }
+    ]
+  }
+}

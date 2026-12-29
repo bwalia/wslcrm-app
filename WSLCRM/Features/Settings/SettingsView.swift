@@ -90,6 +90,10 @@ struct SettingsView: View {
                 Text("On after you sign in. \(BrandStore.shared.brand.name) then asks for \(session.biometrics.displayName) when you open it or return after five minutes, instead of the password.")
             }
 
+            #if !DAYBOOK
+            SiriSettingsSection()
+            #endif
+
             PushSettingsSection()
 
             Section("About") {

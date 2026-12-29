@@ -86,6 +86,9 @@ struct CommandCenter: View {
         .environment(\.colorScheme, .dark)
         .onChange(of: focusRequest) { takeFocusRequest() }
         .task { takeFocusRequest() }
+        // A container: the box, Go and the suggestions keep their own identifiers (an identifier on a plain stack
+        // replaces its children's).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.command")
     }
 

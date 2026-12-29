@@ -651,22 +651,47 @@ struct ChatAgentTurn: Decodable, Hashable, Sendable {
     var role: String
     var content: String
     var actions: [ChatAgentAction]
+    /// What the reply opened or offers (a page, a record, or 2–4 choices), as on the website.
+    var action: AIAction?
+    /// Open `action` straight away: the person asked to go there (only for a turn that has just finished).
+    var open: Bool
+    /// Answers the assistant suggests: tapping one sends it.
+    var quickReplies: [String]
+    /// What it created or changed, each a record to open.
+    var done: [AIDoneItem]
+    /// Words the server wrote (unavailable, interrupted…), not the model's.
+    var server: Bool
 
     var isUser: Bool { role == "user" }
 
-    init(role: String, content: String, actions: [ChatAgentAction] = []) {
+    init(role: String, content: String, actions: [ChatAgentAction] = [], action: AIAction? = nil, open: Bool = false,
+         quickReplies: [String] = [], done: [AIDoneItem] = [], server: Bool = false) {
         self.role = role
         self.content = content
         self.actions = actions
+        self.action = action
+        self.open = open
+        self.quickReplies = quickReplies
+        self.done = done
+        self.server = server
     }
 
-    enum CodingKeys: String, CodingKey { case role, content, actions }
+    enum CodingKeys: String, CodingKey { case role, content, actions, action, open, quickReplies, done, server }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         role = c.decodeFlexibleString(forKey: .role) ?? "assistant"
         content = c.decodeFlexibleString(forKey: .content) ?? ""
         actions = c.decodeLossyArray(ChatAgentAction.self, forKey: .actions)
+        action = try? c.decodeIfPresent(AIAction.self, forKey: .action)
+        open = c.decodeFlexibleBool(forKey: .open) ?? false
+        var seen = Set<String>()
+        quickReplies = Array(c.decodeLossyArray(String.self, forKey: .quickReplies)
+            .compactMap { $0.trimmedOrNil }.filter { $0.count <= 80 }
+            .filter { seen.insert($0.lowercased()).inserted } // the same answer twice is one chip
+            .prefix(4))
+        done = Array(c.decodeLossyArray(AIDoneItem.self, forKey: .done).prefix(6))
+        server = c.decodeFlexibleBool(forKey: .server) ?? false
     }
 
     /// The actions worth showing as chips: everything but `ask_user` (that's the reply itself).
@@ -738,21 +763,22 @@ struct ChatAgentConversation: Decodable, Sendable {
     var status: Status
     var turns: [ChatAgentTurn]
     var scope: ChatAgentScope?
-    /// A delete (or another guarded action) the assistant is waiting on the person to confirm.
-    var pendingSummary: String?
-    /// The finished run created or changed data.
+    /// What the assistant is waiting on the person to confirm: one step, or several run in order by one OK.
+    var pending: ChatAgentPending?
+    /// The finished run created or changed data (after Confirm: the steps did, even while it carries on).
     var changed: Bool
 
+    var pendingSummary: String? { pending?.summary }
+
     enum CodingKeys: String, CodingKey { case runUuid, status, turns, scope, pending, changed }
-    private enum PendingKeys: String, CodingKey { case summary }
 
     init(runUuid: String? = nil, status: Status, turns: [ChatAgentTurn], scope: ChatAgentScope? = nil,
-         pendingSummary: String? = nil, changed: Bool = false) {
+         pending: ChatAgentPending? = nil, changed: Bool = false) {
         self.runUuid = runUuid
         self.status = status
         self.turns = turns
         self.scope = scope
-        self.pendingSummary = pendingSummary
+        self.pending = pending
         self.changed = changed
     }
 
@@ -762,9 +788,7 @@ struct ChatAgentConversation: Decodable, Sendable {
         status = c.decodeFlexibleString(forKey: .status).flatMap(Status.init(rawValue:)) ?? .idle
         turns = c.decodeLossyArray(ChatAgentTurn.self, forKey: .turns)
         scope = try? c.decodeIfPresent(ChatAgentScope.self, forKey: .scope)
-        if let pending = try? c.nestedContainer(keyedBy: PendingKeys.self, forKey: .pending) {
-            pendingSummary = pending.decodeFlexibleString(forKey: .summary)?.trimmedOrNil
-        }
+        pending = try? c.decodeIfPresent(ChatAgentPending.self, forKey: .pending)
         changed = c.decodeFlexibleBool(forKey: .changed) ?? false
     }
 }

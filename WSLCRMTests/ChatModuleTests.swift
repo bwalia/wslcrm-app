@@ -478,6 +478,16 @@ final class ChatModuleTests: XCTestCase {
         }
         XCTAssertEqual(ChatLinks.resolve(URL(string: "https://www.gov.uk/vat-rates")!, dashboardHost: host, menu: menu),
                        .external)
+
+        // Home (`/dashboard`) is on nearly every menu: it is not the page of every link under it. A record in an
+        // area the person doesn't have stays "not in the app", never a screen that fails on the server's check.
+        let withHome = AppMenu(sections: [AppMenu.Section(key: nil, title: nil, items: [
+            AppMenu.Item(key: "dashboard", name: "Dashboard", icon: nil, path: "/dashboard"),
+            AppMenu.Item(key: "shop", name: "Shop", icon: nil, path: "/dashboard/shop"),
+        ])], secondary: [])
+        let invoice = "/dashboard/invoices/0f8a0c2e-1111-2222-3333-444455556666"
+        XCTAssertEqual(ChatLinks.resolve(URL(string: invoice)!, dashboardHost: host, menu: withHome), .notInApp(invoice))
+        XCTAssertEqual(ChatLinks.menuItem(for: "/dashboard", in: withHome)?.key, "dashboard", "Home is still Home")
     }
 
     func testAChatPushOpensItsConversation() {
