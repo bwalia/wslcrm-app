@@ -1,0 +1,88 @@
+{
+  "data": {
+    "journey": [
+      {
+        "state": "done",
+        "key": "asked",
+        "label": "Asked"
+      },
+      {
+        "state": "now",
+        "key": "answered",
+        "label": "Answered"
+      },
+      {
+        "state": "todo",
+        "key": "price",
+        "label": "Price"
+      },
+      {
+        "state": "todo",
+        "key": "won",
+        "label": "Won"
+      },
+      {
+        "state": "todo",
+        "key": "ordered",
+        "label": "Ordered"
+      },
+      {
+        "state": "todo",
+        "key": "delivered",
+        "label": "Delivered"
+      },
+      {
+        "state": "todo",
+        "key": "paid",
+        "label": "Paid"
+      }
+    ],
+    "now": {
+      "late": false,
+      "title": "Email Bob",
+      "detail": "Nobody has been in touch yet.",
+      "button": "Email Bob",
+      "key": "first_contact",
+      "action": "reply",
+      "group": "todo"
+    },
+    "items": [
+      {
+        "error": null,
+        "side": "us",
+        "subject": "Re: Chairs for our office",
+        "send_after": "2026-12-18T09:01:53Z",
+        "kind": "message",
+        "channel_label": "Email",
+        "text": "Hi Bob, yes we can. Prices tomorrow.",
+        "outbox_uuid": "4aff0606-4a97-477f-b253-f45c5a7cb1bd",
+        "channel": "email",
+        "can_undo": true,
+        "status": "queued",
+        "at": "2026-12-18T09:01:43Z",
+        "id": "outbox-4aff0606-4a97-477f-b253-f45c5a7cb1bd"
+      }
+    ],
+    "supplier_prices": [],
+    "reply": {
+      "draft": {
+        "source": "first",
+        "status": "running"
+      },
+      "to": "bob@l1s-buyer.net",
+      "subject": "Re: Chairs for our office",
+      "phone": null,
+      "from": "sales@l1s-sink.net",
+      "why_not": null,
+      "undo_seconds": 10,
+      "thread_uuid": "thr-bob",
+      "via": "inbox"
+    },
+    "pass_on": {
+      "partners": true,
+      "portal": false
+    },
+    "can_work": true
+  },
+  "success": true
+}

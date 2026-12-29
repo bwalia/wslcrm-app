@@ -5,8 +5,14 @@ import SwiftUI
 /// action — call, email, WhatsApp, book a meeting, qualify, pass to a partner, convert, nurture, lost —
 /// with its meetings, referrals, what the shop and website saved, and the full timeline. The server decides
 /// who may do what (`lead.permissions`); the buttons follow it.
+///
+/// With a server that has the lead's conversation (OpsAPI leads one screen), the page is one place: the journey,
+/// "What to do now", the whole conversation and "Do it here" (Reply, Price, Suppliers, Pass on, Call, Order).
+/// An older server keeps the page as it was.
 struct LeadDetailView: View {
     let leadUuid: String
+    /// The "Do it here" tab to open on (a Today row's button); nil: the tab the next step needs.
+    private let initialTab: LeadDeskTab?
     @Environment(\.services) private var services
     @Environment(SessionStore.self) private var session
     @Environment(\.openURL) private var openURL
@@ -49,6 +55,18 @@ struct LeadDetailView: View {
     @State private var undoing: Int?
     /// The lead's notes and to-dos (shared with the full thread).
     @State private var notes: RecordNotesModel?
+    /// The conversation and "Do it here".
+    @State private var desk: LeadDeskModel
+    @State private var confirmingWon = false
+    /// Bumped to scroll the page to "Do it here".
+    @State private var scrollToDesk = 0
+    @State private var scrolledOnce = false
+
+    init(leadUuid: String, initialTab: LeadDeskTab? = nil) {
+        self.leadUuid = leadUuid
+        self.initialTab = initialTab
+        _desk = State(initialValue: LeadDeskModel(leadUuid: leadUuid, initialTab: initialTab))
+    }
 
     enum Sheet: Identifiable {
         case edit, call, step, meeting(LeadMeeting?), outcome(LeadMeeting), park(LeadStage), convert, assign
@@ -146,6 +164,15 @@ struct LeadDetailView: View {
                               onEmailed: { notice = $0 })
         }
         .quickLookPreview($reportURL)
+        .confirmationDialog("Did \(wonName) say yes?", isPresented: $confirmingWon, titleVisibility: .visible) {
+            Button("Yes, mark it as won") {
+                if let lead = state.value { Task { await markWon(lead) } }
+            }
+            .accessibilityIdentifier("lead.won.confirm")
+            Button("Not yet", role: .cancel) {}
+        } message: {
+            Text("The lead is marked as won. Next: order it, deliver it, send the invoice. This can't be undone here.")
+        }
         .alert("Cancel the meeting?", isPresented: Binding(get: { cancellingMeeting != nil },
                                                           set: { if !$0 { cancellingMeeting = nil } })) {
             TextField("Reason (optional)", text: $cancelReason)
@@ -172,7 +199,31 @@ struct LeadDetailView: View {
                 await load()
             }
         }
+        // The AI writing an answer, prices being read, an email waiting to go: the conversation checks back.
+        .task(id: desk.needsChecking) {
+            while desk.needsChecking, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled else { return }
+                await desk.load()
+            }
+        }
+        // A tab's own start: the price's items, the suppliers, the email signature.
+        .task(id: "\(desk.tab.rawValue)-\(desk.conversation != nil)") {
+            guard desk.conversation != nil, let lead = state.value, canWork(lead) else { return }
+            switch desk.tab {
+            case .price: await desk.loadPrice()
+            case .suppliers: await desk.loadSuppliers()
+            case .reply: await desk.prepareReplySignature()
+            default: break
+            }
+        }
     }
+
+    /// "Jane", for "Did Jane say yes?".
+    private var wonName: String { state.value?.firstName.nonEmpty ?? "the customer" }
+
+    /// The conversation, once the server has given it (nil on an older server: the page stays as it was).
+    private var conversation: LeadConversation? { desk.unavailable ? nil : desk.conversation }
 
     // MARK: Content
 
@@ -181,97 +232,203 @@ struct LeadDetailView: View {
     /// wide window (in the phone's list they keep their places among the work).
     private func content(_ lead: Lead) -> some View {
         let wide = sizeClass != .compact
-        return DetailPage(factsFirst: false) {
-            header(lead)
-            // On a phone, calling and emailing are the first rows under the name (big to tap).
-            if !wide { contactRows(lead) }
-        } main: {
-            if canWork(lead) { contactGuide(lead) }
-            if let notice {
-                DetailSection { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor) }
-            }
-            if let actionError { DetailSection { InlineErrorRow(error: actionError) } }
-            if !suggestions.isEmpty {
-                LeadSuggestionsSection(suggestions: suggestions, stageLabel: { stageName($0) }, canWork: canWork(lead)) {
-                    await decide($0, accept: $1, lead: lead)
+        let conversation = conversation
+        return ScrollViewReader { proxy in
+            DetailPage(factsFirst: false) {
+                header(lead, journey: conversation?.journey ?? [], oneScreen: conversation != nil)
+                if let conversation {
+                    // A wide window: what to do now, then the conversation beside "Do it here".
+                    if wide {
+                        if let now = conversation.now { nowCard(now, lead, conversation) }
+                        LeadDeskSplit {
+                            conversationSection(conversation, lead)
+                        } right: {
+                            if canWork(lead) { deskSection(lead) }
+                        }
+                    }
+                } else if !wide {
+                    // On a phone, calling and emailing are the first rows under the name (big to tap).
+                    contactRows(lead)
                 }
-            }
-            // A rule's or the AI's move that can still be undone: said here, not only at the end of the timeline.
-            if let move = latestAutoMove {
-                LeadAutoMoveSection(item: move, canUndo: canWork(lead), busy: undoing != nil) {
-                    if let id = move.historyId { Task { await undoMove(id, lead: lead) } }
+            } main: {
+                if let conversation, !wide, let now = conversation.now { nowCard(now, lead, conversation) }
+                if conversation == nil, canWork(lead) { contactGuide(lead) }
+                if let notice {
+                    DetailSection { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Tone.success.textColor) }
                 }
-            }
-            banners(lead)
-            if lead.isOpen, canWork(lead) { nextStep(lead) }
-            // Everything they've sent, from any channel, high up: a new WhatsApp is what you act on next.
-            if !messages.isEmpty { LeadMessagesSection(messages: messages) }
-            // What the team wrote about this prospect: right under the next step, not at the bottom.
-            if let notes { RecordNotesSection(model: notes) }
-            // From the win to the money, then what they want and the suppliers it went to.
-            if lead.order != nil || (LeadPermissions.showsConvert(lead.permissions, session.permissions)
-                                     && lead.stage != .lost && lead.stage != .nurture) {
-                LeadOrderSection(lead: lead, canWork: canWork(lead), compose: { sheet = .compose($0) },
-                                 editItems: { sheet = .items }, openInvoice: { openInvoice = $0 },
-                                 onLead: { await reload($0) })
-            }
-            if let items = lead.items {
-                LeadItemsSection(items: items, currency: lead.order?.currency ?? lead.currency ?? Formatters.defaultCurrency,
-                                 canWork: canWork(lead)) { sheet = .items }
-            }
-            if canWork(lead) || !lead.suppliersContacted.isEmpty {
-                LeadSuppliersSection(lead: lead, canWork: canWork(lead)) { sheet = .compose($0) }
-            }
-            // The Messages list already holds their words (the form's included); don't say it twice.
-            if messages.isEmpty { theirMessage(lead) }
-            ai(lead)
-            meetings(lead)
-            referrals(lead)
-            if !wide {
-                if canWork(lead) { manage(lead) }
-                details(lead)
-            }
-            qualification(lead)
-            LeadShopSections(metadata: lead.metadata)
-            // The lead's answers to the workspace's forms (as on the web's lead page).
-            WebFormRecordResponsesSection(items: formResponses)
-            if showsProperty, let propertyLead {
-                PDLeadPropertySection(lead: propertyLead,
-                                      canEdit: session.propertyDeals?.can(.update, .leads) ?? false,
-                                      canStartWorkflow: session.propertyDeals?.can(.create, .deals) ?? false,
-                                      edit: { sheet = .property(propertyLead) },
-                                      startWorkflow: { Task { await startPropertyWorkflow(propertyLead) } })
-            }
-            if !timeline.isEmpty { history }
-            if canWork(lead), session.permissions.can(.delete, .crmLeads), lead.stage != .converted {
-                DetailSection {
-                    DeleteButton(title: "Delete lead", message: "The lead and its planned steps are removed. This can’t be undone.") {
-                        do {
-                            try await services.leads.delete(lead.uuid)
-                            return true
-                        } catch {
-                            actionError = error.asAPIError
-                            return false
+                if let actionError { DetailSection { InlineErrorRow(error: actionError) } }
+                if !suggestions.isEmpty {
+                    LeadSuggestionsSection(suggestions: suggestions, stageLabel: { stageName($0) }, canWork: canWork(lead)) {
+                        await decide($0, accept: $1, lead: lead)
+                    }
+                }
+                // A rule's or the AI's move that can still be undone: said here, not only at the end of the timeline.
+                if let move = latestAutoMove {
+                    LeadAutoMoveSection(item: move, canUndo: canWork(lead), busy: undoing != nil) {
+                        if let id = move.historyId { Task { await undoMove(id, lead: lead) } }
+                    }
+                }
+                banners(lead)
+                if let conversation {
+                    // A phone: the conversation, then "Do it here" under it.
+                    if !wide {
+                        conversationSection(conversation, lead)
+                        if canWork(lead) { deskSection(lead) }
+                    }
+                    // A planned step (a call booked for Tuesday) still shows; "What to do now" covers the rest.
+                    if lead.isOpen, canWork(lead), lead.nextActionAt != nil { nextStep(lead) }
+                } else {
+                    if lead.isOpen, canWork(lead) { nextStep(lead) }
+                    // Everything they've sent, from any channel, high up: a new WhatsApp is what you act on next.
+                    if !messages.isEmpty { LeadMessagesSection(messages: messages) }
+                }
+                // What the team wrote about this prospect: right under the next step, not at the bottom.
+                if let notes { RecordNotesSection(model: notes) }
+                // From the win to the money (in "Do it here" when there's a conversation), then what they want and the
+                // suppliers it went to.
+                if showsOrder(lead), conversation == nil || !canWork(lead) {
+                    LeadOrderSection(lead: lead, canWork: canWork(lead), compose: { sheet = .compose($0) },
+                                     editItems: { sheet = .items }, openInvoice: { openInvoice = $0 },
+                                     onLead: { await reload($0) })
+                }
+                if let items = lead.items {
+                    LeadItemsSection(items: items, currency: lead.order?.currency ?? lead.currency ?? Formatters.defaultCurrency,
+                                     canWork: canWork(lead)) { sheet = .items }
+                }
+                if conversation == nil, canWork(lead) || !lead.suppliersContacted.isEmpty {
+                    LeadSuppliersSection(lead: lead, canWork: canWork(lead)) { sheet = .compose($0) }
+                }
+                // The Messages list (or the conversation) already holds their words; don't say it twice.
+                if conversation == nil, messages.isEmpty { theirMessage(lead) }
+                ai(lead)
+                meetings(lead)
+                referrals(lead)
+                if !wide {
+                    if canWork(lead) { manage(lead) }
+                    details(lead)
+                }
+                qualification(lead)
+                LeadShopSections(metadata: lead.metadata)
+                // The lead's answers to the workspace's forms (as on the web's lead page).
+                WebFormRecordResponsesSection(items: formResponses)
+                if showsProperty, let propertyLead {
+                    PDLeadPropertySection(lead: propertyLead,
+                                          canEdit: session.propertyDeals?.can(.update, .leads) ?? false,
+                                          canStartWorkflow: session.propertyDeals?.can(.create, .deals) ?? false,
+                                          edit: { sheet = .property(propertyLead) },
+                                          startWorkflow: { Task { await startPropertyWorkflow(propertyLead) } })
+                }
+                if !timeline.isEmpty { history }
+                if canWork(lead), session.permissions.can(.delete, .crmLeads), lead.stage != .converted {
+                    DetailSection {
+                        DeleteButton(title: "Delete lead", message: "The lead and its planned steps are removed. This can’t be undone.") {
+                            do {
+                                try await services.leads.delete(lead.uuid)
+                                return true
+                            } catch {
+                                actionError = error.asAPIError
+                                return false
+                            }
                         }
                     }
                 }
-            }
-            if !canWork(lead) {
-                DetailSection {
-                    Label("You can see this lead but not work on it. Ask a manager to give it to you.", systemImage: "person.fill.questionmark")
-                        .font(.wsSubheadline).foregroundStyle(.secondaryText)
+                if !canWork(lead) {
+                    DetailSection {
+                        Label("You can see this lead but not work on it. Ask a manager to give it to you.", systemImage: "person.fill.questionmark")
+                            .font(.wsSubheadline).foregroundStyle(.secondaryText)
+                    }
+                }
+            } side: {
+                if wide {
+                    if lead.phone != nil || lead.email != nil {
+                        DetailSection("Contact", systemImage: "person.crop.circle") { contactRows(lead) }
+                    }
+                    details(lead)
+                    if canWork(lead) { manage(lead) }
                 }
             }
-        } side: {
-            if wide {
-                if lead.phone != nil || lead.email != nil {
-                    DetailSection("Contact", systemImage: "person.crop.circle") { contactRows(lead) }
+            .disabled(busy)
+            .onChange(of: scrollToDesk) {
+                withAnimation(.easeOut(duration: 0.25)) {
+                    proxy.scrollTo(LeadDeskText.deskAnchor, anchor: .top)
                 }
-                details(lead)
-                if canWork(lead) { manage(lead) }
             }
         }
-        .disabled(busy)
+    }
+
+    // MARK: One screen
+
+    /// The order card's place: a won lead, or one that may be won here.
+    private func showsOrder(_ lead: Lead) -> Bool {
+        lead.order != nil || (LeadPermissions.showsConvert(lead.permissions, session.permissions)
+                              && lead.stage != .lost && lead.stage != .nurture)
+    }
+
+    /// "Do it here"'s tabs for this lead.
+    private func deskTabs(_ lead: Lead) -> [LeadDeskTab] {
+        var tabs: [LeadDeskTab] = [.reply]
+        if lead.stage != .converted { tabs += [.price, .suppliers] }
+        if lead.isOpen { tabs.append(.passOn) }
+        tabs.append(.call)
+        // Once they said yes: the order, delivery, invoice and payment (before that, "Jane said yes" is at the top).
+        if lead.order != nil { tabs.append(.order) }
+        return tabs
+    }
+
+    private func nowCard(_ now: LeadNow, _ lead: Lead, _ conversation: LeadConversation) -> some View {
+        LeadNowCard(now: now, canWork: canWork(lead), open: { tab in
+            desk.choose(tab)
+            scrollToDesk += 1
+        }, saidYes: saidYes(lead), remind: lead.isOpen ? { sheet = .step } : nil)
+    }
+
+    /// "Jane said yes": the only way to mark the win (asked first, no undo), while the lead is open, as on the web.
+    private func saidYes(_ lead: Lead) -> LeadNowCard.SaidYes? {
+        guard lead.isOpen, lead.stage != .converted, lead.order?.won != true else { return nil }
+        let first = lead.firstName.nonEmpty
+        return LeadNowCard.SaidYes(title: "\(first ?? "The customer") said yes",
+                                   allowed: LeadPermissions.showsConvert(lead.permissions, session.permissions)
+                                       && session.permissions.can(.update, .crmDeals),
+                                   firstName: first ?? "the customer") { confirmingWon = true }
+    }
+
+    private func conversationSection(_ conversation: LeadConversation, _ lead: Lead) -> some View {
+        LeadConversationSection(items: conversation.shown, firstName: lead.firstName.nonEmpty ?? "The customer",
+                                currency: lead.currency ?? Formatters.defaultCurrency, canWork: canWork(lead),
+                                model: desk, notice: { notice = $0 }, changed: { await reload(lead) })
+    }
+
+    private func deskSection(_ lead: Lead) -> some View {
+        LeadDeskSection(model: desk, lead: lead, tabs: deskTabs(lead), actions: deskActions(lead),
+                        order: LeadOrderSection(lead: lead, canWork: canWork(lead), compose: { sheet = .compose($0) },
+                                                editItems: { sheet = .items }, openInvoice: { openInvoice = $0 },
+                                                onLead: { await reload($0) }, bare: true, wonFromNowCard: true))
+    }
+
+    private func deskActions(_ lead: Lead) -> LeadDeskActions {
+        let canEdit = canWork(lead) && session.permissions.can(.update, .crmLeads) && lead.stage != .converted
+        let edit: (() -> Void)? = canEdit ? { sheet = .edit } : nil
+        let refer: (() -> Void)? = session.permissions.can(.update, .crmDeals) ? { sheet = .refer(partner: nil) } : nil
+        return LeadDeskActions(
+            editLead: edit,
+            editItems: { sheet = .items },
+            call: { dial(lead) },
+            logCall: { sheet = .call },
+            introduce: { sheet = .compose(LeadComposeStart(audience: .supplier, template: "builtin:supplier:introduce")) },
+            refer: refer,
+            notice: { notice = $0 },
+            changed: { await reload(lead) })
+    }
+
+    /// They said yes: the lead is won (a deal is made), and the order steps follow.
+    private func markWon(_ lead: Lead) async {
+        await act(notice: "Won. Well done. Ordering, delivery and payment are under Order.") {
+            try await services.leads.progress(lead.uuid, LeadProgressBody(step: "won"))
+        }
+        if state.value?.order != nil {
+            desk.choose(.order)
+            scrollToDesk += 1
+        }
     }
 
     /// A phone's rows are 44pt for thumbs; a card's rows are desktop rows (the card's own spacing between them).
@@ -283,10 +440,19 @@ struct LeadDetailView: View {
 
     private func stageLabel(_ stage: LeadStage) -> String { bundle?.stageLabels[stage.rawValue] ?? stage.label }
 
-    private func header(_ lead: Lead) -> some View {
+    /// `journey`: Asked → … → Paid from the conversation; empty on an older server (the stage track instead).
+    /// `oneScreen`: the page has "What to do now" and "Do it here", so the header keeps only what those don't have.
+    private func header(_ lead: Lead, journey: [LeadJourneyStep], oneScreen: Bool) -> some View {
         DetailHeader(lead.displayName, subtitle: headline(lead), avatar: .monogram(lead.displayName)) {
-            LeadStageTrack(stage: lead.stage, label: stageLabel)
+            if journey.isEmpty {
+                LeadStageTrack(stage: lead.stage, label: stageLabel)
+            } else {
+                LeadJourneyStrip(steps: journey)
+            }
             DetailChips {
+                if !journey.isEmpty {
+                    StatusBadge(text: stageLabel(lead.stage), systemImage: lead.stage.systemImage, tone: lead.stage.tone)
+                }
                 if let score = lead.aiScore {
                     StatusBadge(text: "AI score \(score)", systemImage: "sparkles", tone: score >= 70 ? .success : .neutral)
                 }
@@ -300,7 +466,7 @@ struct LeadDetailView: View {
                 ShopVipMark(email: lead.email)
             }
         } actions: {
-            if canWork(lead) { quickActions(lead) }
+            if canWork(lead) { quickActions(lead, oneScreen: oneScreen) }
         }
     }
 
@@ -468,16 +634,18 @@ struct LeadDetailView: View {
 
     /// The common actions, one tap each, as on the web's action bar: logging a call first, the rest beside it, the
     /// occasional ones under More.
-    private func quickActions(_ lead: Lead) -> some View {
+    /// With `oneScreen`, calling and emailing are under "Do it here" and the one strong button is in "What to do now",
+    /// so the header leaves them out.
+    private func quickActions(_ lead: Lead, oneScreen: Bool = false) -> some View {
         let whatsApp = LeadContact.whatsAppURL(phone: lead.phone, text: nil)
         let canRefer = session.permissions.can(.update, .crmDeals)
         return RecordActionBar(showsMore: true) {
-            if lead.stage != .converted {
+            if !oneScreen, lead.stage != .converted {
                 Button { sheet = .call } label: { Label("Log a call", systemImage: "phone.badge.checkmark") }
                     .buttonStyle(.action(prominent: true))
                     .accessibilityIdentifier("lead.action.call")
             }
-            if lead.email != nil {
+            if !oneScreen, lead.email != nil {
                 Button { sheet = .compose(LeadComposeStart()) } label: { Label("Email", systemImage: "envelope") }
                     .accessibilityIdentifier("lead.action.email")
             }
@@ -1021,6 +1189,7 @@ struct LeadDetailView: View {
                     try await services.leads.saveItems(lead.uuid, list)
                     notice = "Items saved."
                     await reload(try await services.leads.lead(lead.uuid))
+                    if desk.price != nil { await desk.loadPrice(force: true) }
                 }
             }
         case .qualify:
@@ -1156,13 +1325,35 @@ struct LeadDetailView: View {
 
     private func load() async {
         if state.value == nil { state = .loading }
+        desk.connect(services.leads)
+        // The conversation is fetched beside the lead and the page waits for both, so it opens as one screen
+        // (or as before on an older server) instead of changing shape under the person's finger.
+        let desk = desk
+        async let talk: Void = desk.load()
         do {
             let lead = try await services.leads.lead(leadUuid)
+            await talk
             state = .loaded(lead)
             timeline = (try? await services.leads.timeline(leadUuid)) ?? timeline
             await loadV2(leadUuid)
+            await scrollToDeskOnce()
         } catch {
             if state.value == nil { state = .failed(error.asAPIError) }
+        }
+    }
+
+    /// The conversation again (after an action or a reload of the lead).
+    private func loadDesk() async {
+        await desk.load()
+        await scrollToDeskOnce()
+    }
+
+    /// Opened from a Today row's button: the page goes down to that tab, once.
+    private func scrollToDeskOnce() async {
+        if initialTab != nil, !scrolledOnce, desk.conversation != nil {
+            scrolledOnce = true
+            try? await Task.sleep(for: .milliseconds(350))
+            scrollToDesk += 1
         }
     }
 
@@ -1216,6 +1407,7 @@ struct LeadDetailView: View {
         state = .loaded(full)
         timeline = (try? await services.leads.timeline(lead.uuid)) ?? timeline
         await loadV2(lead.uuid)
+        await loadDesk()
     }
 
     private func act(notice message: String? = nil, _ work: @escaping () async throws -> Lead) async {

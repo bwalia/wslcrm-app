@@ -1,0 +1,138 @@
+{
+ "practice": [
+  {
+   "text": "See each client's return and how far it has got.",
+   "opens": "tax_filing_requests"
+  },
+  {
+   "text": "See lines the AI sorted, each with a category and a short reason. Lines it wasn't sure about say why.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "Open Corner Cup Café to see its VAT.",
+   "opens": "tax_vat_clients"
+  },
+  {
+   "text": "See the steps to a tax return: connect HMRC, check the figures, then a person signs. Nothing is sent from a demo.",
+   "opens": "tax_file"
+  }
+ ],
+ "plumbers": [
+  {
+   "text": "Look through Dave's year: customer payments, card takings, materials and the van. Every line has a category and a short reason.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "Find the lines for Dave to check: a new tool, and an Amazon order with no detail.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "See the steps to a tax return: connect HMRC, check the figures, then a person signs. Nothing is sent from a demo.",
+   "opens": "tax_file"
+  }
+ ],
+ "electricians": [
+  {
+   "text": "Look through Kieran's year: jobs, materials and the van. Every line has a category and a short reason.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "Find the new SDS drill, flagged as equipment, and read why.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "See the steps to a tax return: connect HMRC, check the figures, then a person signs. Nothing is sent from a demo.",
+   "opens": "tax_file"
+  }
+ ],
+ "landlords": [
+  {
+   "text": "Look through Grace's year: rent, agent's fees, mortgages and repairs. Every line has a category and a short reason.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "Find the new kitchen, flagged for Grace: repair or improvement?",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "See the steps to a tax return: connect HMRC, check the figures, then a person signs. Nothing is sent from a demo.",
+   "opens": "tax_file"
+  }
+ ],
+ "drivers": [
+  {
+   "text": "Look through Ahmed's year: Uber and Bolt payouts, fuel, insurance and licences. Every line has a category and a short reason.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "Personal spending is kept out of the business figures.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "See the steps to a tax return: connect HMRC, check the figures, then a person signs. Nothing is sent from a demo.",
+   "opens": "tax_file"
+  }
+ ],
+ "riders": [
+  {
+   "text": "Look through Jake's year: payouts from three apps, fuel, insurance and kit. Every line has a category and a short reason.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "Everyday clothes are kept out of the business figures.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "See the steps to a tax return: connect HMRC, check the figures, then a person signs. Nothing is sent from a demo.",
+   "opens": "tax_file"
+  }
+ ],
+ "cleaners": [
+  {
+   "text": "Look through Maria's year: regular clients, supplies and travel. Every line has a category and a short reason.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "Find the commercial vacuum, flagged as equipment, and read why.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "See the steps to a tax return: connect HMRC, check the figures, then a person signs. Nothing is sent from a demo.",
+   "opens": "tax_file"
+  }
+ ],
+ "hairdressers": [
+  {
+   "text": "Look through Chloe's year: appointments, products and travel. Every line has a category and a short reason.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "Clothes shopping is kept out of the business figures.",
+   "opens": "tax_transactions"
+  },
+  {
+   "text": "See the steps to a tax return: connect HMRC, check the figures, then a person signs. Nothing is sent from a demo.",
+   "opens": "tax_file"
+  }
+ ],
+ "payroll": [
+  {
+   "text": "Open Corner Cup Café's November run. Each deduction shows how it was worked out.",
+   "opens": "payroll"
+  },
+  {
+   "text": "See an employee's own payslips: here you are Sam Rivers, one of the café's staff.",
+   "opens": "my_pay"
+  }
+ ],
+ "companies": [
+  {
+   "text": "Open Northgate Consulting and its year end: books, adjustments, allowances, losses and loans, then the computation.",
+   "opens": "corporation_tax"
+  },
+  {
+   "text": "Open Harbour Street Café to see capital allowances on the van and coffee machine. Filing Corporation Tax isn't available yet.",
+   "opens": "corporation_tax"
+  }
+ ]
+}

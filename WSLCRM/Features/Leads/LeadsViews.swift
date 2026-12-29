@@ -2,22 +2,23 @@ import SwiftUI
 
 // MARK: - Home
 
-/// Leads: totals, what needs doing today, then the pipeline (stage by stage), the full list with filters,
+/// Leads: Today (every lead's one next step), then the pipeline (stage by stage), the full list with filters,
 /// or the insights. Members see their own and unassigned leads; managers can switch to everyone's.
 struct LeadsHomeView: View {
     @Environment(\.services) private var services
     @Environment(SessionStore.self) private var session
-    @State private var view: Pane = .pipeline
+    @State private var view: Pane = .today
     @State private var creating = false
     @State private var bundle: LeadSettingsBundle?
     @State private var stats: LeadStats?
     @State private var reload = 0
 
     enum Pane: String, CaseIterable, Identifiable {
-        case pipeline, list, insights
+        case today, pipeline, list, insights
         var id: String { rawValue }
         var label: String {
             switch self {
+            case .today: "Today"
             case .pipeline: "Pipeline"
             case .list: "List"
             case .insights: "Insights"
@@ -30,6 +31,7 @@ struct LeadsHomeView: View {
     var body: some View {
         Group {
             switch view {
+            case .today: LeadsTodayPane(reload: reload) { view = .pipeline }
             case .pipeline: LeadsPipelinePane(bundle: bundle, stats: stats, reload: reload)
             case .list: LeadsBrowseView(bundle: bundle)
             case .insights: LeadInsightsView()
@@ -99,7 +101,11 @@ struct LeadsHomeView: View {
     }
 }
 
-struct LeadRoute: Hashable { let uuid: String }
+/// A lead to open; `tab`: the "Do it here" tab to open it on (from a Today row's button).
+struct LeadRoute: Hashable {
+    let uuid: String
+    var tab: LeadDeskTab?
+}
 
 /// Totals across every lead the person can see.
 private struct LeadStatsStrip: View {

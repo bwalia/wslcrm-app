@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "api": "https://demo-api.daybook.co.uk",
+  "resetMinutes": 30,
+  "email": "demo@daybook.co.uk",
+  "demos": [
+    {
+      "slug": "practice",
+      "title": "An accountancy practice and six clients",
+      "short": "Harbour & Lane Accountants, a fictional practice, with a landlord, a sole trader, a VAT-registered café, a CIS builder and more, at different stages of the 2025-26 tax year.",
+      "workspace": "Harbour & Lane Accountants",
+      "namespace": "daybook-demo",
+      "login": "demo@daybook.co.uk",
+      "tour": [
+        "Open Returns, then Filing requests, to see each client's return and how far it has got.",
+        "Open Books, then Transactions, to see lines the AI sorted, each with a category and a short reason.",
+        "Look for lines flagged for a person to check, and read why the AI wasn't sure.",
+        "Open Returns, then VAT clients, to see Corner Cup Café's VAT.",
+        "This is a demo, so you can look at everything but not change it."
+      ]
+    },
+    {
+      "slug": "plumbers",
+      "title": "A self-employed plumber",
+      "short": "Dave Wilson's year as a plumber, already sorted: customer payments and card takings in, materials, van, Gas Safe and insurance out, personal spending kept apart.",
+      "workspace": "Wilson Plumbing & Heating",
+      "namespace": "daybook-plumbers",
+      "login": "plumber@daybook.co.uk",
+      "tour": [
+        "Open Books, then Transactions. Look through Dave's year: every line has a category and a short reason.",
+        "Open the lines flagged for Dave to check: a new tool, and an Amazon order with no detail. Each says why the AI wasn't sure.",
+        "See what was kept out: personal shopping, transfers to savings and HMRC payments.",
+        "This is a demo, so you can look at everything but not change it."
+      ]
+    },
+    {
+      "slug": "electricians",
+      "title": "A self-employed electrician",
+      "short": "Kieran Walsh's year as an electrician: consumer units, EICRs and EV chargers in; wholesaler bills, NICEIC fees, van lease and training out.",
+      "workspace": "Walsh Electrical",
+      "namespace": "daybook-electricians",
+      "login": "electrician@daybook.co.uk",
+      "tour": [
+        "Open Books, then Transactions. Look through Kieran's year: every line has a category and a short reason.",
+        "Open the new SDS drill, flagged as equipment, and read why.",
+        "See personal spending, savings transfers and HMRC payments kept out of the business figures.",
+        "This is a demo, so you can look at everything but not change it."
+      ]
+    },
+    {
+      "slug": "landlords",
+      "title": "A landlord with three let homes",
+      "short": "Grace Bennett's three buy-to-let homes: rent direct and through an agent, agent fees, mortgage interest as the 20% tax credit, repairs and safety certificates.",
+      "workspace": "Bennett Property Lettings",
+      "namespace": "daybook-landlords",
+      "login": "landlord@daybook.co.uk",
+      "tour": [
+        "Open Books, then Transactions. Look through Grace's year: rent, agent's fees, mortgages and repairs, each with a category and a short reason.",
+        "See how the mortgage payments are treated: only the interest counts, as the 20% tax credit.",
+        "Open the new kitchen, flagged for Grace: repair or improvement?",
+        "This is a demo, so you can look at everything but not change it."
+      ]
+    },
+    {
+      "slug": "drivers",
+      "title": "A private hire driver (Uber and Bolt)",
+      "short": "Ahmed Rahman's year driving for Uber and Bolt: weekly payouts in; fuel, private hire insurance, PCO licences, servicing and congestion charges out.",
+      "workspace": "Ahmed Rahman Private Hire",
+      "namespace": "daybook-drivers",
+      "login": "driver@daybook.co.uk",
+      "tour": [
+        "Open Books, then Transactions. Look through Ahmed's year: Uber and Bolt payouts, fuel, insurance and licences, each with a category and a short reason.",
+        "See personal spending kept out of the business figures.",
+        "Open any line flagged for Ahmed to check, and read why the AI wasn't sure.",
+        "This is a demo, so you can look at everything but not change it."
+      ]
+    },
+    {
+      "slug": "riders",
+      "title": "A delivery rider (Deliveroo, Uber Eats, Amazon Flex)",
+      "short": "Jake Turner's year delivering on a moped: payouts from three apps in; fuel, insurance, servicing, a thermal bag and a phone mount out.",
+      "workspace": "Jake Turner Deliveries",
+      "namespace": "daybook-riders",
+      "login": "rider@daybook.co.uk",
+      "tour": [
+        "Open Books, then Transactions. Look through Jake's year: payouts from three apps, fuel, insurance and kit, each with a category and a short reason.",
+        "See everyday clothes kept out of the business figures.",
+        "Open any line flagged for Jake to check, and read why the AI wasn't sure.",
+        "This is a demo, so you can look at everything but not change it."
+      ]
+    },
+    {
+      "slug": "cleaners",
+      "title": "A self-employed cleaner",
+      "short": "Maria Santos's cleaning year: weekly home cleans, holiday-let changeovers and an office contract in; supplies, insurance, adverts and fuel out.",
+      "workspace": "Sparkle Home Cleaning",
+      "namespace": "daybook-cleaners",
+      "login": "cleaner@daybook.co.uk",
+      "tour": [
+        "Open Books, then Transactions. Look through Maria's year: every line has a category and a short reason.",
+        "Open the commercial vacuum, flagged as equipment, and read why.",
+        "See personal spending and savings transfers kept out of the business figures.",
+        "This is a demo, so you can look at everything but not change it."
+      ]
+    },
+    {
+      "slug": "hairdressers",
+      "title": "A mobile hairdresser",
+      "short": "Chloe Evans's year as a mobile hairdresser: SumUp takings, bridal parties and care-home visits in; colour, products, scissors, booking app and ads out.",
+      "workspace": "Chloe's Mobile Hair",
+      "namespace": "daybook-hairdressers",
+      "login": "hairdresser@daybook.co.uk",
+      "tour": [
+        "Open Books, then Transactions. Look through Chloe's year: every line has a category and a short reason.",
+        "See clothes shopping kept out of the business figures.",
+        "Open any line flagged for Chloe to check, and read why the AI wasn't sure.",
+        "This is a demo, so you can look at everything but not change it."
+      ]
+    },
+    {
+      "slug": "payroll",
+      "title": "A payroll bureau",
+      "short": "Harbour & Lane Payroll Bureau, a fictional practice running monthly payroll for three employer clients: a café with eight staff, a builder and a director-only company.",
+      "workspace": "Harbour & Lane Payroll Bureau",
+      "namespace": "daybook-payroll",
+      "login": "demo@daybook.co.uk",
+      "tour": [
+        "Home shows each employer, their next pay date and the pay runs waiting for approval.",
+        "Open Corner Cup Café's November run and review the lines. Each deduction shows how it was worked out.",
+        "Open an earlier, paid run to see its payslips.",
+        "Open My pay to see an employee's own payslips: here you are Sam Rivers, one of the café's staff.",
+        "This is a demo, so you can look at everything but not approve a run."
+      ]
+    },
+    {
+      "slug": "companies",
+      "title": "Limited company clients",
+      "short": "Harbour & Lane Accountants' limited company clients: year-end and Corporation Tax for a consultancy, a café and a dormant company.",
+      "workspace": "Harbour & Lane Accountants (companies)",
+      "namespace": "daybook-companies",
+      "login": "demo@daybook.co.uk",
+      "tour": [
+        "Home lists the companies and their next payment and filing dates.",
+        "Open Northgate Consulting and its year end: books, adjustments, allowances, losses and loans, then the computation.",
+        "On the computation, see marginal relief and the s455 charge on the director's loan, each with its working.",
+        "Open Harbour Street Café to see capital allowances on the van and coffee machine and the oven's disposal.",
+        "This is a demo, so you can look at everything but not approve a return. Filing Corporation Tax isn't available yet."
+      ]
+    }
+  ]
+}

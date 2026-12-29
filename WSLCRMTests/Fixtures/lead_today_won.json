@@ -1,0 +1,64 @@
+{
+  "data": {
+    "won": [
+      {
+        "ai_score": 80,
+        "now": {
+          "late": false,
+          "title": "Order from Boston Ltd",
+          "detail": "Jane said yes. Send the order with the same items.",
+          "button": "Email the order",
+          "key": "order",
+          "action": "order",
+          "group": "won"
+        },
+        "name": "Jane Doe",
+        "email": "jane@l1s-buyer.net",
+        "stage": "converted",
+        "phone": "07700 900123",
+        "owner_name": "Sam Seller",
+        "owner_user_uuid": "9bc94b2c-ac0f-4efa-b90c-787b3fd86097",
+        "uuid": "235bbc6b-3a02-4ca5-af7b-c50056f62317",
+        "stage_label": "Converted",
+        "source_label": "Website",
+        "company_name": "Acme Robotics",
+        "estimated_value": 7550,
+        "since": "2026-12-18T09:02:09Z"
+      }
+    ],
+    "waiting": [
+      {
+        "ai_score": 80,
+        "now": {
+          "key": "wait_customer",
+          "late": false,
+          "title": "Waiting for Bob",
+          "detail": "You answered less than an hour ago. Next: Call Bob Chairs.",
+          "group": "waiting"
+        },
+        "name": "Bob Chairs",
+        "email": "bob@l1s-buyer.net",
+        "stage": "new",
+        "phone": null,
+        "owner_name": null,
+        "owner_user_uuid": null,
+        "uuid": "7686f663-dfd1-4b35-8420-d855e3224923",
+        "stage_label": "New",
+        "source_label": "Email",
+        "company_name": null,
+        "estimated_value": 8000,
+        "since": "2026-12-18T10:01:00Z"
+      }
+    ],
+    "todo": [],
+    "currency": "GBP",
+    "more": false,
+    "counts": {
+      "todo": 0,
+      "won": 1,
+      "closed": 0,
+      "waiting": 1
+    }
+  },
+  "success": true
+}

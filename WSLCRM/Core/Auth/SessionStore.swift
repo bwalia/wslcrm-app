@@ -66,6 +66,10 @@ final class SessionStore {
     @ObservationIgnored var willSignOut: (() async -> Void)?
 
     private static let selectedWorkspaceKey = "selectedWorkspaceUuid"
+    /// The workspace opened last, for a Siri command that starts the app without opening it.
+    static func savedWorkspaceUuid(in defaults: UserDefaults = .standard) -> String? {
+        defaults.string(forKey: selectedWorkspaceKey)
+    }
     private static let lastIdentifierKey = "lastSignInIdentifier"
     private static let sessionCacheNamespace = "_session"
     private static let supplierCacheKey = "supplier-login"
@@ -463,6 +467,7 @@ final class SessionStore {
         let refreshToken = await client.currentRefreshToken
         await auth.logout(refreshToken: refreshToken)
         await endLocalSession()
+        defaults.removeObject(forKey: SiriAccess.key)
         signedOutReason = nil
     }
 

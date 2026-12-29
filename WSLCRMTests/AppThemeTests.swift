@@ -49,10 +49,12 @@ final class AppThemeTests: XCTestCase {
         XCTAssertEqual(ThemeStore(defaults: defaults, directory: directory).logo, .house)
     }
 
+    #if !DAYBOOK // Daybook has one icon (DaybookTests).
     func testIconsMatchTheBundledAlternatives() {
         let names = AppIconChoice.all.compactMap(\.iconName)
         XCTAssertEqual(names, ["AppIcon-Ocean", "AppIcon-Forest", "AppIcon-Sunset", "AppIcon-Violet", "AppIcon-Graphite"],
                        "these are ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES in project.yml")
         XCTAssertNil(AppIconChoice.all.first?.iconName, "the first is the primary Workstation icon")
     }
+    #endif
 }

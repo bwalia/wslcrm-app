@@ -68,25 +68,34 @@ struct ThemeAccent: Identifiable, Hashable, Sendable {
 
     /// Resolved at draw time, so a colour change reaches screens as they redraw.
     func fillUIColor(_ traits: UITraitCollection) -> UIColor {
-        if isHouse { return (UIColor(named: "AccentColor-Fill") ?? fill.uiColor).resolvedColor(with: traits) }
+        if isHouse { return (UIColor(named: Self.house + "-Fill") ?? fill.uiColor).resolvedColor(with: traits) }
         return traits.userInterfaceStyle == .dark ? fillDark.uiColor : fill.uiColor
     }
 
     func textUIColor(_ traits: UITraitCollection) -> UIColor {
-        if isHouse { return (UIColor(named: "AccentColor-Text") ?? text.uiColor).resolvedColor(with: traits) }
+        if isHouse { return (UIColor(named: Self.house + "-Text") ?? text.uiColor).resolvedColor(with: traits) }
         return traits.userInterfaceStyle == .dark ? textDark.uiColor : text.uiColor
     }
 
     /// The house theme names the asset catalog's accent: `.accentColor(nil)` falls back to system blue on iOS.
-    var tint: Color? { isHouse ? Color("AccentColor") : Color(uiColor: dynamic(accent, accentDark)) }
-    var fillColor: Color { isHouse ? Color("AccentColor-Fill") : Color(uiColor: dynamic(fill, fillDark)) }
-    var textColor: Color { isHouse ? Color("AccentColor-Text") : Color(uiColor: dynamic(text, textDark)) }
+    var tint: Color? { isHouse ? Color(Self.house) : Color(uiColor: dynamic(accent, accentDark)) }
+    var fillColor: Color { isHouse ? Color(Self.house + "-Fill") : Color(uiColor: dynamic(fill, fillDark)) }
+    var textColor: Color { isHouse ? Color(Self.house + "-Text") : Color(uiColor: dynamic(text, textDark)) }
     /// For swatches and icon previews.
     var swatch: Color { Color(uiColor: dynamic(accent, accentDark)) }
 
+    /// The build's own colour set (`BRAND_ACCENT_COLOR`), with `-Fill` and `-Text` beside it.
+    private static let house = Brand.house.accentColorName
+
+    #if DAYBOOK
+    static let workstation = ThemeAccent(id: "workstation", name: "Daybook", isHouse: true,
+                                         accent: RGB(0x1D3A5F), accentDark: RGB(0x8FB3E0), fill: RGB(0x1D3A5F),
+                                         fillDark: RGB(0x274B78), text: RGB(0x1D3A5F), textDark: RGB(0x8FB3E0))
+    #else
     static let workstation = ThemeAccent(id: "workstation", name: "Workstation", isHouse: true,
                                          accent: RGB(0xE6003F), accentDark: RGB(0xFF6088), fill: RGB(0xC20035),
                                          fillDark: RGB(0xE6003F), text: RGB(0xC20035), textDark: RGB(0xFF6088))
+    #endif
     static let ocean = ThemeAccent(id: "ocean", name: "Ocean", isHouse: false,
                                    accent: RGB(0x2563EB), accentDark: RGB(0x60A5FA), fill: RGB(0x1D4ED8),
                                    fillDark: RGB(0x2563EB), text: RGB(0x1D4ED8), textDark: RGB(0x93C5FD))
@@ -121,6 +130,9 @@ struct AppIconChoice: Identifiable, Hashable, Sendable {
     let accent: ThemeAccent
     var id: String { iconName ?? "primary" }
 
+    #if DAYBOOK // The other icons are Workstation's.
+    static let all: [AppIconChoice] = [AppIconChoice(iconName: nil, name: "Daybook", accent: .workstation)]
+    #else
     static let all: [AppIconChoice] = [
         AppIconChoice(iconName: nil, name: "Workstation", accent: .workstation),
         AppIconChoice(iconName: "AppIcon-Ocean", name: "Ocean", accent: .ocean),
@@ -129,6 +141,7 @@ struct AppIconChoice: Identifiable, Hashable, Sendable {
         AppIconChoice(iconName: "AppIcon-Violet", name: "Violet", accent: .violet),
         AppIconChoice(iconName: "AppIcon-Graphite", name: "Graphite", accent: .graphite),
     ]
+    #endif
 }
 
 /// Which logo the app shows (sign-in, Home, the navigation bar).
@@ -144,7 +157,7 @@ enum LogoChoice: String, CaseIterable, Identifiable, Sendable {
     var label: String {
         switch self {
         case .workspace: "My workspace's logo"
-        case .house: "Workstation logo"
+        case .house: "\(ThemeAccent.workstation.name) logo"
         case .custom: "My own picture"
         }
     }
@@ -398,7 +411,7 @@ struct AppearanceSettingsView: View {
         .confirmationDialog("Go back to the standard look?", isPresented: $confirmingReset, titleVisibility: .visible) {
             Button("Use the standard look", role: .destructive) { Task { await theme.resetAll() } }
         } message: {
-            Text("Light or dark follows your phone, the colour, icon and logo go back to Workstation's.")
+            Text("Light or dark follows your phone, the colour, icon and logo go back to \(ThemeAccent.workstation.name)'s.")
         }
     }
 

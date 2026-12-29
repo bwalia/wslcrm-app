@@ -3,9 +3,15 @@ import SwiftUI
 @main
 struct WSLCRMApp: App {
     @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
-    @State private var environment = AppEnvironment.live()
+    @State private var environment: AppEnvironment
 
     init() {
+        let environment = AppEnvironment.live()
+        _environment = State(initialValue: environment)
+        #if !DAYBOOK
+        // Siri can start the app with no window: the commands use this same environment.
+        SiriSession.environment = environment
+        #endif
         BrandFont.register()
     }
 
@@ -13,7 +19,7 @@ struct WSLCRMApp: App {
         let environment = environment
         let appDelegate = appDelegate
         WindowGroup {
-            RootView()
+            AppRoot()
                 .modifier(BrandBodyFont())
                 .modifier(ThemeModifier())
                 .environment(appDelegate.router)
@@ -30,6 +36,17 @@ struct WSLCRMApp: App {
         }
         #if targetEnvironment(macCatalyst)
         .commands { MacCommands() }
+        #endif
+    }
+}
+
+/// The person's own session, or in Daybook the demo they opened over it.
+private struct AppRoot: View {
+    var body: some View {
+        #if DAYBOOK
+        DaybookRootView()
+        #else
+        RootView()
         #endif
     }
 }
