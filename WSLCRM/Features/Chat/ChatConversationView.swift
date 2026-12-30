@@ -393,7 +393,7 @@ struct ChatConversationView: View {
                 Task { await model.submit() }
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .hidesBottomBar()
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(model.channel.title)
         .toolbar {
@@ -814,7 +814,7 @@ struct ChatThreadView: View {
                 Task { await model.submit() }
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .hidesBottomBar()
         .navigationTitle("Replies")
         .navigationBarTitleDisplayMode(.inline)
         .chatFilePreview(model.opener)

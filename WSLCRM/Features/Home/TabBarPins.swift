@@ -1,17 +1,18 @@
 import SwiftUI
 
 /// A shortcut the person pinned to the tab bar: one of their work areas, or any app (server menu key).
-/// Home and Apps are always on the tab bar; these fill the three places between them.
+/// Home, the AI (in the middle) and Apps are always on the tab bar; these fill the places between them.
 enum TabPin: Hashable, Sendable {
     case hub(NavigationPolicy.Home)
     case app(String)
 
-    /// Three between Home and Apps on a phone's tab bar; the Mac's sidebar has room for more.
-    static var limit: Int {
+    /// How many there is room for. A phone's tab bar holds five: Home, Apps, and three shortcuts, or two with the AI in
+    /// the middle. The Mac's sidebar has room for more.
+    static func places(withAssistant: Bool) -> Int {
         #if targetEnvironment(macCatalyst)
         8
         #else
-        3
+        withAssistant ? 2 : 3
         #endif
     }
 
@@ -49,22 +50,49 @@ struct TabSlot: Identifiable, Hashable {
 }
 
 enum TabBarLayout {
-    /// The three places between Home and Apps: the person's pins (those still available to them in
-    /// this workspace), or — when they pinned nothing — their busiest work areas.
+    /// The places between Home and Apps: the person's pins (those still available to them in this workspace), or, when
+    /// they pinned nothing, their busiest work areas. With the AI in the middle there is always the same number on each
+    /// side of it, so it stays the middle.
     static func slots(policy: NavigationPolicy, catalog: AppCatalog, pins: [TabPin]?) -> [TabSlot] {
+        let shown = chosen(policy: policy, catalog: catalog, pins: pins)
+        guard policy.showsAssistantTab, !shown.count.isMultiple(of: 2) else { return shown }
+        // One on its own: the next thing they use sits on the other side. With nothing else to show, it stays on Home.
+        guard let other = next(besides: shown.map(\.pin), policy: policy, catalog: catalog) else { return [] }
+        return shown + [other]
+    }
+
+    /// The next work area, else the first app, that isn't one of `taken`.
+    static func next(besides taken: [TabPin], policy: NavigationPolicy, catalog: AppCatalog) -> TabSlot? {
+        if let hub = policy.ordered.first(where: { !taken.contains(.hub($0)) && !taken.contains(.app($0.menuKey ?? "")) }) {
+            return TabSlot(pin: .hub(hub), title: hub.title, systemImage: hub.systemImage)
+        }
+        // An area's hub and its app are the same place, and the AI has its own.
+        let shown = Set(taken.compactMap { pin -> String? in
+            switch pin {
+            case .hub(let hub): hub.menuKey
+            case .app(let key): key
+            }
+        }).union(policy.ordered.compactMap(\.menuKey)).union([AppMenu.aiChatKey])
+        return catalog.groups.lazy.flatMap(\.entries)
+            .first { !shown.contains($0.key) && NativeModules.destination(forKey: $0.key) != nil }
+            .map { TabSlot(pin: .app($0.key), title: shortTitle($0.name), systemImage: $0.systemImage) }
+    }
+
+    private static func chosen(policy: NavigationPolicy, catalog: AppCatalog, pins: [TabPin]?) -> [TabSlot] {
+        let places = TabPin.places(withAssistant: policy.showsAssistantTab)
         let entries = Dictionary(catalog.groups.flatMap(\.entries).map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         #if DAYBOOK
         // Nothing pinned: the returns first, then what else this workspace has.
         if pins?.isEmpty ?? true {
-            let usual = slots(policy: policy, catalog: catalog, pins: DaybookTabs.usual)
+            let usual = chosen(policy: policy, catalog: catalog, pins: DaybookTabs.usual)
             if !usual.isEmpty { return usual }
         }
         #endif
         guard let pins, !pins.isEmpty else {
-            return policy.tabs.map { TabSlot(pin: .hub($0), title: $0.title, systemImage: $0.systemImage) }
+            return policy.tabs.prefix(places).map { TabSlot(pin: .hub($0), title: $0.title, systemImage: $0.systemImage) }
         }
         var slots: [TabSlot] = []
-        for pin in pins where slots.count < TabPin.limit {
+        for pin in pins where slots.count < places {
             switch pin {
             case .hub(let hub) where policy.available.contains(hub):
                 slots.append(TabSlot(pin: pin, title: hub.title, systemImage: hub.systemImage))
@@ -98,7 +126,7 @@ struct HubScreenRoute: Hashable {
 
 // MARK: - Settings › Tab bar
 
-/// Pin up to three shortcuts between Home and Apps: work areas or any app.
+/// Pin shortcuts between Home and Apps, one each side of the AI: work areas or any app.
 struct TabBarSettingsView: View {
     @Environment(SessionStore.self) private var session
     @State private var pins: [TabPin] = []
@@ -108,6 +136,7 @@ struct TabBarSettingsView: View {
         let policy = NavigationPolicy(session: session)
         let catalog = AppCatalog(menu: session.menu)
         let candidates = Self.candidates(policy: policy, catalog: catalog)
+        let places = TabPin.places(withAssistant: policy.showsAssistantTab)
         List {
             Section {
                 // The Mac pins to the top of its sidebar: no Home/Apps around them, and nothing until something is pinned.
@@ -128,16 +157,26 @@ struct TabBarSettingsView: View {
                                 .accessibilityIdentifier("tabBar.pinned.\(pin.storageKey)")
                         }
                     }
-                    .onMove { pins.move(fromOffsets: $0, toOffset: $1); save() }
-                    .onDelete { pins.remove(atOffsets: $0); save() }
+                    .onMove { pins.move(fromOffsets: $0, toOffset: $1); save(places) }
+                    .onDelete { pins.remove(atOffsets: $0); save(places) }
+                    // Only one pinned: what the bar puts on the other side of the AI.
+                    if policy.showsAssistantTab,
+                       let added = TabBarLayout.slots(policy: policy, catalog: catalog, pins: pins).first(where: { !pins.contains($0.pin) }) {
+                        Label("\(added.title) (automatic)", systemImage: added.systemImage).foregroundStyle(.secondaryText)
+                            .accessibilityIdentifier("tabBar.added")
+                    }
                 }
                 if !MacSupport.isMac { Label("Apps", systemImage: "square.grid.2x2").foregroundStyle(.secondaryText) }
             } header: {
                 Text(MacSupport.isMac ? "Pinned in the sidebar" : "Your tab bar")
             } footer: {
-                Text(MacSupport.isMac
-                     ? "Up to \(TabPin.limit), at the top of the sidebar. Drag to reorder, swipe to remove."
-                     : "Home and Apps are always there. Pin up to \(TabPin.limit) shortcuts in between; drag to reorder, swipe to remove.")
+                if MacSupport.isMac {
+                    Text("Up to \(places), at the top of the sidebar. Drag to reorder, swipe to remove.")
+                } else if policy.showsAssistantTab {
+                    Text("Home, the AI in the middle, and Apps are always there. Pin up to \(places) shortcuts, one each side of the AI; drag to reorder, swipe to remove.")
+                } else {
+                    Text("Home and Apps are always there. Pin up to \(places) shortcuts in between; drag to reorder, swipe to remove.")
+                }
             }
 
             ForEach(Self.sections(candidates), id: \.title) { section in
@@ -145,7 +184,7 @@ struct TabBarSettingsView: View {
                     ForEach(section.items) { candidate in
                         let pinned = pins.contains(candidate.pin)
                         Button {
-                            toggle(candidate.pin)
+                            toggle(candidate.pin, places)
                         } label: {
                             HStack {
                                 Label(candidate.title, systemImage: candidate.systemImage).foregroundStyle(.primary)
@@ -156,7 +195,7 @@ struct TabBarSettingsView: View {
                             }
                         }
                         .frame(minHeight: 44)
-                        .disabled(!pinned && pins.count >= TabPin.limit)
+                        .disabled(!pinned && pins.count >= places)
                         .accessibilityIdentifier("tabBar.option.\(candidate.pin.storageKey)")
                     }
                 }
@@ -166,7 +205,7 @@ struct TabBarSettingsView: View {
                 Section {
                     Button("Go back to automatic") {
                         pins = []
-                        save()
+                        save(places)
                     }
                     .accessibilityIdentifier("tabBar.automatic")
                 }
@@ -178,21 +217,23 @@ struct TabBarSettingsView: View {
         .onAppear {
             guard !prepared else { return }
             prepared = true
-            pins = HomePreferences.shared.pins ?? []
+            // Those the bar shows: not ones they can't open any more, nor more than fit.
+            let open = Set(candidates.map(\.pin))
+            pins = Array((HomePreferences.shared.pins ?? []).filter(open.contains).prefix(places))
         }
     }
 
-    private func toggle(_ pin: TabPin) {
+    private func toggle(_ pin: TabPin, _ places: Int) {
         if let index = pins.firstIndex(of: pin) {
             pins.remove(at: index)
-        } else if pins.count < TabPin.limit {
+        } else if pins.count < places {
             pins.append(pin)
         }
-        save()
+        save(places)
     }
 
-    private func save() {
-        HomePreferences.shared.setPins(pins.isEmpty ? nil : pins)
+    private func save(_ places: Int) {
+        HomePreferences.shared.setPins(pins.isEmpty ? nil : pins, places: places)
     }
 
     struct Candidate: Identifiable, Hashable {
@@ -235,21 +276,30 @@ struct PinToTabBarButton: View {
 
     var body: some View {
         let preferences = HomePreferences.shared
+        let policy = NavigationPolicy(session: session)
+        let catalog = AppCatalog(menu: session.menu)
         // The Mac's sidebar shows only what was pinned; a phone's tab bar is automatic until something is.
         let current = MacSupport.isMac ? (preferences.pins ?? [])
-            : TabBarLayout.slots(policy: NavigationPolicy(session: session), catalog: AppCatalog(menu: session.menu),
-                                 pins: preferences.pins).map(\.pin)
+            : TabBarLayout.slots(policy: policy, catalog: catalog, pins: preferences.pins).map(\.pin)
+        let places = TabPin.places(withAssistant: policy.showsAssistantTab)
         let pinned = current.contains(pin)
+        // One each side of the AI: something else takes the place of the one taken off.
+        let replacement = pinned && policy.showsAssistantTab
+            ? TabBarLayout.next(besides: current, policy: policy, catalog: catalog) : nil
         let place = MacSupport.isMac ? "sidebar" : "tab bar"
-        Button {
-            // From automatic, the bar keeps what it shows now and this replaces the last place.
-            preferences.togglePin(pin, current: current)
-        } label: {
-            if pinned {
-                Label(MacSupport.isMac ? "Unpin" : "Remove from tab bar", systemImage: "pin.slash")
-            } else {
-                Label(current.count >= TabPin.limit ? "Pin to \(place) (replaces \(lastTitle(current)))" : "Pin to \(place)",
-                      systemImage: "pin")
+        // Nothing to put in its place: taking it off would only bring it back.
+        if !(pinned && policy.showsAssistantTab && replacement == nil) {
+            Button {
+                // From automatic, the bar keeps what it shows now and this replaces the last place.
+                preferences.togglePin(pin, current: current, places: places, replacement: replacement?.pin)
+            } label: {
+                if pinned {
+                    Label(MacSupport.isMac ? "Unpin" : replacement.map { "Remove from tab bar (\($0.title) takes its place)" }
+                          ?? "Remove from tab bar", systemImage: "pin.slash")
+                } else {
+                    Label(current.count >= places ? "Pin to \(place) (replaces \(lastTitle(current)))" : "Pin to \(place)",
+                          systemImage: "pin")
+                }
             }
         }
     }

@@ -149,7 +149,7 @@ final class MenuTests: XCTestCase {
                                      menuKeys: ["field_service_visits", "chat", "projects"])
         let engineer = NavigationPolicy(permissions: withChat, isEngineerRole: true)
         XCTAssertEqual(engineer.tabs, [.myWork, .tasks], "their own work first, then their project cards")
-        XCTAssertFalse(engineer.tabs.contains(.ai), "the AI opens over the app from Home and Apps")
+        XCTAssertFalse(engineer.tabs.contains(.ai), "the AI has its own button in the middle of the bar")
         XCTAssertFalse(engineer.tabs.contains(.projects), "projects are a native screen in Apps")
     }
 

@@ -269,7 +269,7 @@ private struct ChatAssistantScreen: View {
                 ProgressView()
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .hidesBottomBar()
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if model == nil { model = ChatAssistantModel(path: route.path, api: ChatAPI(client: services.client)) }
