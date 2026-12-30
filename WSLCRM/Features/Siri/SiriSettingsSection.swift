@@ -21,8 +21,8 @@ struct SiriSettingsSection: View {
                 // iOS keeps a Siri switch for each app in Shortcuts. While it's off, Siri answers every phrase with "hasn't
                 // added support for that" (developer.apple.com/forums/thread/794162). An app can't read or change it.
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("If Siri says \(appName) hasn't added support, tap below and check that Siri is turned on for "
-                         + "the app. Then say one of these, word for word.")
+                    Text("If Siri says \(appName) hasn't added support, tap below. In Shortcuts, tap \(appName), then ⓘ, "
+                         + "and turn Siri on. Then say one of the lines above, word for word.")
                         .foregroundStyle(.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                     ShortcutsLink()

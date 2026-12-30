@@ -12,9 +12,9 @@ Siri is on the car's screen in CarPlay, so they are meant to work there too. Tha
 - Apple needs the app's name in the phrase, and a phrase can't hold a free name or time. That is why Siri asks for
   them. "Remind me to call Norris" on its own goes to Apple's Reminders.
 - **"Workstation CRM hasn't added support for that with Siri"** means one of two things. Either the app's Siri switch is
-  off: open Settings › Siri in the app, tap the Shortcuts button and turn on Siri there (Siri may also offer it when a
-  phrase is said with the app open). Or the words weren't one of the phrases in `WorkstationShortcuts`: Siri takes only
-  those. iOS gives an app no way to read or turn on that switch.
+  off: open Settings › Siri in the app, tap the Shortcuts button, tap the app under Apps, then ⓘ, and turn Siri on.
+  Siri may also offer it when a phrase is said with the app open. Or the words weren't one of the phrases in
+  `WorkstationShortcuts`: Siri takes only those. iOS gives an app no way to read or turn on that switch.
 - **Who can use it:** Settings › Siri. Never, when the device is unlocked (the default), or even when it's locked
   (for driving). It goes back to the default at sign-out.
 - **What it may do** is what the person's role allows: the same server routes as the Leads screens. No AI is used.
