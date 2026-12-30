@@ -48,7 +48,11 @@ final class DictationUITests: XCTestCase {
         XCTAssertEqual(composer.value as? String, "Show me today's", "it is typed as it is heard")
         shot("mic-listening")
         mic.tap()
-        XCTAssertTrue(app.staticTexts["Show me today's leads"].waitForExistence(timeout: 10), "sent with the last word")
+        // The server repeats what it was sent, and answers.
+        let answer = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "2 new leads today")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 20), "answered")
+        let sent = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Show me today's leads")).firstMatch
+        XCTAssertTrue(sent.exists, "sent with the last word")
         shot("mic-sent")
     }
 
