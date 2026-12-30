@@ -59,10 +59,11 @@ enum BrandFont {
         .custom(face.rawValue, size: (size * platformScale).rounded(), relativeTo: style)
     }
 
-    static func uiFont(_ face: Face, size: CGFloat, style: UIFont.TextStyle) -> UIFont {
+    static func uiFont(_ face: Face, size: CGFloat, style: UIFont.TextStyle, largest: CGFloat? = nil) -> UIFont {
         let scaled = (size * platformScale).rounded()
         let base = UIFont(name: face.rawValue, size: scaled) ?? .systemFont(ofSize: scaled)
-        return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
+        let metrics = UIFontMetrics(forTextStyle: style)
+        return largest.map { metrics.scaledFont(for: base, maximumPointSize: $0) } ?? metrics.scaledFont(for: base)
     }
 }
 
@@ -89,6 +90,10 @@ extension Font {
 /// UIKit chrome SwiftUI doesn't style itself: navigation bar titles and the tab bar.
 @MainActor
 enum BrandAppearance {
+    /// The names on the tab bar before iOS 26, which uses its own. They grow a little with the person's text size; past
+    /// this they would run into each other (press and hold a tab to see it large, as in Apple's own apps).
+    static let tabFont = BrandFont.uiFont(.medium, size: 10, style: .caption2, largest: 12)
+
     static func apply() {
         let large = BrandFont.uiFont(.display, size: 30, style: .largeTitle)
         let inline = BrandFont.uiFont(.semibold, size: 17, style: .headline)
@@ -99,9 +104,8 @@ enum BrandAppearance {
         let barButton = BrandFont.uiFont(.medium, size: 17, style: .body)
         UIBarButtonItem.appearance().setTitleTextAttributes([.font: barButton], for: .normal)
 
-        let tab = BrandFont.uiFont(.medium, size: 10, style: .caption2)
-        UITabBarItem.appearance().setTitleTextAttributes([.font: tab], for: .normal)
-        UITabBarItem.appearance().setTitleTextAttributes([.font: tab], for: .selected)
+        UITabBarItem.appearance().setTitleTextAttributes([.font: tabFont], for: .normal)
+        UITabBarItem.appearance().setTitleTextAttributes([.font: tabFont], for: .selected)
 
         UISegmentedControl.appearance().setTitleTextAttributes(
             [.font: BrandFont.uiFont(.medium, size: 13, style: .footnote)], for: .normal)

@@ -46,7 +46,11 @@ final class AssistantTabUITests: XCTestCase {
         XCTAssertEqual(labels.first, "Home")
         XCTAssertEqual(labels[2], "Ask AI", "in the middle: \(labels)")
         XCTAssertEqual(labels.last, "Apps")
-        XCTAssertEqual(ai.frame.midX, app.frame.midX, accuracy: 6)
+        XCTAssertEqual(ai.frame.midX, app.frame.midX, accuracy: 12, "its own tab is under the round button")
+        // From iOS 26 tabs overlap when space is short: more than this and Home's highlight colours the next name.
+        let home = app.tabBars.buttons["Home"].frame, apps = app.tabBars.buttons["Apps"].frame, beside = app.shortcutTabs.map(\.frame)
+        XCTAssertLessThan(home.maxX - beside[0].minX, 18.5, "the name after Home is clear of its highlight")
+        XCTAssertLessThan(beside[1].maxX - apps.minX, 18.5, "the name before Apps is clear of its highlight")
 
         // From a work area: the assistant opens on it, and Back is that work area again.
         let hub = app.shortcutTabs[0]
