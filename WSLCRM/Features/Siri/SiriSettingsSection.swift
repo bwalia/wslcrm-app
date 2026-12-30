@@ -1,4 +1,5 @@
 #if !DAYBOOK
+import AppIntents
 import SwiftUI
 
 /// Settings › Siri: when Siri may use the leads, and what to say.
@@ -16,6 +17,17 @@ struct SiriSettingsSection: View {
                          "Add a note in \(appName)"], id: \.self) { phrase in
                     Text("“Hey Siri, \(phrase.prefix(1).lowercased() + phrase.dropFirst())”")
                         .foregroundStyle(.secondaryText)
+                }
+                // iOS keeps a Siri switch for each app in Shortcuts. While it's off, Siri answers every phrase with "hasn't
+                // added support for that" (developer.apple.com/forums/thread/794162). An app can't read or change it.
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("If Siri says \(appName) hasn't added support, tap below and check that Siri is turned on for "
+                         + "the app. Then say one of these, word for word.")
+                        .foregroundStyle(.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ShortcutsLink()
+                        .shortcutsLinkStyle(.automaticOutline)
+                        .accessibilityIdentifier("settings.siri.shortcuts")
                 }
             }
         } header: {
