@@ -20,19 +20,11 @@ enum AssistantTab {
     @ViewBuilder
     static var label: some View {
         if isRaised {
-            Label {
-                Text(TabName.padded("", to: TabName.sizesTabsByName ? roomForButton : 0))
-            } icon: {
-                Image(uiImage: blank)
-            }
-            .accessibilityLabel(title)
+            Image(uiImage: blank).accessibilityLabel(title)
         } else {
             Label(title, systemImage: systemImage)
         }
     }
-
-    /// As wide as a name that keeps the shortcuts either side clear of the round button.
-    private static let roomForButton: CGFloat = 67
 
     private static let blank = UIGraphicsImageRenderer(size: CGSize(width: 24, height: 24)).image { _ in }
         .withRenderingMode(.alwaysOriginal)
@@ -40,22 +32,39 @@ enum AssistantTab {
 
 // MARK: - The names beside it
 
-/// The shortcuts' names on an iPhone's bar with the AI in the middle. From iOS 26 a tab is as wide as its name, so
-/// "Field Service" on one side and "Tasks" on the other push the middle tab away from the middle of the screen. Here
-/// every shortcut takes the same width, and none reaches under the round button.
+/// The names of the two shortcuts beside the AI, on an iPhone. From iOS 26 a tab is as wide as its name, and tabs
+/// overlap when they don't all fit: "Field Service" on one side and "Tasks" on the other leaves uneven gaps around the
+/// round button, and a long name runs under it, or under the highlight of the tab next to it.
 @MainActor
 enum TabName {
-    static var sizesTabsByName: Bool { if #available(iOS 26, *) { true } else { false } }
-
-    /// What the bar shows for each name, in the same order. VoiceOver keeps reading the names themselves.
+    /// What the bar shows for the two names. VoiceOver keeps reading the names themselves.
     static func beside(_ names: [String], screenWidth: CGFloat) -> [String] {
-        let short = names.map { fitted($0, to: widest(onScreen: screenWidth)) }
-        guard sizesTabsByName, let longest = short.map(width).max() else { return short }
-        return short.map { padded($0, to: longest) }
+        // Before iOS 26 every tab has the same width, and the system cuts a name that doesn't fit it.
+        guard #available(iOS 26, *), names.count == 2 else { return names }
+        return balanced(names, screenWidth: screenWidth)
     }
 
-    /// The room between Home's own name and the round button.
-    static func widest(onScreen width: CGFloat) -> CGFloat { width / 2 - 117 }
+    // How iOS 26.5 lays the bar out, measured: 25 pt at each end; a tab is its name and 33 pt more, never under 74; what
+    // doesn't fit is taken from four equal overlaps.
+    private static let narrowestName: CGFloat = 41
+    /// Both names together: tabs overlap by 18 pt at most, or Home's highlight would colour the start of the next name.
+    private static func roomForBoth(_ screenWidth: CGFloat) -> CGFloat { screenWidth - 266 }
+    /// One name: it ends before the round button.
+    private static func roomForOne(_ screenWidth: CGFloat) -> CGFloat { screenWidth / 3 - 61 }
+
+    /// Cuts a name there is no room for, then widens the shorter one towards the other's width, as far as there is room.
+    static func balanced(_ names: [String], screenWidth: CGFloat) -> [String] {
+        let both = roomForBoth(screenWidth), one = roomForOne(screenWidth)
+        func room(_ name: String) -> CGFloat { max(narrowestName, min(width(name), one)) }
+        var shown = [fitted(names[0], to: min(one, max(both / 2, both - room(names[1])))),
+                     fitted(names[1], to: min(one, max(both / 2, both - room(names[0]))))]
+        let taken = shown.map { room($0) }
+        let shorter = taken[0] < taken[1] ? 0 : 1
+        // Two points an overlap kept back, so a widened name costs its neighbour nothing.
+        let spare = max(0, both - 8 - taken[0] - taken[1])
+        shown[shorter] = padded(shown[shorter], to: min(taken[1 - shorter], taken[shorter] + spare))
+        return shown
+    }
 
     /// The name, or as much of it as fits, ending in "…".
     static func fitted(_ name: String, to room: CGFloat) -> String {
@@ -68,16 +77,19 @@ enum TabName {
     }
 
     /// The name with the same blank space each side, as close to `room` wide as whole spaces come.
-    static func padded(_ name: String, to room: CGFloat) -> String {
+    private static func padded(_ name: String, to room: CGFloat) -> String {
+        guard room > narrowestName else { return name }
         let spaces = max(0, Int(((room - width(name)) / (2 * width(space))).rounded()))
         let side = String(repeating: space, count: spaces)
         return side + name + side
     }
 
     static func width(_ text: String) -> CGFloat {
-        (text as NSString).size(withAttributes: [.font: BrandAppearance.tabFont]).width
+        (text as NSString).size(withAttributes: [.font: font]).width
     }
 
+    /// The bar's own from iOS 26, whatever `UITabBarItem` is given.
+    private static let font = UIFont.systemFont(ofSize: 10, weight: .medium)
     /// One the system doesn't trim.
     private static let space = "\u{00A0}"
 }

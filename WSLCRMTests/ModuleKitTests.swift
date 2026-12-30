@@ -372,30 +372,40 @@ final class TabBarPinsTests: XCTestCase {
         XCTAssertFalse(policy(["shop", "projects"]).showsAssistantTab, "no AI in their menu, no AI button")
     }
 
-    /// From iOS 26 a tab is as wide as its name: unequal names would push the AI's tab off the middle of the screen.
-    func testNamesBesideTheAITakeTheSameRoom() {
+    /// From iOS 26 a tab is as wide as its name: the shorter of the two beside the AI is widened towards the other.
+    func testNamesBesideTheAIAreEvenedOut() {
         let names = ["Field Service", "Tasks"]
-        let shown = TabName.beside(names, screenWidth: 390)
-        XCTAssertEqual(shown.map { $0.trimmingCharacters(in: .whitespaces) }, names, "both fit: nothing is cut")
-        if TabName.sizesTabsByName {
-            XCTAssertEqual(TabName.width(shown[0]), TabName.width(shown[1]), accuracy: 3)
-        } else {
-            XCTAssertEqual(shown, names, "older iPhones give every tab the same width already")
-        }
-        XCTAssertEqual(TabName.beside([], screenWidth: 390), [])
-    }
-
-    func testANameTooLongForTheRoomBesideTheAIIsCut() {
-        for width: CGFloat in [375, 390, 402, 440] {
-            let room = TabName.widest(onScreen: width)
-            for name in ["Tasks", "Smart Inbox", "Purchase orders", "Service requests", "Subscriptions"] {
-                let shown = TabName.fitted(name, to: room)
-                XCTAssertLessThanOrEqual(TabName.width(shown), room, "\(name) on \(width)")
-                XCTAssertTrue(shown == name || (shown.hasSuffix("…") && name.hasPrefix(shown.dropLast())), shown)
+        for screen: CGFloat in [390, 393, 402, 440] {
+            let shown = TabName.balanced(names, screenWidth: screen)
+            XCTAssertEqual(shown.map { $0.trimmingCharacters(in: .whitespaces) }, names, "both fit \(screen): nothing is cut")
+            XCTAssertEqual(shown[0], names[0], "the longer one is as it was")
+            XCTAssertGreaterThan(TabName.width(shown[1]), TabName.width(names[1]))
+            if screen >= 402 {
+                XCTAssertEqual(TabName.width(shown[0]), TabName.width(shown[1]), accuracy: 3, "room for equal widths on \(screen)")
             }
         }
-        XCTAssertEqual(TabName.fitted("Field Service", to: TabName.widest(onScreen: 375)), "Field Service",
-                       "whole on the narrowest iPhone")
+        XCTAssertEqual(TabName.balanced(names, screenWidth: 375), names, "whole on the narrowest iPhone, which has no room to spare")
+        XCTAssertEqual(TabName.balanced(["Shop", "Deals"], screenWidth: 390), ["Shop", "Deals"], "short names are even already")
+        XCTAssertEqual(TabName.beside([], screenWidth: 390), [], "nothing beside the AI")
+    }
+
+    func testNamesTooLongForTheRoomBesideTheAIAreCut() {
+        let names = ["Tasks", "Field Service", "Smart Inbox", "Purchase orders", "Service requests", "Subscriptions"]
+        for screen: CGFloat in [375, 390, 402, 440] {
+            for left in names {
+                for right in names where left != right {
+                    let shown = TabName.balanced([left, right], screenWidth: screen)
+                    let widths = shown.map { max(41, TabName.width($0)) }
+                    XCTAssertLessThanOrEqual(widths[0] + widths[1], screen - 266, "\(shown) on \(screen): clear of the tabs at the ends")
+                    XCTAssertLessThanOrEqual(widths.max() ?? 0, screen / 3 - 61, "\(shown) on \(screen): clear of the round button")
+                    for (name, given) in zip(shown, [left, right]) {
+                        let words = name.trimmingCharacters(in: .whitespaces)
+                        XCTAssertTrue(words == given || (words.hasSuffix("…") && given.hasPrefix(words.dropLast())), words)
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(TabName.balanced(["Purchase orders", "Tasks"], screenWidth: 440)[0], "Purchase orders", "whole on a large iPhone")
     }
 
     func testTakingAShortcutOffPutsTheNextOneInItsPlace() {

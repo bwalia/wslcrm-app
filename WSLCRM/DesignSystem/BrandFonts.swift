@@ -90,8 +90,8 @@ extension Font {
 /// UIKit chrome SwiftUI doesn't style itself: navigation bar titles and the tab bar.
 @MainActor
 enum BrandAppearance {
-    /// The names on the tab bar. They grow a little with the person's text size; past this they would run into each
-    /// other (press and hold a tab to see it large, as in Apple's own apps).
+    /// The names on the tab bar before iOS 26, which uses its own. They grow a little with the person's text size; past
+    /// this they would run into each other (press and hold a tab to see it large, as in Apple's own apps).
     static let tabFont = BrandFont.uiFont(.medium, size: 10, style: .caption2, largest: 12)
 
     static func apply() {
