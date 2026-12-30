@@ -9,9 +9,11 @@ struct DictationStatus: View {
     var body: some View {
         if let words {
             VStack(alignment: .leading, spacing: 8) {
-                Label(words, systemImage: symbol)
+                // The picture says nothing the words don't, so VoiceOver reads only the words.
+                Label { Text(words) } icon: { Image(systemName: symbol).accessibilityHidden(true) }
                     .foregroundStyle(dictation.isListening ? Tone.brand.textColor : .secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("dictation.status")
                 if case .unavailable(let problem) = dictation.state, problem.isFixedInAppSettings, !MacSupport.isMac {
                     Button("Open Settings", systemImage: "gear") {
