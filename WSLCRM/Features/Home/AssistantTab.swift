@@ -20,14 +20,66 @@ enum AssistantTab {
     @ViewBuilder
     static var label: some View {
         if isRaised {
-            Image(uiImage: blank).accessibilityLabel(title)
+            Label {
+                Text(TabName.padded("", to: TabName.sizesTabsByName ? roomForButton : 0))
+            } icon: {
+                Image(uiImage: blank)
+            }
+            .accessibilityLabel(title)
         } else {
             Label(title, systemImage: systemImage)
         }
     }
 
+    /// As wide as a name that keeps the shortcuts either side clear of the round button.
+    private static let roomForButton: CGFloat = 67
+
     private static let blank = UIGraphicsImageRenderer(size: CGSize(width: 24, height: 24)).image { _ in }
         .withRenderingMode(.alwaysOriginal)
+}
+
+// MARK: - The names beside it
+
+/// The shortcuts' names on an iPhone's bar with the AI in the middle. From iOS 26 a tab is as wide as its name, so
+/// "Field Service" on one side and "Tasks" on the other push the middle tab away from the middle of the screen. Here
+/// every shortcut takes the same width, and none reaches under the round button.
+@MainActor
+enum TabName {
+    static var sizesTabsByName: Bool { if #available(iOS 26, *) { true } else { false } }
+
+    /// What the bar shows for each name, in the same order. VoiceOver keeps reading the names themselves.
+    static func beside(_ names: [String], screenWidth: CGFloat) -> [String] {
+        let short = names.map { fitted($0, to: widest(onScreen: screenWidth)) }
+        guard sizesTabsByName, let longest = short.map(width).max() else { return short }
+        return short.map { padded($0, to: longest) }
+    }
+
+    /// The room between Home's own name and the round button.
+    static func widest(onScreen width: CGFloat) -> CGFloat { width / 2 - 117 }
+
+    /// The name, or as much of it as fits, ending in "…".
+    static func fitted(_ name: String, to room: CGFloat) -> String {
+        guard width(name) > room else { return name }
+        var start = name
+        while start.count > 1, width(start + "…") > room {
+            start = String(start.dropLast()).trimmingCharacters(in: .whitespaces)
+        }
+        return start + "…"
+    }
+
+    /// The name with the same blank space each side, as close to `room` wide as whole spaces come.
+    static func padded(_ name: String, to room: CGFloat) -> String {
+        let spaces = max(0, Int(((room - width(name)) / (2 * width(space))).rounded()))
+        let side = String(repeating: space, count: spaces)
+        return side + name + side
+    }
+
+    static func width(_ text: String) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: BrandAppearance.tabFont]).width
+    }
+
+    /// One the system doesn't trim.
+    private static let space = "\u{00A0}"
 }
 
 // MARK: - The round button

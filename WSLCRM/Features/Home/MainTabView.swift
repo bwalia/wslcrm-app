@@ -82,6 +82,10 @@ struct MainTabView: View {
     private func tabBar(policy: NavigationPolicy, slots: [TabSlot]) -> some View {
         let showsAssistant = policy.showsAssistantTab
         let beforeAssistant = showsAssistant ? slots.count / 2 : slots.count
+        let titles = slots.map(\.title)
+        let names = showsAssistant && AssistantTab.isRaised
+            ? TabName.beside(titles, screenWidth: UIScreen.main.bounds.width) : titles
+        let shown = zip(slots, names).map(NamedSlot.init)
         return TabView(selection: $selection) {
             homeStack(policy: policy, slots: slots)
                 .tabItem { Label("Home", systemImage: "house") }
@@ -90,14 +94,14 @@ struct MainTabView: View {
                 .badge(sync.failedCount)
 
             // In between: the person's pins, or their busiest work areas.
-            shortcuts(slots.prefix(beforeAssistant))
+            shortcuts(shown.prefix(beforeAssistant))
 
             if showsAssistant {
                 Color(.systemBackground)
                     .ignoresSafeArea()
                     .tabItem { AssistantTab.label }
                     .tag(AppTab.assistant)
-                shortcuts(slots.dropFirst(beforeAssistant))
+                shortcuts(shown.dropFirst(beforeAssistant))
             }
 
             appsStack
@@ -118,11 +122,18 @@ struct MainTabView: View {
         }
     }
 
-    private func shortcuts(_ slots: ArraySlice<TabSlot>) -> some View {
-        ForEach(slots) { slot in
-            tabContent(slot)
-                .tabItem { Label(slot.title, systemImage: slot.systemImage) }
-                .tag(slot.tab)
+    /// A shortcut, and its name as the bar shows it (see `TabName`).
+    private struct NamedSlot: Identifiable {
+        let slot: TabSlot
+        let name: String
+        var id: String { slot.id }
+    }
+
+    private func shortcuts(_ slots: ArraySlice<NamedSlot>) -> some View {
+        ForEach(slots) { shown in
+            tabContent(shown.slot)
+                .tabItem { Label(shown.name, systemImage: shown.slot.systemImage).accessibilityLabel(shown.slot.title) }
+                .tag(shown.slot.tab)
         }
     }
 

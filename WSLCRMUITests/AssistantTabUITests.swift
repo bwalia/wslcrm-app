@@ -46,7 +46,9 @@ final class AssistantTabUITests: XCTestCase {
         XCTAssertEqual(labels.first, "Home")
         XCTAssertEqual(labels[2], "Ask AI", "in the middle: \(labels)")
         XCTAssertEqual(labels.last, "Apps")
-        XCTAssertEqual(ai.frame.midX, app.frame.midX, accuracy: 6)
+        XCTAssertEqual(ai.frame.midX, app.frame.midX, accuracy: 3, "its own tab is under the round button")
+        let beside = app.shortcutTabs.map(\.frame.midX)
+        XCTAssertEqual(app.frame.midX - beside[0], beside[1] - app.frame.midX, accuracy: 4, "the same gap on both sides")
 
         // From a work area: the assistant opens on it, and Back is that work area again.
         let hub = app.shortcutTabs[0]

@@ -372,6 +372,32 @@ final class TabBarPinsTests: XCTestCase {
         XCTAssertFalse(policy(["shop", "projects"]).showsAssistantTab, "no AI in their menu, no AI button")
     }
 
+    /// From iOS 26 a tab is as wide as its name: unequal names would push the AI's tab off the middle of the screen.
+    func testNamesBesideTheAITakeTheSameRoom() {
+        let names = ["Field Service", "Tasks"]
+        let shown = TabName.beside(names, screenWidth: 390)
+        XCTAssertEqual(shown.map { $0.trimmingCharacters(in: .whitespaces) }, names, "both fit: nothing is cut")
+        if TabName.sizesTabsByName {
+            XCTAssertEqual(TabName.width(shown[0]), TabName.width(shown[1]), accuracy: 3)
+        } else {
+            XCTAssertEqual(shown, names, "older iPhones give every tab the same width already")
+        }
+        XCTAssertEqual(TabName.beside([], screenWidth: 390), [])
+    }
+
+    func testANameTooLongForTheRoomBesideTheAIIsCut() {
+        for width: CGFloat in [375, 390, 402, 440] {
+            let room = TabName.widest(onScreen: width)
+            for name in ["Tasks", "Smart Inbox", "Purchase orders", "Service requests", "Subscriptions"] {
+                let shown = TabName.fitted(name, to: room)
+                XCTAssertLessThanOrEqual(TabName.width(shown), room, "\(name) on \(width)")
+                XCTAssertTrue(shown == name || (shown.hasSuffix("…") && name.hasPrefix(shown.dropLast())), shown)
+            }
+        }
+        XCTAssertEqual(TabName.fitted("Field Service", to: TabName.widest(onScreen: 375)), "Field Service",
+                       "whole on the narrowest iPhone")
+    }
+
     func testTakingAShortcutOffPutsTheNextOneInItsPlace() {
         let preferences = HomePreferences(defaults: UserDefaults(suiteName: "tabbar-\(UUID().uuidString)")!)
         preferences.activate(user: "u1", workspace: "w1")

@@ -75,6 +75,8 @@ refresh them with `scripts/sync-ai-contract.sh <opsapi checkout>` when OpsAPI ch
   menu has `chat`; without it there are three pins. `TabBarLayout.slots` keeps the same number of shortcuts on each
   side. A screen that hides the tab bar uses `.hidesBottomBar()`, never `.toolbar(.hidden, for: .tabBar)`, which
   would leave the button floating on its own.
+  From iOS 26 a tab is as wide as its name, so names beside the AI go through `TabName` (equal widths, cut with "…"
+  before they reach the button); VoiceOver and UI tests still see the full name.
 
 ## Build and test
 
