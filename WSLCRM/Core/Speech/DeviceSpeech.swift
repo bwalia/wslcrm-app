@@ -54,11 +54,17 @@ final class AnalyzerSession: SpeechSession, @unchecked Sendable {
         DictationTranscriber(locale: locale, preset: .progressiveLongDictation)
     }
 
-    /// A session in the best English that is already on the device, or nil.
+    /// A session in the best English that is already on the device, or nil. The status decides: the list of installed
+    /// languages also names ones this app hasn't asked for yet, and may not name one that has only just arrived.
     static func ready(for wanted: [Locale]) async -> AnalyzerSession? {
-        guard let locale = SpeechLanguage.choose(wanted, from: await DictationTranscriber.installedLocales),
-              await AssetInventory.status(forModules: [transcriber(for: locale)]) == .installed else { return nil }
-        return AnalyzerSession(locale: locale)
+        let installed = SpeechLanguage.choose(wanted, from: await DictationTranscriber.installedLocales)
+        let offered = SpeechLanguage.choose(wanted, from: await DictationTranscriber.supportedLocales)
+        for locale in [installed, offered].compactMap({ $0 }) {
+            if await AssetInventory.status(forModules: [transcriber(for: locale)]) == .installed {
+                return AnalyzerSession(locale: locale)
+            }
+        }
+        return nil
     }
 
     /// Downloads the best English there is for this device. The files come from Apple and are shared by every app.
