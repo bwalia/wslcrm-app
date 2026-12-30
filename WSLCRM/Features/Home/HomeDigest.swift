@@ -334,9 +334,12 @@ final class HomePreferences {
 struct EditHomeSheet: View {
     let available: [NavigationPolicy.Home]
     let current: [NavigationPolicy.Home]
+    @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var order: [NavigationPolicy.Home] = []
     @State private var shown: Set<NavigationPolicy.Home> = []
+    /// With the AI in the middle there is room for two.
+    private var onTheBar: String { NavigationPolicy(session: session).showsAssistantTab ? "two" : "three" }
 
     var body: some View {
         NavigationStack {
@@ -360,7 +363,7 @@ struct EditHomeSheet: View {
                 } header: {
                     Text("Your work areas")
                 } footer: {
-                    Text("Drag to change the order. Until you pin your own shortcuts (Settings › Tab bar), the first three are on the tab bar; everything is always in Apps.")
+                    Text("Drag to change the order. Until you pin your own shortcuts (Settings › Tab bar), the first \(onTheBar) are on the tab bar; everything is always in Apps.")
                 }
                 Section {
                     Button("Order them by what needs me") {
