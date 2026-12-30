@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// The tabs of the app: Home (the dashboard), up to three work hubs, and Apps (everything else).
+/// The tabs of the app: Home (the dashboard), the person's shortcuts with the AI in the middle, and Apps (everything
+/// else).
 enum AppTab: Hashable {
     case home
     case hub(NavigationPolicy.Home)
     /// An app the person pinned to the tab bar (server menu key).
     case app(String)
+    /// The AI in the middle: it opens the assistant on the tab in front, so it is never the tab shown.
+    case assistant
     case apps
 }
 
@@ -137,8 +140,9 @@ extension NavigationPolicy.Home {
 }
 
 extension View {
-    /// "Ask AI" in the navigation bar of a tab's first screen: that area's assistant, which knows the page, can
+    /// The Mac's "Ask AI" in the toolbar of an area's first screen: that area's assistant, which knows the page, can
     /// answer questions about it and do the work in it. Hidden for anyone without the assistant in their menu.
+    /// iPhone and iPad have it in the middle of the tab bar instead (`AssistantTab`).
     /// `isShown: false` on the AI chat's own area, which is the assistant already.
     func askAIButton(path: String?, isShown: Bool = true) -> some View {
         modifier(AskAIButton(path: path, isShown: isShown))
@@ -152,7 +156,7 @@ private struct AskAIButton: ViewModifier {
 
     func body(content: Content) -> some View {
         content.toolbar {
-            if isShown, session.permissions.menuKeys.contains(AppMenu.aiChatKey) {
+            if MacSupport.isMac, isShown, session.permissions.menuKeys.contains(AppMenu.aiChatKey) {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink(value: NativeScreenRoute(ChatAssistantRoute.screenID(path: path))) {
                         Label("Ask AI", systemImage: "sparkles")
@@ -163,11 +167,9 @@ private struct AskAIButton: ViewModifier {
                     .help("Ask the AI assistant about this page")
                     .accessibilityIdentifier("tab.askAI")
                 }
-                if MacSupport.isMac {
-                    if #available(iOS 26.0, *) {
-                        // On the Mac the screen's own buttons sit beside it: keep a gap so they don't run together.
-                        ToolbarSpacer(.fixed, placement: .topBarLeading)
-                    }
+                if #available(iOS 26.0, *) {
+                    // The screen's own buttons sit beside it: keep a gap so they don't run together.
+                    ToolbarSpacer(.fixed, placement: .topBarLeading)
                 }
             }
         }

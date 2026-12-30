@@ -21,7 +21,8 @@ Items the app has a screen for open it; every other module opens its web page in
 address is the API's with `-ui` added (`int-opsapi` → `int-opsapi-ui`; `:8039` for a local stack).
 The page's storage is in-memory and thrown away when it closes, the sign-in script only runs on the
 dashboard's own origin, and links to other sites open in Safari. Platform admins land on Menu;
-everyone else keeps their role's home, and the tab bar holds at most four tabs plus Menu.
+everyone else keeps their role's home. The tab bar is Home, a shortcut, the AI (the large button in the
+middle), a shortcut and Apps; someone without the AI has up to three shortcuts instead.
 
 No third-party dependencies — `URLSession`, `Codable`, Swift Concurrency, Keychain,
 CoreLocation and LocalAuthentication only.

@@ -49,9 +49,8 @@ final class RedesignTourUITests: XCTestCase {
         app.swipeUp()
         snap("\(role)-03-home-end")
 
-        let hubs = app.tabBars.buttons.allElementsBoundByIndex
-        if hubs.count > 2 {
-            hubs[1].tap()
+        if let hub = app.shortcutTabs.first {
+            hub.tap()
             sleep(2)
             snap("\(role)-04-hub")
         }

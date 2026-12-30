@@ -318,7 +318,7 @@ final class HomeDigestTests: XCTestCase {
     }
 }
 
-/// The tab bar: Home and Apps always, the person's pins in between.
+/// The tab bar: Home, the AI in the middle and Apps always, the person's pins in between.
 @MainActor
 final class TabBarPinsTests: XCTestCase {
     private func menu(_ keys: [String]) -> AppMenu {
@@ -347,13 +347,47 @@ final class TabBarPinsTests: XCTestCase {
         XCTAssertEqual(pinned.first?.title, "CRM")
     }
 
+    /// The bar reads Home, shortcut, AI, shortcut, Apps: the same number on each side, whatever they have or pinned.
+    func testTheAIIsAlwaysInTheMiddle() {
+        func policy(_ keys: Set<String>, activity: [NavigationPolicy.Home: Int] = [:]) -> NavigationPolicy {
+            NavigationPolicy(permissions: PermissionSet(isAdmin: false, isOwner: true, grants: [:], menuKeys: keys),
+                             isEngineerRole: false, activity: activity)
+        }
+        let busy = policy(["shop", "projects", "crm", "chat"], activity: [.tasks: 3])
+        let catalog = AppCatalog(menu: menu(["chat", "crm", "purchase_orders"]))
+        func pins(_ policy: NavigationPolicy, _ catalog: AppCatalog, _ pins: [TabPin]?) -> [TabPin] {
+            TabBarLayout.slots(policy: policy, catalog: catalog, pins: pins).map(\.pin)
+        }
+        XCTAssertTrue(busy.showsAssistantTab)
+        XCTAssertEqual(pins(busy, catalog, nil), [.hub(.tasks), .hub(.shop)])
+        XCTAssertEqual(pins(busy, catalog, [.app("crm"), .hub(.shop), .app("purchase_orders")]), [.app("crm"), .hub(.shop)],
+                       "three pinned before the AI came: the first two")
+        XCTAssertEqual(pins(busy, catalog, [.app("crm")]), [.app("crm"), .hub(.tasks)],
+                       "one pinned: their busiest work area on the other side")
+
+        let shopOnly = policy(["shop", "chat"])
+        XCTAssertEqual(pins(shopOnly, catalog, nil), [.hub(.shop), .app("crm")], "one work area: their first app, never the AI again")
+        XCTAssertEqual(pins(shopOnly, AppCatalog(menu: menu(["chat"])), nil), [], "nothing for the other side: Home, AI, Apps")
+
+        XCTAssertFalse(policy(["shop", "projects"]).showsAssistantTab, "no AI in their menu, no AI button")
+    }
+
+    func testTakingAShortcutOffPutsTheNextOneInItsPlace() {
+        let preferences = HomePreferences(defaults: UserDefaults(suiteName: "tabbar-\(UUID().uuidString)")!)
+        preferences.activate(user: "u1", workspace: "w1")
+        preferences.togglePin(.hub(.tasks), current: [.hub(.tasks), .hub(.shop)], places: 2, replacement: .app("crm"))
+        XCTAssertEqual(preferences.pins, [.app("crm"), .hub(.shop)], "the other one keeps its side")
+        preferences.togglePin(.hub(.tasks), current: preferences.pins ?? [], places: 2)
+        XCTAssertEqual(preferences.pins, [.app("crm"), .hub(.tasks)], "a new one replaces the last")
+    }
+
     func testPinningFromAutomaticKeepsTheBarFull() {
         let defaults = UserDefaults(suiteName: "tabbar-\(UUID().uuidString)")!
         let preferences = HomePreferences(defaults: defaults)
         preferences.activate(user: "u1", workspace: "w1")
-        preferences.togglePin(.app("crm"), current: [.hub(.tasks), .hub(.shop), .hub(.fieldService)])
+        preferences.togglePin(.app("crm"), current: [.hub(.tasks), .hub(.shop), .hub(.fieldService)], places: 3)
         XCTAssertEqual(preferences.pins, [.hub(.tasks), .hub(.shop), .app("crm")], "the new pin replaces the last place")
-        preferences.togglePin(.hub(.shop), current: preferences.pins ?? [])
+        preferences.togglePin(.hub(.shop), current: preferences.pins ?? [], places: 3)
         XCTAssertEqual(preferences.pins, [.hub(.tasks), .app("crm")])
 
         let again = HomePreferences(defaults: defaults)

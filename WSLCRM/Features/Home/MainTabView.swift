@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The signed-in app: three kinds of tab, always in the same places.
+/// The signed-in app: the same kinds of tab, always in the same places.
 ///
 /// - **Home** — the dashboard: greeting, your work, today's numbers, quick actions, your apps.
-/// - **Shortcuts** — up to three the person pinned (Settings › Tab bar, or press and hold an app),
-///   or, until they pin any, their busiest work areas.
+/// - **Shortcuts** — what the person pinned (Settings › Tab bar, or press and hold an app), or, until they pin
+///   any, their busiest work areas: one each side of the AI, or up to three for someone without it.
+/// - **AI** — the large button in the middle (`AssistantTab`): the assistant, opened on the area in front.
 /// - **Apps** — everything else in the workspace, every entry a native screen.
 ///
 /// The profile, workspace switch, sync queue, settings and sign out live behind the avatar on
@@ -22,6 +23,7 @@ struct MainTabView: View {
     @State private var appsPath = NavigationPath()
     @State private var commandFocus = 0
     @State private var showingSearch = false
+    @State private var bottomBar = BottomBarState()
     /// Why a link to a record didn't open (the role doesn't include it), shown instead of leaving the person on Home.
     @State private var blockedLink: String?
 
@@ -76,26 +78,64 @@ struct MainTabView: View {
         }
     }
 
-    /// iPhone and iPad: Home, up to three shortcuts, Apps.
+    /// iPhone and iPad: Home, a shortcut, the AI, a shortcut, Apps (up to three shortcuts for someone without the AI).
     private func tabBar(policy: NavigationPolicy, slots: [TabSlot]) -> some View {
-        TabView(selection: $selection) {
+        let showsAssistant = policy.showsAssistantTab
+        let beforeAssistant = showsAssistant ? slots.count / 2 : slots.count
+        return TabView(selection: $selection) {
             homeStack(policy: policy, slots: slots)
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
                 // Only for what needs the person: changes the server refused.
                 .badge(sync.failedCount)
 
-            // Up to three in between: the person's pins, or their busiest work areas.
-            ForEach(slots) { slot in
-                tabContent(slot)
-                    .tabItem { Label(slot.title, systemImage: slot.systemImage) }
-                    .tag(slot.tab)
+            // In between: the person's pins, or their busiest work areas.
+            shortcuts(slots.prefix(beforeAssistant))
+
+            if showsAssistant {
+                Color(.systemBackground)
+                    .ignoresSafeArea()
+                    .tabItem { AssistantTab.label }
+                    .tag(AppTab.assistant)
+                shortcuts(slots.dropFirst(beforeAssistant))
             }
 
             appsStack
                 .tabItem { Label("Apps", systemImage: "square.grid.2x2") }
                 .tag(AppTab.apps)
         }
+        .environment(bottomBar)
+        .overlay {
+            if showsAssistant, AssistantTab.isRaised {
+                AssistantBarButton(isShown: !bottomBar.isHidden) { openAssistant(on: selection) }
+            }
+        }
+        // The AI's own tab, chosen with VoiceOver or on an iPad: stay where they were, and open the assistant there.
+        .onChange(of: selection) { previous, chosen in
+            guard chosen == .assistant else { return }
+            selection = previous
+            openAssistant(on: previous)
+        }
+    }
+
+    private func shortcuts(_ slots: ArraySlice<TabSlot>) -> some View {
+        ForEach(slots) { slot in
+            tabContent(slot)
+                .tabItem { Label(slot.title, systemImage: slot.systemImage) }
+                .tag(slot.tab)
+        }
+    }
+
+    /// The assistant, on top of the area in front and knowing which one it is. Back returns there.
+    private func openAssistant(on tab: AppTab) {
+        let key: String? = switch tab {
+        case .hub(let hub): hub.menuKey
+        // The AI chat's own list opens the all-round assistant.
+        case .app(let key): key == AppMenu.aiChatKey ? nil : key
+        case .home, .apps, .assistant: nil
+        }
+        let screen = ChatAssistantRoute.screenID(path: Self.assistantPath(forKey: key, menu: session.menu))
+        push(NativeScreenRoute(screen), on: tab)
     }
 
     /// The Mac: a sidebar with every work area and app (see `MacSidebar`), the chosen one beside it. Each keeps
@@ -135,7 +175,7 @@ struct MainTabView: View {
             Group {
                 switch selection {
                 case .home: homeStack(policy: policy, slots: slots)
-                case .apps: appsStack
+                case .apps, .assistant: appsStack
                 case .hub(let hub): tabContent(TabSlot(pin: .hub(hub), title: hub.title, systemImage: hub.systemImage))
                 case .app(let key): tabContent(TabSlot(pin: .app(key), title: key, systemImage: "square"))
                 }
@@ -201,7 +241,7 @@ struct MainTabView: View {
     private func showArea(_ tab: AppTab) {
         if tab == .home || tab == selection {
             switch tab {
-            case .home: homePath = NavigationPath()
+            case .home, .assistant: homePath = NavigationPath()
             case .apps: appsPath = NavigationPath()
             case .hub(let hub): hubPaths[hub] = nil
             case .app(let key): appPaths[key] = nil
@@ -236,9 +276,11 @@ struct MainTabView: View {
     }
 
     /// Opens a screen on top of the area in front (every area's stack has `withAppDestinations`).
-    private func pushInFront(_ value: RecordSearchTarget) {
-        switch selection {
-        case .home: homePath.append(value)
+    private func pushInFront(_ value: RecordSearchTarget) { push(value, on: selection) }
+
+    private func push(_ value: some Hashable, on tab: AppTab) {
+        switch tab {
+        case .home, .assistant: homePath.append(value)
         case .apps: appsPath.append(value)
         case .hub(let hub):
             var path = hubPaths[hub] ?? NavigationPath()

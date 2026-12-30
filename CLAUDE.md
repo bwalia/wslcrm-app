@@ -69,8 +69,12 @@ refresh them with `scripts/sync-ai-contract.sh <opsapi checkout>` when OpsAPI ch
 - Shared helpers live in the core (`Core/Networking`, `ModuleKit`, `DesignSystem`). Before adding
   an extension on a shared type (`String`, `JSONValue`, `Record`, `APIError`), check one doesn't
   already exist — duplicates from different areas break the build.
-- Personalisation: Home (`HomeDigest`, "Edit Home"), the tab bar (Settings › Tab bar: Home and Apps
-  fixed, three pins) and Appearance (`ThemeStore`) are per person; don't hard-code a module first.
+- Personalisation: Home (`HomeDigest`, "Edit Home"), the tab bar (Settings › Tab bar: Home, the AI and Apps
+  fixed, a pin each side of the AI) and Appearance (`ThemeStore`) are per person; don't hard-code a module first.
+- The AI is the large button in the middle of the tab bar (`Features/Home/AssistantTab.swift`), for everyone whose
+  menu has `chat`; without it there are three pins. `TabBarLayout.slots` keeps the same number of shortcuts on each
+  side. A screen that hides the tab bar uses `.hidesBottomBar()`, never `.toolbar(.hidden, for: .tabBar)`, which
+  would leave the button floating on its own.
 
 ## Build and test
 

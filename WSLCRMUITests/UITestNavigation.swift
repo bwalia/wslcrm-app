@@ -11,9 +11,13 @@ extension XCUIApplication {
         XCTAssertTrue(homeTab.waitForExistence(timeout: timeout), "signed in and on the tab bar", file: file, line: line)
         // A push or link opens straight onto its hub: only move when the app is on Home.
         guard homeTab.isSelected else { return }
-        let tabs = tabBars.buttons.allElementsBoundByIndex
-        guard tabs.count > 2 else { return }
-        tabs[1].tap()
+        guard let hub = shortcutTabs.first else { return }
+        hub.tap()
+    }
+
+    /// The tabs between Home and Apps, without the AI in the middle.
+    var shortcutTabs: [XCUIElement] {
+        tabBars.buttons.allElementsBoundByIndex.filter { !["Home", "Ask AI", "Apps"].contains($0.label) }
     }
 
     /// Opens the profile sheet: workspace, unsynced changes, app settings, sign out.

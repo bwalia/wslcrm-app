@@ -266,10 +266,10 @@ final class HomePreferences {
         pins = defaults.stringArray(forKey: "\(key).pins").map { $0.compactMap(TabPin.init(storageKey:)) }
     }
 
-    /// Pins shortcuts to the tab bar (nil: back to automatic).
-    func setPins(_ newPins: [TabPin]?) {
+    /// Pins shortcuts to the tab bar (nil: back to automatic), as many as it has places for.
+    func setPins(_ newPins: [TabPin]?, places: Int) {
         guard let scope else { return }
-        let trimmed = newPins.map { Array($0.prefix(TabPin.limit)) }
+        let trimmed = newPins.map { Array($0.prefix(places)) }
         pins = (trimmed?.isEmpty ?? true) ? nil : trimmed
         if let pins {
             defaults.set(pins.map(\.storageKey), forKey: "\(scope).pins")
@@ -278,16 +278,18 @@ final class HomePreferences {
         }
     }
 
-    /// Pins one more shortcut (replacing the last when the bar is full) or unpins it.
-    func togglePin(_ pin: TabPin, current: [TabPin]) {
-        var next = pins ?? current
+    /// Pins one more shortcut (replacing the last when the bar is full) or takes one off. `current` is what the bar
+    /// shows now; `replacement` takes the place of one taken off, where the bar needs one.
+    func togglePin(_ pin: TabPin, current: [TabPin], places: Int, replacement: TabPin? = nil) {
+        var next = current
         if let index = next.firstIndex(of: pin) {
             next.remove(at: index)
+            if let replacement { next.insert(replacement, at: index) }
         } else {
-            if next.count >= TabPin.limit { next.removeLast() }
+            next = Array(next.prefix(max(0, places - 1)))
             next.append(pin)
         }
-        setPins(next)
+        setPins(next, places: places)
     }
 
     /// Remembers today's work for the next launch. The very first time (nothing remembered yet)

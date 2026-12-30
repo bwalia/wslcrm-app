@@ -299,16 +299,19 @@ struct NavigationPolicy: Sendable, Equatable {
         return ordered.first ?? .more
     }
 
-    /// The AI chat (the web's AI Navigator) gets a tab wherever this person's menu has it.
+    /// The AI chat (the web's AI Navigator) is there wherever this person's menu has it.
     var showsAIChat: Bool { permissions.menuKeys.contains(AppMenu.aiChatKey) }
+
+    /// The AI in the middle of the tab bar. The Mac has a sidebar instead of a bar.
+    var showsAssistantTab: Bool { showsAIChat && !MacSupport.isMac }
 
     /// Project management as on the web (projects, boards, sprints, columns) gets a tab wherever this
     /// person's menu has it.
     var showsProjects: Bool { permissions.menuKeys.contains(AppMenu.projectsKey) }
 
-    /// The work hubs that get a tab between Home and Apps, at most three: an iPhone tab bar holds
-    /// five, and a sixth would hide the rest behind the system's own "More". Everything stays
-    /// reachable from Home and Apps. The AI chat and projects are native screens in Apps.
+    /// The work hubs that get a tab between Home and Apps, at most three (two with the AI in the middle,
+    /// `TabBarLayout`): an iPhone tab bar holds five, and a sixth would hide the rest behind the system's own "More".
+    /// Everything stays reachable from Home and Apps. Projects are a native screen in Apps.
     var tabs: [Home] { Array(ordered.prefix(3)) }
 }
 

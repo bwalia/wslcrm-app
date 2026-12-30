@@ -57,7 +57,7 @@ struct RecordNotesView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             RecordNoteComposerBar(model: model)
         }
-        .toolbar(.hidden, for: .tabBar)
+        .hidesBottomBar()
         .navigationTitle(model.subjectName ?? "Notes")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
