@@ -357,6 +357,7 @@
 		6A9F032DE510742BC776A36B /* TaxHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92DA5CD09547B52D3BA65FD /* TaxHomeView.swift */; };
 		6B45E9EF926FC599925D82CA /* PurchaseOrderExtraSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D592AEA986ECA9E6D4070EF /* PurchaseOrderExtraSheets.swift */; };
 		6B574001F4C91BC015638202 /* MacSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4990BA6404CDB976A16B5252 /* MacSupport.swift */; };
+		8E4F3DA6CE6A642CA0EDCC41 /* KeyboardBarGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBDACDEA7E9C9F0D3915E558 /* KeyboardBarGuard.swift */; };
 		6BBD6061A90F33532113E329 /* SyncCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A5DE06BD292F4CE44CC9FD0 /* SyncCenter.swift */; };
 		6C7ACFC9A70C877CE60BB920 /* CommandPaletteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B601D7AB1A3B9F32F4DA39F2 /* CommandPaletteTests.swift */; };
 		6C81A0F1BFBDBC6D4E11D51A /* inbox_threads.json in Resources */ = {isa = PBXBuildFile; fileRef = 908BDAA74BB2F91AB1D413C3 /* inbox_threads.json */; };
@@ -579,6 +580,7 @@
 		ACB5AB8882C21EB446F5DB94 /* DemoCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA15485B96C385F7CB66E715 /* DemoCatalog.swift */; };
 		ACDC6B5CFCB7D770DB41094C /* SitesViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D10A792A90751951AC30B0 /* SitesViews.swift */; };
 		ADE1B49E51F593A3ACF16531 /* InvoiceMarkPaidTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1940B289535264AE74156210 /* InvoiceMarkPaidTests.swift */; };
+		7310746177E9506102C2542D /* KeyboardBarGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32AC1D4B4758C31289C8E8F9 /* KeyboardBarGuardTests.swift */; };
 		AEAE0DE2E21843B79AB5257F /* VisitSummaryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDE0974521C9CA816351005C /* VisitSummaryRow.swift */; };
 		AF3748BCD512ED7A623757F5 /* EngageMarketingDesignTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E925E58DC7AF875FC7633904 /* EngageMarketingDesignTests.swift */; };
 		B009A06FACC985ECB99675DF /* ReliabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FE30866D9334250F27C2B44 /* ReliabilityTests.swift */; };
@@ -956,6 +958,7 @@
 		1907C4321F24B06A1C370196 /* ATSJobsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ATSJobsViews.swift; sourceTree = "<group>"; };
 		193748CFDD041414473A8F5D /* RecordNotesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordNotesModel.swift; sourceTree = "<group>"; };
 		1940B289535264AE74156210 /* InvoiceMarkPaidTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvoiceMarkPaidTests.swift; sourceTree = "<group>"; };
+		32AC1D4B4758C31289C8E8F9 /* KeyboardBarGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardBarGuardTests.swift; sourceTree = "<group>"; };
 		197A96B55316DF630862EE2F /* MktCampDetailModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MktCampDetailModel.swift; sourceTree = "<group>"; };
 		198627F9C3C99FDC088DBBC1 /* supplier_lead_available.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = supplier_lead_available.json; sourceTree = "<group>"; };
 		19F4623BFC92C15C82D29073 /* ShopRefundSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopRefundSheet.swift; sourceTree = "<group>"; };
@@ -1126,6 +1129,7 @@
 		496664A738400197662A7009 /* PLClientsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLClientsView.swift; sourceTree = "<group>"; };
 		4968286E6555360D253D56A9 /* TaxModuleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaxModuleTests.swift; sourceTree = "<group>"; };
 		4990BA6404CDB976A16B5252 /* MacSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSupport.swift; sourceTree = "<group>"; };
+		CBDACDEA7E9C9F0D3915E558 /* KeyboardBarGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardBarGuard.swift; sourceTree = "<group>"; };
 		4992983B9F1EF65F3D8537E5 /* Daybook-Int.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Daybook-Int.xcconfig"; sourceTree = "<group>"; };
 		4A7B048BFBC70B6A14777B78 /* AcademyContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcademyContent.swift; sourceTree = "<group>"; };
 		4BAA59A1ADEF49D4727A01ED /* ModuleGroup+Shop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModuleGroup+Shop.swift"; sourceTree = "<group>"; };
@@ -2188,6 +2192,7 @@
 				475F93BCB5AE67679AC6D0BB /* InvoiceEmailTests.swift */,
 				D5DA55C04BA180D1B2475712 /* InvoiceExtrasTests.swift */,
 				1940B289535264AE74156210 /* InvoiceMarkPaidTests.swift */,
+				32AC1D4B4758C31289C8E8F9 /* KeyboardBarGuardTests.swift */,
 				650C5ACDB82FC6CFF9042F38 /* LeadsOneScreenTests.swift */,
 				C7C37C72963C3278675718CC /* LeadsTests.swift */,
 				9080E2DFAD6DA8ED93F8F5BB /* LeadsV2Tests.swift */,
@@ -2382,6 +2387,7 @@
 				CBECD223A6AE5647A1B4AE1A /* LoadState.swift */,
 				AA2594B149BA7D884389CF7D /* MacChrome.swift */,
 				4990BA6404CDB976A16B5252 /* MacSupport.swift */,
+				CBDACDEA7E9C9F0D3915E558 /* KeyboardBarGuard.swift */,
 				4D98E3467561FD355F6D1FBF /* NativeSVG.swift */,
 				4584912004000EE39801832F /* PagedList.swift */,
 				40DBA7992EE1A1EF389CAB2B /* PDFPreview.swift */,
@@ -3776,6 +3782,7 @@
 				101E3492C9A2A789FCE8570C /* MacChrome.swift in Sources */,
 				352827510D233927450276BF /* MacSidebar.swift in Sources */,
 				6B574001F4C91BC015638202 /* MacSupport.swift in Sources */,
+				8E4F3DA6CE6A642CA0EDCC41 /* KeyboardBarGuard.swift in Sources */,
 				E16A35DCE3AA42B7265A0359 /* MailSettingsViews.swift in Sources */,
 				CEDDBB48E31964356720DC4D /* MainTabView.swift in Sources */,
 				5953686765B51C4D3D7EF003 /* Marketing.swift in Sources */,
@@ -4176,6 +4183,7 @@
 				442D0851CA3283A94DDBDFF1 /* InvoiceEmailTests.swift in Sources */,
 				73834292F2F7FDB9723DC3E8 /* InvoiceExtrasTests.swift in Sources */,
 				ADE1B49E51F593A3ACF16531 /* InvoiceMarkPaidTests.swift in Sources */,
+				7310746177E9506102C2542D /* KeyboardBarGuardTests.swift in Sources */,
 				4B809195193E6545D16B69AA /* LeadToCashTests.swift in Sources */,
 				D5715C029F13AA8E4AC7238B /* LeadsOneScreenTests.swift in Sources */,
 				D32A7766A1DF1330A801337B /* LeadsTests.swift in Sources */,

@@ -13,6 +13,7 @@ struct WSLCRMApp: App {
         SiriSession.environment = environment
         #endif
         BrandFont.register()
+        KeyboardBarGuard.installIfNeeded()
     }
 
     var body: some Scene {
