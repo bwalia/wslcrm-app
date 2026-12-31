@@ -133,17 +133,23 @@ struct WorkstationShortcuts: AppShortcutsProvider {
         AppShortcut(intent: WhoIsWaitingIntent(),
                     phrases: ["Who's waiting for me in \(.applicationName)",
                               "Who is waiting for me in \(.applicationName)",
-                              "Ask \(.applicationName) who's waiting for me"],
+                              "Ask \(.applicationName) who's waiting for me",
+                              "Who's waiting in \(.applicationName)",
+                              "Which leads are waiting in \(.applicationName)",
+                              "What do I have to do in \(.applicationName)"],
                     shortTitle: "Who's waiting?", systemImageName: "person.wave.2")
         AppShortcut(intent: RemindToCallIntent(),
                     phrases: ["Set a call reminder in \(.applicationName)",
                               "Add a call reminder in \(.applicationName)",
-                              "Plan a call in \(.applicationName)"],
+                              "Plan a call in \(.applicationName)",
+                              "Remind me to call a lead in \(.applicationName)",
+                              "Remind me to call someone in \(.applicationName)"],
                     shortTitle: "Call reminder", systemImageName: "phone.badge.clock")
         AppShortcut(intent: AddLeadNoteIntent(),
                     phrases: ["Add a note in \(.applicationName)",
                               "Add a lead note in \(.applicationName)",
-                              "Take a note in \(.applicationName)"],
+                              "Take a note in \(.applicationName)",
+                              "Add a note to a lead in \(.applicationName)"],
                     shortTitle: "Add a note", systemImageName: "note.text.badge.plus")
     }
 }
