@@ -69,6 +69,11 @@ refresh them with `scripts/sync-ai-contract.sh <opsapi checkout>` when OpsAPI ch
 - Shared helpers live in the core (`Core/Networking`, `ModuleKit`, `DesignSystem`). Before adding
   an extension on a shared type (`String`, `JSONValue`, `Record`, `APIError`), check one doesn't
   already exist — duplicates from different areas break the build.
+- Speaking instead of typing goes through `Dictation` (`Core/Speech`) and `DictationStatus`, never a copy of them. Speech
+  is recognised on the device only: no server, ours or Apple's. It takes any English the device has, downloads one on
+  iOS 26 when there is none, and the microphone never comes on by itself after that wait. Apple calls back on its own
+  threads, so nothing in `DeviceSpeech` may belong to the main actor. Simulators can't hear: `-UITestSpeech` stands in,
+  and a change to `DeviceSpeech` needs a try on a real iPhone.
 - Personalisation: Home (`HomeDigest`, "Edit Home"), the tab bar (Settings › Tab bar: Home, the AI and Apps
   fixed, a pin each side of the AI) and Appearance (`ThemeStore`) are per person; don't hard-code a module first.
 - The AI is the large button in the middle of the tab bar (`Features/Home/AssistantTab.swift`), for everyone whose

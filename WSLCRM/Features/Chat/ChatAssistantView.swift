@@ -1,5 +1,4 @@
 import AVFoundation
-import Speech
 import SwiftUI
 
 // MARK: - Route
@@ -248,7 +247,7 @@ private struct ChatAssistantScreen: View {
     @Environment(\.services) private var services
     @State private var model: ChatAssistantModel?
     @State private var speaker = ChatSpeaker()
-    @State private var dictation = ChatDictation()
+    @State private var dictation = Dictation()
     @State private var subscription: UUID?
     @State private var spokenReplies: Int?
     @State private var linkTarget: ChatLinkTarget?
@@ -414,7 +413,7 @@ private struct ChatAssistantScreen: View {
             if hub.viewing == ChatHub.assistantKey(path: route.path) { hub.viewing = nil }
             hub.release()
             speaker.stop()
-            dictation.stop()
+            dictation.cancel()
         }
         .task(id: model.notice) {
             guard model.notice != nil else { return }
@@ -823,13 +822,7 @@ private struct ChatAssistantScreen: View {
                 }
                 .accessibilityIdentifier("assistant.error")
             }
-            if case .unavailable(let reason) = dictation.state {
-                Text(reason).font(.wsFootnote).foregroundStyle(.secondaryText)
-            } else if dictation.isListening {
-                Label("Listening… tap the stop button to send what you said.", systemImage: "waveform")
-                    .font(.wsFootnote)
-                    .foregroundStyle(Tone.brand.textColor)
-            }
+            DictationStatus(dictation: dictation, listening: "Listening… tap the stop button to send what you said.")
             HStack(alignment: .bottom, spacing: 8) {
                 TextField(placeholder(model), text: Binding(get: { model.draft }, set: { model.draft = $0 }),
                           axis: .vertical)
@@ -844,15 +837,22 @@ private struct ChatAssistantScreen: View {
                 Button {
                     Task { await toggleDictation(model) }
                 } label: {
-                    Image(systemName: dictation.isListening ? "stop.circle.fill" : "mic.circle")
-                        .font(.system(size: 30))
-                        .foregroundStyle(dictation.isListening ? Tone.danger.solidColor : Color.accentColor)
+                    if dictation.isBusy || dictation.state == .downloading {
+                        ProgressView().frame(width: 30, height: 30)
+                    } else {
+                        Image(systemName: dictation.isListening ? "stop.circle.fill" : "mic.circle")
+                            .font(.system(size: 30))
+                            .foregroundStyle(dictation.isListening ? Tone.danger.solidColor : Color.accentColor)
+                    }
                 }
-                .disabled(model.running)
-                .accessibilityLabel(dictation.isListening ? "Stop and send what I said" : "Speak to the assistant")
+                .disabled(model.running || dictation.isBusy)
+                .accessibilityLabel(micLabel)
                 .accessibilityIdentifier("assistant.mic")
                 Button {
-                    Task { await send(model.draft, model: model) }
+                    Task {
+                        // While listening, Send does what Stop does; the words would come back into the box otherwise.
+                        if dictation.isListening { await toggleDictation(model) } else { await send(model.draft, model: model) }
+                    }
                 } label: {
                     if model.sending || model.running {
                         ProgressView().frame(width: 32, height: 32)
@@ -862,7 +862,7 @@ private struct ChatAssistantScreen: View {
                             .foregroundStyle(model.draft.trimmedOrNil == nil ? Color(.tertiaryLabel) : Color.accentColor)
                     }
                 }
-                .disabled(model.draft.trimmedOrNil == nil || model.running || model.sending)
+                .disabled(model.draft.trimmedOrNil == nil || model.running || model.sending || dictation.isBusy)
                 .accessibilityLabel("Send")
                 .accessibilityIdentifier("assistant.send")
             }
@@ -899,10 +899,16 @@ private struct ChatAssistantScreen: View {
         await model.send(text)
     }
 
+    private var micLabel: String {
+        if dictation.isListening { return "Stop and send what I said" }
+        return dictation.state == .downloading ? "Stop waiting for speech" : "Speak to the assistant"
+    }
+
     private func toggleDictation(_ model: ChatAssistantModel) async {
-        if dictation.isListening {
-            dictation.stop()
-            let said = dictation.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        if dictation.state == .downloading {
+            dictation.cancel()
+        } else if dictation.isListening {
+            let said = await dictation.finish()
             if said.isEmpty {
                 model.error = "I didn't catch that — try again, or type it."
             } else {
@@ -1173,103 +1179,5 @@ final class ChatSpeaker: NSObject, AVSpeechSynthesizerDelegate {
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         Task { @MainActor in self.speakingText = nil }
-    }
-}
-
-/// Speaking to the assistant: speech is turned into text on this phone, and only the text is
-/// sent. Where the phone can't do that offline, the microphone button explains and typing works.
-@MainActor
-@Observable
-final class ChatDictation {
-    enum State: Equatable { case idle, listening, unavailable(String) }
-
-    private(set) var state: State = .idle
-    private(set) var transcript = ""
-    @ObservationIgnored private var session: ChatSpeechSession?
-
-    var isListening: Bool { state == .listening }
-
-    func start() async {
-        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-GB")) ?? SFSpeechRecognizer(),
-              recognizer.isAvailable else {
-            state = .unavailable("Speaking isn't available on \(MacSupport.thisDevice) right now — type your request instead.")
-            return
-        }
-        guard recognizer.supportsOnDeviceRecognition else {
-            state = .unavailable("This phone can't turn speech into text offline, and your voice never leaves the phone — type your request instead.")
-            return
-        }
-        let speech = await withCheckedContinuation { continuation in
-            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
-        }
-        guard speech == .authorized, await AVAudioApplication.requestRecordPermission() else {
-            state = .unavailable("Allow the microphone and speech recognition for this app in Settings to speak to the assistant.")
-            return
-        }
-        transcript = ""
-        let session = ChatSpeechSession(recognizer: recognizer) { [weak self] text, finished in
-            Task { @MainActor in
-                guard let self else { return }
-                self.transcript = text
-                if finished, self.isListening { self.stop() }
-            }
-        }
-        do {
-            try session.start()
-            self.session = session
-            state = .listening
-        } catch {
-            state = .unavailable("Couldn't start the microphone: \(error.localizedDescription)")
-        }
-    }
-
-    func stop() {
-        session?.stop()
-        session = nil
-        if state == .listening { state = .idle }
-    }
-}
-
-/// The audio engine and recognition task. They aren't Sendable, so they live here and only text
-/// crosses back.
-private final class ChatSpeechSession: @unchecked Sendable {
-    private let engine = AVAudioEngine()
-    private let request = SFSpeechAudioBufferRecognitionRequest()
-    private let recognizer: SFSpeechRecognizer
-    private let onText: @Sendable (String, Bool) -> Void
-    private var task: SFSpeechRecognitionTask?
-
-    init(recognizer: SFSpeechRecognizer, onText: @escaping @Sendable (String, Bool) -> Void) {
-        self.recognizer = recognizer
-        self.onText = onText
-        request.requiresOnDeviceRecognition = true
-        request.shouldReportPartialResults = true
-        request.addsPunctuation = true
-    }
-
-    func start() throws {
-        let audio = AVAudioSession.sharedInstance()
-        try audio.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothHFP])
-        try audio.setActive(true)
-        let input = engine.inputNode
-        let request = request
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
-            request.append(buffer)
-        }
-        engine.prepare()
-        try engine.start()
-        let onText = onText
-        task = recognizer.recognitionTask(with: request) { result, error in
-            if let result { onText(result.bestTranscription.formattedString, result.isFinal) }
-            if error != nil { onText(result?.bestTranscription.formattedString ?? "", true) }
-        }
-    }
-
-    func stop() {
-        engine.stop()
-        engine.inputNode.removeTap(onBus: 0)
-        request.endAudio()
-        task?.finish()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

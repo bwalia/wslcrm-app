@@ -21,7 +21,7 @@ struct PDQuickCaptureView: View {
     @State private var showingCamera = false
     @State private var isLocating = false
     @State private var locationMessage: String?
-    @State private var dictation = PDDictation()
+    @State private var dictation = Dictation()
     @State private var notesBeforeDictation = ""
     @State private var isSaving = false
     @State private var error: String?
@@ -75,10 +75,7 @@ struct PDQuickCaptureView: View {
                 draft.includeProperty = canCaptureProperty
             }
             .onChange(of: pickerItems) { _, items in Task { await addPicked(items) } }
-            .onChange(of: dictation.transcript) { _, text in
-                guard dictation.isListening || !text.isEmpty else { return }
-                draft.notes = [notesBeforeDictation, text].filter { !$0.isEmpty }.joined(separator: notesBeforeDictation.isEmpty ? "" : "\n")
-            }
+            .onChange(of: dictation.transcript) { _, text in addToNotes(text) }
             .fullScreenCover(isPresented: $showingCamera) {
                 CameraCapture { image in
                     showingCamera = false
@@ -240,16 +237,14 @@ struct PDQuickCaptureView: View {
                 .lineLimit(3...10)
                 .accessibilityIdentifier("pd.capture.notes")
             Button {
-                if !dictation.isListening { notesBeforeDictation = draft.notes }
-                Task { await dictation.toggle() }
+                Task { await toggleDictation() }
             } label: {
                 Label(dictation.isListening ? "Stop dictating" : "Dictate a voice note",
                       systemImage: dictation.isListening ? "stop.circle.fill" : "mic.fill")
             }
+            .disabled(dictation.isBusy)
             .accessibilityIdentifier("pd.capture.dictate")
-            if case .unavailable(let reason) = dictation.state {
-                Text(reason).font(.wsFootnote).foregroundStyle(.secondaryText)
-            }
+            DictationStatus(dictation: dictation, listening: "Listening… your words appear in the note.")
         } header: {
             Text("Notes")
         } footer: {
@@ -300,16 +295,34 @@ struct PDQuickCaptureView: View {
         try? FileManager.default.removeItem(at: PendingUploads.defaultDirectory().appendingPathComponent(file))
     }
 
+    private func toggleDictation() async {
+        switch dictation.state {
+        case .listening:
+            addToNotes(await dictation.finish())
+        case .downloading:
+            dictation.cancel()
+        default:
+            notesBeforeDictation = draft.notes
+            await dictation.start()
+        }
+    }
+
+    private func addToNotes(_ text: String) {
+        guard !text.isEmpty else { return }
+        draft.notes = [notesBeforeDictation, text].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
     private func discardPhotosAndClose() {
-        dictation.stop()
+        dictation.cancel()
         for file in draft.photoFiles { removePhoto(file) }
         dismiss()
     }
 
     private func save() async {
         guard draft.problem == nil, let context = session.mutationContext else { return }
-        dictation.stop()
         isSaving = true
+        addToNotes(await dictation.finish())
+        dictation.cancel()
         var toSave = draft
         if !canCaptureLead { toSave.includeLead = false }
         if !canCaptureProperty { toSave.includeProperty = false }
