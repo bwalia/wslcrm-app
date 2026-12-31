@@ -5,9 +5,9 @@ import UIKit
 /// Keeps the app open through a fault in iPadOS (seen on 27.2) that closes any app with a text box.
 ///
 /// With a keyboard attached to the iPad, or the on-screen one made small, only a short bar is left at the foot of the
-/// screen (its "Passwords" button, the microphone). When something covers the box being typed in, such as a password
-/// manager, another app or one of our sheets, iPadOS puts a strip above that bar before the bar itself is there. It ties
-/// the strip's edges to the edges of nothing, and layout stops the app for that.
+/// screen (its "Passwords" button, the microphone). SwiftUI's text boxes also bring an empty strip that sits above it.
+/// As the bar comes and goes (a box gets the cursor; a password manager, another app or a sheet covers it), iPadOS can
+/// put the strip in before the bar. It then ties the strip's edges to the edges of nothing, and layout stops the app.
 ///
 /// So "tie this edge to nothing" gives back a tie that does nothing, instead of closing the app; the bar is put in place
 /// a moment later. Swift can't make that call at all (the other edge isn't optional), so nothing changes for our own
