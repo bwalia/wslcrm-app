@@ -1,0 +1,32 @@
+{
+ "data": {
+  "direct_filing_enabled": true,
+  "estimate": {
+   "balancing_payment": 12553.81,
+   "class2_nic": 0,
+   "class4_nic": 2393.04,
+   "confirmed": 0,
+   "excluded_money_in": 0,
+   "expenses": 12379.01,
+   "finance_cost_reduction": 0,
+   "income": 69200.94,
+   "income_tax": 10160.77,
+   "other_money_in": 0,
+   "payment_on_account": 6276.91,
+   "personal_allowance": 12570,
+   "profit": 56821.93,
+   "property_finance_costs": 0,
+   "tax_already_paid": 0,
+   "taxable_income": 44251.93,
+   "total_due_31_jan": 18830.72,
+   "total_income": 56821.93,
+   "total_tax_and_nic": 12553.81,
+   "transactions": 166,
+   "unmapped_expenses": 0,
+   "unreviewed": 3
+  },
+  "request": null,
+  "tax_year": "2025-26"
+ },
+ "success": true
+}

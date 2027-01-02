@@ -1,0 +1,46 @@
+{
+ "current_namespace": {
+  "id": 3,
+  "name": "Harbour & Lane Accountants",
+  "slug": "daybook-demo",
+  "uuid": "ab4863b5-e6e2-47af-a392-432663d2aaf2"
+ },
+ "has_pin": false,
+ "namespaces": [
+  {
+   "id": 7,
+   "is_owner": false,
+   "member_status": "active",
+   "name": "Ahmed Rahman Private Hire",
+   "slug": "daybook-drivers",
+   "status": "active",
+   "uuid": "f81d682a-3c3f-49f8-87f8-bcf51a87d511"
+  },
+  {
+   "id": 6,
+   "is_owner": false,
+   "member_status": "active",
+   "name": "Bennett Property Lettings",
+   "slug": "daybook-landlords",
+   "status": "active",
+   "uuid": "992dd6f1-fb37-4215-a3fe-030565195fda"
+  },
+  {
+   "id": 10,
+   "is_owner": false,
+   "member_status": "active",
+   "name": "Chloe's Mobile Hair",
+   "slug": "daybook-hairdressers",
+   "status": "active",
+   "uuid": "c79a8473-d80e-42b0-8428-00d2455b52e0"
+  }
+ ],
+ "user": {
+  "uuid": "5ad00cdd-99d9-4377-969e-67d6d6304a5a",
+  "email": "demo@daybook.co.uk",
+  "first_name": "Demo",
+  "last_name": "Visitor"
+ },
+ "token": "access-1",
+ "refresh_token": "refresh-1"
+}

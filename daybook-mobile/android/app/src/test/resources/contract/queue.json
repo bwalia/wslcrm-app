@@ -1,0 +1,54 @@
+{
+ "data": [
+  {
+   "created_at": "2026-12-24 18:28:56",
+   "customer": {
+    "email": "sam.rivers@sample.daybook.co.uk",
+    "name": "Sam Rivers"
+   },
+   "our_total_due": 5213.25,
+   "status": "submitted",
+   "tax_year": "2025-26",
+   "unreviewed": 2,
+   "updated_at": "2026-12-25 18:28:55.91274",
+   "uuid": "19bd2575-9c14-47d0-b5c9-53ffcd527e05"
+  },
+  {
+   "created_at": "2026-12-20 18:28:56",
+   "customer": {
+    "email": "tom.reid@sample.daybook.co.uk",
+    "name": "Tom Reid"
+   },
+   "our_total_due": 25696.47,
+   "status": "reviewing",
+   "tax_year": "2025-26",
+   "unreviewed": 3,
+   "updated_at": "2026-12-25 18:28:55.91274",
+   "uuid": "c073bdf4-ec8d-4084-be6e-33380d659da6"
+  },
+  {
+   "created_at": "2026-12-16 18:28:56",
+   "customer": {
+    "email": "priya.shah@sample.daybook.co.uk",
+    "name": "Priya Shah"
+   },
+   "our_total_due": 269.17,
+   "status": "needs_info",
+   "tax_year": "2025-26",
+   "unreviewed": 3,
+   "updated_at": "2026-12-25 18:28:55.91274",
+   "uuid": "433d4aaa-84fd-48f7-b2f8-f8a4ccc79629"
+  }
+ ],
+ "meta": {
+  "counts": {
+   "filed": 1,
+   "needs_info": 1,
+   "reviewing": 1,
+   "submitted": 1
+  },
+  "page": 1,
+  "perPage": 50
+ },
+ "success": true
+}

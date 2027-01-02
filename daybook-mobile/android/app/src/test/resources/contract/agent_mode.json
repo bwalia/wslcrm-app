@@ -1,0 +1,83 @@
+{
+ "data": {
+  "allowed_modes": [
+   "copilot",
+   "pilot",
+   "autopilot"
+  ],
+  "can_choose": true,
+  "configured": "pilot",
+  "configured_label": "AI Tax Return Agent Pilot",
+  "dynamic_steering": true,
+  "effective": "pilot",
+  "effective_label": "AI Tax Return Agent Pilot",
+  "modes": [
+   {
+    "corporation_tax": {
+     "approval": "human",
+     "auto_accept_ai_adjustments": false,
+     "auto_accept_rule_adjustments": false,
+     "auto_compute": false
+    },
+    "key": "copilot",
+    "label": "AI Tax Return Agent CoPilot",
+    "self_assessment": {
+     "confirm_category_fixes": true,
+     "confirm_profile_changes": true,
+     "final_declaration": "human",
+     "hmrc_preview_without_asking": false,
+     "proactive": false
+    },
+    "summary": "The AI explains and suggests; you approve every change."
+   },
+   {
+    "corporation_tax": {
+     "approval": "human",
+     "auto_accept_ai_adjustments": false,
+     "auto_accept_rule_adjustments": true,
+     "auto_compute": false
+    },
+    "key": "pilot",
+    "label": "AI Tax Return Agent Pilot",
+    "self_assessment": {
+     "confirm_category_fixes": true,
+     "confirm_profile_changes": false,
+     "final_declaration": "human",
+     "hmrc_preview_without_asking": false,
+     "proactive": false
+    },
+    "summary": "The AI does the routine steps and asks before judgement calls."
+   },
+   {
+    "corporation_tax": {
+     "approval": "human",
+     "auto_accept_ai_adjustments": true,
+     "auto_accept_rule_adjustments": true,
+     "auto_compute": true
+    },
+    "key": "autopilot",
+    "label": "AI Tax Return Agent AutoPilot",
+    "self_assessment": {
+     "confirm_category_fixes": false,
+     "confirm_profile_changes": false,
+     "final_declaration": "human",
+     "hmrc_preview_without_asking": true,
+     "proactive": true
+    },
+    "summary": "The AI prepares the whole return; you only sign the declaration."
+   }
+  ],
+  "policy": {
+   "confirm_category_fixes": true,
+   "confirm_profile_changes": false,
+   "final_declaration": "human",
+   "hmrc_preview_without_asking": false,
+   "proactive": false
+  },
+  "reasons": [],
+  "regime": "self_assessment",
+  "source": "firm",
+  "steered": false
+ },
+ "success": true
+}

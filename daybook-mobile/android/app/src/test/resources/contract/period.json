@@ -1,0 +1,153 @@
+{
+ "data": {
+  "accounts": {
+   "balance_sheet": {
+    "balances": true,
+    "capital_and_reserves": 0,
+    "creditors_within_one_year": 0,
+    "current_assets": 0,
+    "fixed_assets": 0,
+    "net_assets": 0,
+    "net_current_assets": 0
+   },
+   "company_name": "Oldfield Holdings Ltd",
+   "detail": {
+    "admin": [],
+    "cost_of_sales": [],
+    "creditors": [],
+    "current": [],
+    "equity": [],
+    "fixed": [],
+    "turnover": []
+   },
+   "framework": "FRS105",
+   "notes": [
+    "Prepared from the trial balance for review. A director must approve the accounts before they are filed.",
+    "Micro-entity accounts under FRS 105: confirm the company qualifies before filing."
+   ],
+   "period_end": "2026-03-31",
+   "period_start": "2025-04-01",
+   "profit_and_loss": {
+    "administrative_expenses": 0,
+    "cost_of_sales": 0,
+    "depreciation_included": 0,
+    "gross_profit": 0,
+    "interest_receivable": 0,
+    "operating_profit": 0,
+    "other_operating_income": 0,
+    "profit_after_tax": 0,
+    "profit_before_tax": 0,
+    "tax_on_profit": 0,
+    "turnover": 0
+   }
+  },
+  "adjustments": [],
+  "assets": [],
+  "books_locked_at": "2026-11-21 20:54:49.767645",
+  "books_locked_by": 2,
+  "chargeable_gains": 0,
+  "claim_current_year_loss": false,
+  "company": {
+   "associated_companies": 0,
+   "books_source": "imported",
+   "company_number": "DEMO0003",
+   "framework": "FRS105",
+   "is_dormant": true,
+   "name": "Oldfield Holdings Ltd",
+   "uuid": "3eb2fa46-27d5-466a-bf5f-5cef4844ea9f"
+  },
+  "company_id": 3,
+  "computation": {
+   "capital_allowances_detail": {
+    "aia_available": 1000000,
+    "aia_used": 0,
+    "allowances": 0,
+    "balancing_charges": 0,
+    "closing": {
+     "main": 0,
+     "special": 0
+    },
+    "first_year_allowances": 0,
+    "full_expensing": 0,
+    "lines": [
+     {
+      "amount": 0,
+      "label": "Writing down allowance: main pool at 18.00%"
+     },
+     {
+      "amount": 0,
+      "label": "Writing down allowance: special rate pool at 6.00%"
+     }
+    ],
+    "main_pool_rate": 0.18,
+    "main_pool_wda": 0,
+    "sba": 0,
+    "special_pool_rate": 0.06,
+    "special_pool_wda": 0
+   },
+   "corporation_tax": 0,
+   "deadlines": {
+    "companies_house_accounts": "2026-12-31",
+    "companies_house_accounts_verified": false,
+    "payment": "2027-01-01",
+    "payment_source": "https://www.gov.uk/pay-corporation-tax",
+    "return_filing": "2027-03-31",
+    "return_filing_source": "https://www.gov.uk/company-tax-returns",
+    "s455_repayment_cutoff": "2026-12-31"
+   },
+   "engine": "ct-engine-1",
+   "lines": [
+    {
+     "amount": 0,
+     "label": "Dormant company: nil return",
+     "section": "summary"
+    }
+   ],
+   "nil_return": true,
+   "period_end": "2026-03-31",
+   "period_start": "2025-04-01",
+   "s455": 0,
+   "slices": [],
+   "taxable_total_profits": 0,
+   "total_payable": 0,
+   "warnings": []
+  },
+  "computed_at": "2026-11-21 20:54:49.817227",
+  "created_at": "2026-11-21 20:54:49.755231",
+  "deadlines": {
+   "companies_house_accounts": "2026-12-31",
+   "companies_house_accounts_verified": false,
+   "payment": "2027-01-01",
+   "payment_source": "https://www.gov.uk/pay-corporation-tax",
+   "return_filing": "2027-03-31",
+   "return_filing_source": "https://www.gov.uk/company-tax-returns",
+   "s455_repayment_cutoff": "2026-12-31"
+  },
+  "end_date": "2026-03-31",
+  "engine_version": "ct-engine-1",
+  "exempt_distributions": 0,
+  "filing": {
+   "ct600": "not_built",
+   "ixbrl": "not_built",
+   "live": false
+  },
+  "id": 3,
+  "opening_main_pool": 0,
+  "opening_special_pool": 0,
+  "participator_loans": [],
+  "period_of_account_id": "3eb2fa46_2025-04-01_2026-03-31",
+  "property_income": 0,
+  "start_date": "2025-04-01",
+  "status": "computed",
+  "trading_losses_bf": 0,
+  "trial_balance": [],
+  "trial_balance_totals": {
+   "balanced": true,
+   "credit": 0,
+   "debit": 0
+  },
+  "updated_at": "2026-11-21 20:54:49.817227",
+  "uuid": "fa58c5e3-e6b4-45fa-8438-d4966d65f200"
+ },
+ "success": true
+}

@@ -1,0 +1,38 @@
+{
+ "data": [
+  {
+   "employer": "Corner Cup Café Ltd",
+   "gross_pay": 1900.8,
+   "net_pay": 1606.95,
+   "ni": 68.22,
+   "pay_date": "2026-10-30",
+   "period": 7,
+   "tax": 170.4,
+   "tax_year": "2026-27",
+   "uuid": "1fc8d086-f0e6-4692-961a-6944110a936b"
+  },
+  {
+   "employer": "Corner Cup Café Ltd",
+   "gross_pay": 1808.4,
+   "net_pay": 1544.03,
+   "ni": 60.83,
+   "pay_date": "2026-09-30",
+   "period": 6,
+   "tax": 152,
+   "tax_year": "2026-27",
+   "uuid": "58df0431-c84b-4a54-873c-0e2068816bbc"
+  },
+  {
+   "employer": "Corner Cup Café Ltd",
+   "gross_pay": 1834.8,
+   "net_pay": 1561.87,
+   "ni": 62.94,
+   "pay_date": "2026-08-30",
+   "period": 5,
+   "tax": 157.4,
+   "tax_year": "2026-27",
+   "uuid": "ac9fb635-450c-45b1-bf01-1533b353298c"
+  }
+ ],
+ "success": true
+}

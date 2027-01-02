@@ -1,0 +1,23 @@
+{
+ "data": [
+  {
+   "expenses": 669.21,
+   "income": 4821.19,
+   "month": "2025-04",
+   "transaction_count": 12
+  },
+  {
+   "expenses": 2777.53,
+   "income": 6390.47,
+   "month": "2025-05",
+   "transaction_count": 15
+  },
+  {
+   "expenses": 1024.81,
+   "income": 3785.59,
+   "month": "2025-06",
+   "transaction_count": 13
+  }
+ ],
+ "months_requested": 24
+}

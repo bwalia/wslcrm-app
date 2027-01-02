@@ -1,0 +1,38 @@
+package uk.co.daybook.app.data
+
+/** Names of the screens. The ones with an id take it as the last part. */
+object Routes {
+    const val HOME = "home"
+    const val BOOKS = "books"
+    const val AI = "ai"
+    const val RETURNS = "returns"
+    const val MORE = "more"
+
+    const val TRANSACTIONS = "transactions"
+    const val TO_CHECK = "to-check"
+    const val TRANSACTION = "transaction"
+    const val STATEMENTS = "statements"
+    const val STATEMENT = "statement"
+    const val BANK_ACCOUNTS = "bank-accounts"
+    const val MONTHS = "months"
+    const val CATEGORIES = "categories"
+    const val ESTIMATE = "estimate"
+    const val QUARTERS = "quarters"
+    const val COMPANIES = "companies"
+    const val COMPANY = "company"
+    const val PERIOD = "period"
+    const val QUEUE = "queue"
+    const val QUEUE_ITEM = "queue-item"
+    const val VAT_CLIENTS = "vat-clients"
+    const val VAT_RETURNS = "vat-returns"
+    const val VAT_RETURN = "vat-return"
+    const val EMPLOYERS = "employers"
+    const val EMPLOYER = "employer"
+    const val RUN = "run"
+    const val RUN_LINE = "run-line"
+    const val PAYSLIPS = "payslips"
+    const val PAYSLIP = "payslip"
+    const val TOUR = "tour"
+    const val READ_ONLY = "read-only"
+    const val DEMOS = "demos"
+}
