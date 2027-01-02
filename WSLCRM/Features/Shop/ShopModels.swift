@@ -78,7 +78,12 @@ enum ShopMoney {
     }
 
     /// "1,249.99" or "1249.99" typed by a person → 124999. Nil for anything that isn't money.
+    /// A phone set to most of Europe has a comma for its decimal key, so "1249,99" and "1.249,99" are 124999 too.
     static func minor(from text: String) -> Int? {
+        var text = text
+        if text.range(of: #"^[^,]*,\d{1,2}\s*$"#, options: .regularExpression) != nil {
+            text = text.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
+        }
         let cleaned = text.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "£", with: "")
             .trimmingCharacters(in: .whitespaces)
         guard !cleaned.isEmpty, let value = Decimal(string: cleaned, locale: Locale(identifier: "en_US_POSIX")),

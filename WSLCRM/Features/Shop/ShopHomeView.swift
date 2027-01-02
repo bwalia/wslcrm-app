@@ -370,6 +370,7 @@ struct ShopHomeView: View {
                 }
                 panelLink("Online shop orders", "cart", id: "shop.orders") { ShopOrdersListView() }
                 panelLink("Quotes", "doc.text", id: "shop.quotes") { ShopQuotesListView() }
+                panelLink("Sets", "square.stack.3d.up", id: "shop.sets") { SetProjectsView() }
                 panelLink("Deals", "lock.doc", id: "shop.deals") { ShopDealsListView() }
                 // "Chats" as on the dashboard's shop tabs: what customers asked the shop's AI assistant.
                 panelLink("Chats", "bubble.left.and.bubble.right", id: "shop.chats") { ShopChatsListView() }

@@ -1,0 +1,17 @@
+{
+  "data": [
+    {
+      "image": null,
+      "name": "Network switch",
+      "sku": "SW1",
+      "uuid": "84f4e987-47fb-432f-a8d4-a2a324befc96"
+    },
+    {
+      "image": null,
+      "name": "Network switch 64-port",
+      "sku": "SW64",
+      "uuid": "874e9ada-3e53-4238-b888-0f02cf618e64"
+    }
+  ],
+  "success": true
+}

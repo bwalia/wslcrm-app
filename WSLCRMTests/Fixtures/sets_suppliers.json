@@ -1,0 +1,198 @@
+{
+  "data": {
+    "customer_ok": true,
+    "sent": [
+      {
+        "brief": "By the end of March, please.",
+        "claimed_at": "2027-01-02T09:13:41Z",
+        "comments": [
+          {
+            "answer": "yes",
+            "at": "2027-01-02T09:13:39Z",
+            "body": "Northwind Parts suggests the 64-port switch: it fits four servers.",
+            "by": "Sam Northwind Parts",
+            "by_supplier": true,
+            "kind": "swap",
+            "line_uuid": "318a8d6a-b2fa-4732-895f-3920cb8df30b",
+            "product": "Network switch",
+            "shown_at": "2027-01-02T09:13:39Z",
+            "shown_text": "A 64-port switch would fit all four servers.",
+            "uuid": "cce1df9d-ac26-460c-9d75-d1fd83fa9af6"
+          },
+          {
+            "answer": null,
+            "at": "2027-01-02T09:13:40Z",
+            "body": "Could you do 14 days?",
+            "by": "Server shop",
+            "by_supplier": false,
+            "kind": "comment",
+            "line_uuid": null,
+            "product": null,
+            "shown_at": null,
+            "shown_text": null,
+            "uuid": "6693a011-6d4f-4df5-9ba4-c6c6da1a153d"
+          }
+        ],
+        "offers": [
+          {
+            "at": "2027-01-02T09:13:40Z",
+            "currency": "GBP",
+            "lines": [
+              {
+                "image": null,
+                "lead_days": 14,
+                "name": "Supermicro 8-GPU H200 server",
+                "note": null,
+                "options": [
+                  {
+                    "group": "ram",
+                    "group_name": "Memory",
+                    "name": "1 TB",
+                    "option": "r1",
+                    "qty": 1
+                  }
+                ],
+                "qty": 4,
+                "sku": "SM8",
+                "unit_price_minor": 1000000
+              },
+              {
+                "image": null,
+                "lead_days": null,
+                "name": "Network switch 64-port",
+                "note": null,
+                "options": [],
+                "qty": 1,
+                "sku": "SW64",
+                "unit_price_minor": 70000
+              }
+            ],
+            "note": "One switch to look after.",
+            "status": "approved",
+            "title": "Same servers, one bigger switch",
+            "total_minor": 4070000,
+            "url": "https://shop.example.net/account/projects/46c3ade5-362d-4b26-bd41-0a27fd2f89ac?set=fbbc8d7f-66b1-44ec-bf28-34cf03083271",
+            "uuid": "ec09bd83-7060-45ae-9dd4-7c83096356d7"
+          },
+          {
+            "at": "2027-01-02T09:13:41Z",
+            "currency": "GBP",
+            "lines": [
+              {
+                "image": null,
+                "lead_days": 14,
+                "name": "Supermicro 8-GPU H200 server",
+                "note": null,
+                "options": [
+                  {
+                    "group": "ram",
+                    "group_name": "Memory",
+                    "name": "1 TB",
+                    "option": "r1",
+                    "qty": 1
+                  }
+                ],
+                "qty": 4,
+                "sku": "SM8",
+                "unit_price_minor": 1000000
+              },
+              {
+                "image": null,
+                "lead_days": null,
+                "name": "Network switch 64-port",
+                "note": null,
+                "options": [],
+                "qty": 1,
+                "sku": "SW64",
+                "unit_price_minor": 70000
+              }
+            ],
+            "note": "One switch to look after.",
+            "status": "declined",
+            "title": "Another",
+            "total_minor": 4070000,
+            "uuid": "396904b7-a58d-4531-bb08-464d06b006a9"
+          }
+        ],
+        "opened_at": "2027-01-02T09:13:39Z",
+        "opens": [
+          {
+            "at": "2027-01-02T09:13:41Z",
+            "by": "Sam Northwind Parts",
+            "revision": null,
+            "what": "details"
+          }
+        ],
+        "prices": {
+          "e0fc0a00-c2ab-4288-b45f-0ad509f9c57e": {
+            "changed": true,
+            "currency": "GBP",
+            "lead_days": 21,
+            "note": "From stock",
+            "unit_price_minor": 1000001,
+            "updated_at": "2027-01-02T09:13:39Z"
+          }
+        },
+        "sent_at": "2027-01-02T09:13:40Z",
+        "status": "claimed",
+        "supplier_name": "Northwind Parts",
+        "supplier_uuid": "18524b52-5a03-4e3b-b58c-768feb0800ce",
+        "title": "8-GPU servers for India",
+        "uuid": "137481bf-d4ef-42cf-bf09-882de51641df"
+      },
+      {
+        "brief": "By the end of March, please.",
+        "claimed_at": null,
+        "comments": [],
+        "offers": [],
+        "opened_at": "2027-01-02T09:13:40Z",
+        "opens": [],
+        "prices": {
+          "318a8d6a-b2fa-4732-895f-3920cb8df30b": {
+            "changed": false,
+            "currency": "GBP",
+            "lead_days": null,
+            "note": null,
+            "unit_price_minor": 40000,
+            "updated_at": "2027-01-02T09:13:39Z"
+          },
+          "e0fc0a00-c2ab-4288-b45f-0ad509f9c57e": {
+            "changed": true,
+            "currency": "GBP",
+            "lead_days": null,
+            "note": null,
+            "unit_price_minor": 950000,
+            "updated_at": "2027-01-02T09:13:39Z"
+          }
+        },
+        "sent_at": "2027-01-02T09:13:40Z",
+        "status": "sent",
+        "supplier_name": "Southgate Supply",
+        "supplier_uuid": "252ea98a-e4d2-4972-b5f7-5bfc48d37bbc",
+        "title": "8-GPU servers for India",
+        "uuid": "5aab4aa1-44be-48fe-933b-d781686be9bf"
+      }
+    ],
+    "suppliers": [
+      {
+        "asked": true,
+        "in_portal": true,
+        "name": "Northwind Parts",
+        "uuid": "18524b52-5a03-4e3b-b58c-768feb0800ce"
+      },
+      {
+        "asked": true,
+        "in_portal": true,
+        "name": "Southgate Supply",
+        "uuid": "252ea98a-e4d2-4972-b5f7-5bfc48d37bbc"
+      },
+      {
+        "asked": false,
+        "in_portal": true,
+        "name": "Westbrook",
+        "uuid": "24402258-15c1-450a-b519-b2a1e128e316"
+      }
+    ]
+  },
+  "success": true
+}

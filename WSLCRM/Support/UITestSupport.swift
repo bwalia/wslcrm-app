@@ -394,6 +394,7 @@ final class UITestStubServer: @unchecked Sendable {
     private var workforce = UITestWorkforceStub()
     private var smartInbox = UITestSmartInboxStub()
     private var supplier = UITestSupplierStub()
+    private var sets = UITestSetsStub()
     private var assistant = UITestAssistantStub()
     /// `-UITestAssistant`: the assistant answers (and the AI chat is in the menu) for any role.
     private let assistantOn = ProcessInfo.processInfo.arguments.contains(UITestAssistantStub.launchArgument)
@@ -428,6 +429,7 @@ final class UITestStubServer: @unchecked Sendable {
             propertyPA.reset()
             workforce.reset()
             smartInbox.reset()
+            sets.reset()
             supplier.reset()
         }
     }
@@ -461,6 +463,7 @@ final class UITestStubServer: @unchecked Sendable {
                                                           user: (Self.userUuid, "\(role.person.first) \(role.person.last)")) {
             return handled
         }
+        if role == .supplier || role == .shopkeeper, let handled = sets.route(method: method, path: path, json: json) { return handled }
         if role == .supplier, let handled = supplier.route(method: method, path: path, query: query, json: json) {
             return handled
         }

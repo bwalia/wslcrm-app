@@ -1,0 +1,23 @@
+{
+  "data": [
+    {
+      "new": false,
+      "products": 2,
+      "sent_at": "2027-01-02T09:13:40Z",
+      "status": "sent",
+      "title": "Same servers, one bigger switch",
+      "to_price": 0,
+      "uuid": "e594d036-b824-4db3-9c02-a34d47fd5573"
+    },
+    {
+      "new": false,
+      "products": 2,
+      "sent_at": "2027-01-02T09:13:40Z",
+      "status": "claimed",
+      "title": "8-GPU servers for India",
+      "to_price": 2,
+      "uuid": "137481bf-d4ef-42cf-bf09-882de51641df"
+    }
+  ],
+  "success": true
+}

@@ -1,0 +1,175 @@
+{
+  "data": {
+    "account": {
+      "account_number": null,
+      "name": "Sample University",
+      "status": "active",
+      "uuid": "9bb8466e-2918-4d0c-8440-dd20afc7c666"
+    },
+    "answers": {
+      "country": "IN"
+    },
+    "created_at": "2027-01-02T09:13:38Z",
+    "lists": [
+      {
+        "currency": "GBP",
+        "customer_ref": null,
+        "kind": "set",
+        "lines": [
+          {
+            "from_list": null,
+            "has_options": true,
+            "image": null,
+            "line_total_minor": 8800008,
+            "name": "Supermicro 8-GPU H200 server",
+            "note": null,
+            "options": [
+              {
+                "group": "ram",
+                "group_name": "Memory",
+                "name": "1 TB",
+                "option": "r1",
+                "qty": 1
+              }
+            ],
+            "price_status": "agreed",
+            "problems": [],
+            "product_slug": "sm-8gpu",
+            "product_uuid": "9c385548-572a-465b-b0d6-a2fa289b31fc",
+            "qty": 8,
+            "selections": {
+              "ram": [
+                {
+                  "option": "r1",
+                  "qty": 1
+                }
+              ]
+            },
+            "shop_price_minor": 1000000,
+            "sku": "SM8",
+            "unit_price_minor": 1100001,
+            "uuid": "e0fc0a00-c2ab-4288-b45f-0ad509f9c57e"
+          },
+          {
+            "from_list": null,
+            "has_options": false,
+            "image": null,
+            "line_total_minor": 100000,
+            "name": "Network switch",
+            "note": null,
+            "options": [],
+            "price_status": "shop",
+            "problems": [],
+            "product_slug": "switch",
+            "product_uuid": "84f4e987-47fb-432f-a8d4-a2a324befc96",
+            "qty": 2,
+            "selections": {},
+            "shop_price_minor": 50000,
+            "sku": "SW1",
+            "unit_price_minor": 50000,
+            "uuid": "318a8d6a-b2fa-4732-895f-3920cb8df30b"
+          }
+        ],
+        "made_by": null,
+        "name": "Option A",
+        "needed_by": null,
+        "note": "Private note",
+        "purpose": null,
+        "quote": null,
+        "quote_version": null,
+        "shared_at": "2027-01-02T09:13:39Z",
+        "status": "active",
+        "subtotal_minor": 8900008,
+        "tags": [],
+        "to_confirm": 0,
+        "units": 10,
+        "updated_at": "2027-01-02T09:13:40Z",
+        "uuid": "76bc59a8-2693-459f-9105-f0d090fbb44f",
+        "version": 4
+      },
+      {
+        "currency": "GBP",
+        "customer_ref": null,
+        "kind": "set",
+        "lines": [
+          {
+            "from_list": null,
+            "has_options": true,
+            "image": null,
+            "line_total_minor": 4400000,
+            "name": "Supermicro 8-GPU H200 server",
+            "note": null,
+            "options": [
+              {
+                "group": "ram",
+                "group_name": "Memory",
+                "name": "1 TB",
+                "option": "r1",
+                "qty": 1
+              }
+            ],
+            "price_status": "agreed",
+            "problems": [],
+            "product_slug": "sm-8gpu",
+            "product_uuid": "9c385548-572a-465b-b0d6-a2fa289b31fc",
+            "qty": 4,
+            "selections": {
+              "ram": [
+                {
+                  "option": "r1",
+                  "qty": 1
+                }
+              ]
+            },
+            "shop_price_minor": 1000000,
+            "sku": "SM8",
+            "unit_price_minor": 1100000,
+            "uuid": "b0088029-b5d3-4314-99e0-6fbc4b2a8f08"
+          },
+          {
+            "from_list": null,
+            "has_options": false,
+            "image": null,
+            "line_total_minor": 77000,
+            "name": "Network switch 64-port",
+            "note": null,
+            "options": [],
+            "price_status": "agreed",
+            "problems": [],
+            "product_slug": "switch-64",
+            "product_uuid": "874e9ada-3e53-4238-b888-0f02cf618e64",
+            "qty": 1,
+            "selections": {},
+            "shop_price_minor": 90000,
+            "sku": "SW64",
+            "unit_price_minor": 77000,
+            "uuid": "532b4cb3-2150-474f-8c4f-f3e48149b0ba"
+          }
+        ],
+        "made_by": null,
+        "name": "Same servers, one bigger switch",
+        "needed_by": null,
+        "note": "One switch to look after.",
+        "purpose": null,
+        "quote": null,
+        "quote_version": null,
+        "shared_at": "2027-01-02T09:13:40Z",
+        "status": "active",
+        "subtotal_minor": 4477000,
+        "tags": [],
+        "to_confirm": 0,
+        "units": 5,
+        "updated_at": "2027-01-02T09:13:40Z",
+        "uuid": "fbbc8d7f-66b1-44ec-bf28-34cf03083271",
+        "version": 2
+      }
+    ],
+    "location": "Pune",
+    "name": "Sample lab, Pune",
+    "status": "active",
+    "updated_at": "2027-01-02T09:13:41Z",
+    "uuid": "46c3ade5-362d-4b26-bd41-0a27fd2f89ac",
+    "version": 1
+  },
+  "success": true
+}

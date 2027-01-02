@@ -1,0 +1,164 @@
+{
+  "data": {
+    "brief": "By the end of March, please.",
+    "claimable": false,
+    "claimed_at": "2027-01-02T09:13:41Z",
+    "comments": [
+      {
+        "at": "2027-01-02T09:13:39Z",
+        "body": "Northwind Parts suggests the 64-port switch: it fits four servers.",
+        "by": "Sam Northwind Parts",
+        "by_supplier": true,
+        "kind": "swap",
+        "line_uuid": "318a8d6a-b2fa-4732-895f-3920cb8df30b",
+        "product": "Network switch",
+        "uuid": "cce1df9d-ac26-460c-9d75-d1fd83fa9af6"
+      },
+      {
+        "at": "2027-01-02T09:13:40Z",
+        "body": "Could you do 14 days?",
+        "by": "Server shop",
+        "by_supplier": false,
+        "kind": "comment",
+        "line_uuid": null,
+        "product": null,
+        "uuid": "6693a011-6d4f-4df5-9ba4-c6c6da1a153d"
+      }
+    ],
+    "country": "IN",
+    "currency": "GBP",
+    "customer": {
+      "address": null,
+      "company": "Sample University",
+      "email": "ada@sample-university.example",
+      "end_user": null,
+      "forms": [],
+      "name": "Ada Lovelace",
+      "site": null,
+      "use": null
+    },
+    "lines": [
+      {
+        "image": null,
+        "name": "Supermicro 8-GPU H200 server",
+        "options": [
+          {
+            "group": "ram",
+            "group_name": "Memory",
+            "name": "1 TB",
+            "option": "r1",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "changed": true,
+          "currency": "GBP",
+          "lead_days": 21,
+          "note": "From stock",
+          "unit_price_minor": 1000001,
+          "updated_at": "2027-01-02T09:13:39Z"
+        },
+        "qty": 8,
+        "sku": "SM8",
+        "uuid": "e0fc0a00-c2ab-4288-b45f-0ad509f9c57e"
+      },
+      {
+        "image": null,
+        "name": "Network switch",
+        "options": [],
+        "price": null,
+        "qty": 2,
+        "sku": "SW1",
+        "uuid": "318a8d6a-b2fa-4732-895f-3920cb8df30b"
+      }
+    ],
+    "offers": [
+      {
+        "at": "2027-01-02T09:13:40Z",
+        "currency": "GBP",
+        "lines": [
+          {
+            "image": null,
+            "lead_days": 14,
+            "name": "Supermicro 8-GPU H200 server",
+            "note": null,
+            "options": [
+              {
+                "group": "ram",
+                "group_name": "Memory",
+                "name": "1 TB",
+                "option": "r1",
+                "qty": 1
+              }
+            ],
+            "qty": 4,
+            "sku": "SM8",
+            "unit_price_minor": 1000000
+          },
+          {
+            "image": null,
+            "lead_days": null,
+            "name": "Network switch 64-port",
+            "note": null,
+            "options": [],
+            "qty": 1,
+            "sku": "SW64",
+            "unit_price_minor": 70000
+          }
+        ],
+        "note": "One switch to look after.",
+        "status": "approved",
+        "title": "Same servers, one bigger switch",
+        "total_minor": 4070000,
+        "url": "https://shop.example.net/account/projects/46c3ade5-362d-4b26-bd41-0a27fd2f89ac?set=fbbc8d7f-66b1-44ec-bf28-34cf03083271",
+        "uuid": "ec09bd83-7060-45ae-9dd4-7c83096356d7"
+      },
+      {
+        "at": "2027-01-02T09:13:41Z",
+        "currency": "GBP",
+        "lines": [
+          {
+            "image": null,
+            "lead_days": 14,
+            "name": "Supermicro 8-GPU H200 server",
+            "note": null,
+            "options": [
+              {
+                "group": "ram",
+                "group_name": "Memory",
+                "name": "1 TB",
+                "option": "r1",
+                "qty": 1
+              }
+            ],
+            "qty": 4,
+            "sku": "SM8",
+            "unit_price_minor": 1000000
+          },
+          {
+            "image": null,
+            "lead_days": null,
+            "name": "Network switch 64-port",
+            "note": null,
+            "options": [],
+            "qty": 1,
+            "sku": "SW64",
+            "unit_price_minor": 70000
+          }
+        ],
+        "note": "One switch to look after.",
+        "status": "declined",
+        "title": "Another",
+        "total_minor": 4070000,
+        "uuid": "396904b7-a58d-4531-bb08-464d06b006a9"
+      }
+    ],
+    "sent_at": "2027-01-02T09:13:40Z",
+    "status": "claimed",
+    "title": "8-GPU servers for India",
+    "to_price": 2,
+    "total_minor": 0,
+    "uuid": "137481bf-d4ef-42cf-bf09-882de51641df"
+  },
+  "success": true
+}
