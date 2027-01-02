@@ -1,0 +1,29 @@
+{
+  "data": [
+    {
+      "account": {
+        "account_number": null,
+        "name": "Sample University",
+        "status": "active",
+        "uuid": "9bb8466e-2918-4d0c-8440-dd20afc7c666"
+      },
+      "created_at": "2027-01-02T09:13:38Z",
+      "lists": 2,
+      "location": "Pune",
+      "name": "Sample lab, Pune",
+      "products": 4,
+      "status": "active",
+      "tags": [],
+      "updated_at": "2027-01-02T09:13:41Z",
+      "uuid": "46c3ade5-362d-4b26-bd41-0a27fd2f89ac",
+      "version": 1
+    }
+  ],
+  "meta": {
+    "enabled": true,
+    "limit": 25,
+    "offset": 0,
+    "total": 1
+  },
+  "success": true
+}

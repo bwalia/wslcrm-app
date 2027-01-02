@@ -1,0 +1,53 @@
+{
+  "data": {
+    "account_number": null,
+    "awaiting_payment": {
+      "orders": 0,
+      "total_minor": 0,
+      "unpriced": 0
+    },
+    "created_at": "2027-01-02T09:13:38+00",
+    "customer_type": null,
+    "delivery_day": null,
+    "email": null,
+    "invoice_address": null,
+    "lists": [],
+    "members": [
+      {
+        "all_sites": true,
+        "email": "ada@sample-university.example",
+        "first_name": "Ada",
+        "invited_at": null,
+        "job_title": null,
+        "last_name": "Lovelace",
+        "permissions": {
+          "approve_overspend": true,
+          "change_budgets": false,
+          "order_off_list": true,
+          "see_prices": true,
+          "submit_orders": true,
+          "view_orders": true
+        },
+        "sites": [],
+        "status": "active",
+        "supervisor": null,
+        "uuid": "24f34e11-c972-45c0-a9ba-d9f89f395744"
+      }
+    ],
+    "name": "Sample University",
+    "notes": null,
+    "payment_terms_days": 30,
+    "pays_by": "account",
+    "phone": null,
+    "po_required": true,
+    "prices": [],
+    "proforma": null,
+    "self_opened": false,
+    "sites": [],
+    "status": "active",
+    "terms_accepted": null,
+    "type_to_check": false,
+    "uuid": "9bb8466e-2918-4d0c-8440-dd20afc7c666"
+  },
+  "success": true
+}

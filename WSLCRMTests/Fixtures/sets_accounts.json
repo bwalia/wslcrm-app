@@ -1,0 +1,37 @@
+{
+  "data": [
+    {
+      "account_number": null,
+      "created_at": "2027-01-02T09:13:38+00",
+      "customer_type": null,
+      "delivery_day": null,
+      "email": null,
+      "invoice_address": null,
+      "lists": 0,
+      "members": 1,
+      "name": "Sample University",
+      "notes": null,
+      "payment_terms_days": 30,
+      "pays_by": "account",
+      "phone": null,
+      "po_required": true,
+      "proforma": null,
+      "self_opened": false,
+      "sites": 0,
+      "status": "active",
+      "type_to_check": false,
+      "uuid": "9bb8466e-2918-4d0c-8440-dd20afc7c666"
+    }
+  ],
+  "meta": {
+    "counts": {
+      "proforma": 0,
+      "proforma_ended": 0,
+      "to_check": 0
+    },
+    "limit": 10,
+    "offset": 0,
+    "total": 1
+  },
+  "success": true
+}

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The whole app for a supplier's or partner's own login: the leads they were given, and their account.
+/// The whole app for a supplier's or partner's own login: the leads they were given, the Sets to price, and their account.
 /// Everything else in the workspace is out of their reach on the server, so none of it is shown.
 struct SupplierPortalView: View {
     @Environment(\.services) private var services
@@ -8,6 +8,13 @@ struct SupplierPortalView: View {
     @Environment(DeepLinkRouter.self) private var router
     @State private var state: LoadState<SupplierIdentity> = .idle
     @State private var showsAccount = false
+    @State private var hasSets = false
+    @State private var area = Area.leads
+
+    private enum Area: String, CaseIterable { case leads = "Leads", sets = "Sets to price" }
+    /// Both, one or neither: what this supplier was given decides.
+    private var showsBoth: Bool { hasSets && state.value?.hasLeads == true }
+    private var showsSets: Bool { hasSets && (area == .sets || state.value?.hasLeads != true) }
 
     var body: some View {
         NavigationStack {
@@ -16,17 +23,27 @@ struct SupplierPortalView: View {
                 case .idle, .loading: SkeletonList(rows: 4)
                 case .failed(let error): ErrorStateView(error: error) { Task { await load() } }
                 case .loaded(let identity):
-                    if identity.hasLeads {
+                    if showsSets {
+                        SupplierSetsView(identity: identity)
+                    } else if identity.hasLeads {
                         SupplierLeadsView(identity: identity)
                     } else {
-                        ContentUnavailableView("No leads in your portal yet", systemImage: "person.2",
-                                               description: Text("Leads aren’t switched on for \(identity.company ?? "your company"). "
+                        ContentUnavailableView("Nothing in your portal yet", systemImage: "person.2",
+                                               description: Text("Leads and Sets to price for \(identity.company ?? "your company") appear here. "
                                                                  + "Purchase orders aren’t in this app yet."))
                     }
                 }
             }
-            .navigationTitle("Leads")
+            .navigationTitle(showsSets ? Area.sets.rawValue : Area.leads.rawValue)
+            .navigationBarTitleDisplayMode(showsBoth ? .inline : .automatic)
             .toolbar {
+                if showsBoth {
+                    ToolbarItem(placement: .principal) {
+                        Picker("Show", selection: $area) { ForEach(Area.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                            .pickerStyle(.segmented)
+                            .accessibilityIdentifier("supplier.area")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Account", systemImage: "person.crop.circle") { showsAccount = true }
                         .accessibilityIdentifier("supplier.account")
@@ -44,7 +61,10 @@ struct SupplierPortalView: View {
     private func load() async {
         if state.value == nil { state = .loading }
         do {
-            state = .loaded(try await services.supplierPortal.whoami())
+            let identity = try await services.supplierPortal.whoami()
+            // An OpsAPI without Sets, or a shop that doesn't use them, has none to show.
+            hasSets = ((try? await services.supplierPortal.sets()) ?? []).isEmpty == false
+            state = .loaded(identity)
         } catch {
             let apiError = error.asAPIError
             if case .cancelled = apiError { return }

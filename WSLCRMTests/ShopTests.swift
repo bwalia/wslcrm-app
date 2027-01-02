@@ -119,6 +119,9 @@ final class ShopTests: XCTestCase {
     func testMoneyParsing() {
         XCTAssertEqual(ShopMoney.minor(from: "1,249.99"), 124_999)
         XCTAssertEqual(ShopMoney.minor(from: "£12.5"), 1_250)
+        XCTAssertEqual(ShopMoney.minor(from: "10,50"), 1_050, "the decimal key on a European phone")
+        XCTAssertEqual(ShopMoney.minor(from: "1.249,9"), 124_990)
+        XCTAssertEqual(ShopMoney.minor(from: "1,249"), 124_900)
         XCTAssertEqual(ShopMoney.minor(from: "0.005"), 1)
         XCTAssertEqual(ShopMoney.minor(from: " 40 "), 4_000)
         XCTAssertNil(ShopMoney.minor(from: ""))

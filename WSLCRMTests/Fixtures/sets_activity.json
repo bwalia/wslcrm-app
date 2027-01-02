@@ -1,0 +1,41 @@
+{
+  "data": {
+    "links": [
+      {
+        "anyone": false,
+        "ends_at": "2027-02-01T09:13:41Z",
+        "list_name": "Same servers, one bigger switch",
+        "list_uuid": "fbbc8d7f-66b1-44ec-bf28-34cf03083271",
+        "people": [
+          "finance@sample-university.example"
+        ],
+        "viewers": []
+      }
+    ],
+    "requests": [
+      {
+        "changed": false,
+        "created_at": "2027-01-02T09:13:41Z",
+        "done_at": null,
+        "email": "ada@sample-university.example",
+        "list_name": "Option A",
+        "list_uuid": "76bc59a8-2693-459f-9105-f0d090fbb44f",
+        "name": "Ada Lovelace",
+        "note": "By March please",
+        "quote_number": null,
+        "quote_uuid": null,
+        "uuid": "bc50519e-ea34-498c-848e-9c3b2aceab3e"
+      }
+    ],
+    "sends": [
+      {
+        "email": "ada@sample-university.example",
+        "lists": 1,
+        "name": "Ada Lovelace",
+        "opened_at": "2027-01-02T09:13:39Z",
+        "sent_at": "2027-01-02T09:13:39Z"
+      }
+    ]
+  },
+  "success": true
+}
